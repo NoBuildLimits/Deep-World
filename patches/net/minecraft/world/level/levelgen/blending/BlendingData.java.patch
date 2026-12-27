@@ -1,0 +1,241 @@
+--- a/net/minecraft/world/level/levelgen/blending/BlendingData.java
++++ b/net/minecraft/world/level/levelgen/blending/BlendingData.java
+@@ -40,9 +40,9 @@ public class BlendingData {
+ 	private static final float SOLID_DENSITY = 1.0F;
+ 	private static final float AIR_DENSITY = -1.0F;
+ 	private static final int CELLS_PER_SECTION_Y = 2;
+-	private static final int QUARTS_PER_SECTION = QuartPos.fromBlock(16);
+-	private static final int CELL_HORIZONTAL_MAX_INDEX_INSIDE = QUARTS_PER_SECTION - 1;
+-	private static final int CELL_HORIZONTAL_MAX_INDEX_OUTSIDE = QUARTS_PER_SECTION;
++	private static final long QUARTS_PER_SECTION = QuartPos.fromBlock(16);
++	private static final int CELL_HORIZONTAL_MAX_INDEX_INSIDE = Math.toIntExact(QUARTS_PER_SECTION - 1);
++	private static final int CELL_HORIZONTAL_MAX_INDEX_OUTSIDE = Math.toIntExact(QUARTS_PER_SECTION);
+ 	private static final int CELL_COLUMN_INSIDE_COUNT = 2 * CELL_HORIZONTAL_MAX_INDEX_INSIDE + 1;
+ 	private static final int CELL_COLUMN_OUTSIDE_COUNT = 2 * CELL_HORIZONTAL_MAX_INDEX_OUTSIDE + 1;
+ 	private static final int CELL_COLUMN_COUNT = CELL_COLUMN_INSIDE_COUNT + CELL_COLUMN_OUTSIDE_COUNT;
+@@ -66,14 +66,14 @@ public class BlendingData {
+ 	private final List<@Nullable List<@Nullable Holder<Biome>>> biomes;
+ 	private final transient float[][] densities;
+ 
+-	private BlendingData(final int minSection, final int maxSection, final Optional<float[]> heights) {
++	private BlendingData(final long minSection, final long maxSection, final Optional<float[]> heights) {
+ 		this.heights = heights.orElseGet(() -> Util.make(new float[CELL_COLUMN_COUNT], i -> Arrays.fill(i, Float.MAX_VALUE)));
+ 		this.densities = new float[CELL_COLUMN_COUNT][];
+ 		ObjectArrayList<List<Holder<Biome>>> biomes = new ObjectArrayList<>(CELL_COLUMN_COUNT);
+ 		biomes.size(CELL_COLUMN_COUNT);
+ 		this.biomes = biomes;
+-		int minY = SectionPos.sectionToBlockCoord(minSection);
+-		int height = SectionPos.sectionToBlockCoord(maxSection) - minY;
++		long minY = SectionPos.sectionToBlockCoord(minSection);
++		long height = SectionPos.sectionToBlockCoord(maxSection) - minY;
+ 		this.areaWithOldGeneration = LevelHeightAccessor.create(minY, height);
+ 	}
+ 
+@@ -98,7 +98,7 @@ public class BlendingData {
+ 		);
+ 	}
+ 
+-	public static @Nullable BlendingData getOrUpdateBlendingData(final WorldGenRegion region, final int chunkX, final int chunkZ) {
++	public static @Nullable BlendingData getOrUpdateBlendingData(final WorldGenRegion region, final long chunkX, final long chunkZ) {
+ 		ChunkAccess chunk = region.getChunk(chunkX, chunkZ);
+ 		BlendingData blendingData = chunk.getBlendingData();
+ 		if (blendingData != null && !chunk.getHighestGeneratedStatus().isBefore(ChunkStatus.BIOMES)) {
+@@ -110,13 +110,13 @@ public class BlendingData {
+ 	}
+ 
+ 	public static Set<CompositeDirection.Direction8> sideByGenerationAge(
+-		final WorldGenLevel region, final int chunkX, final int chunkZ, final boolean wantedOldGen
++		final WorldGenLevel region, final long chunkX, final long chunkZ, final boolean wantedOldGen
+ 	) {
+ 		Set<CompositeDirection.Direction8> sides = EnumSet.noneOf(CompositeDirection.Direction8.class);
+ 
+ 		for (CompositeDirection.Direction8 direction8 : CompositeDirection.Direction8.values()) {
+-			int testChunkX = chunkX + direction8.getStepX();
+-			int testChunkZ = chunkZ + direction8.getStepZ();
++			long testChunkX = chunkX + direction8.getStepX();
++			long testChunkZ = chunkZ + direction8.getStepZ();
+ 			if (region.getChunk(testChunkX, testChunkZ).isOldNoiseGeneration() == wantedOldGen) {
+ 				sides.add(direction8);
+ 			}
+@@ -180,15 +180,15 @@ public class BlendingData {
+ 		this.biomes.set(index, this.getBiomeColumn(chunk, blockX, blockZ));
+ 	}
+ 
+-	private int getHeightAtXZ(final ChunkAccess chunk, final int blockX, final int blockZ) {
+-		int height;
++	private long getHeightAtXZ(final ChunkAccess chunk, final int blockX, final int blockZ) {
++		long height;
+ 		if (chunk.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE_WG)) {
+ 			height = Math.min(chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, blockX, blockZ), this.areaWithOldGeneration.getMaxY());
+ 		} else {
+ 			height = this.areaWithOldGeneration.getMaxY();
+ 		}
+ 
+-		int minY = this.areaWithOldGeneration.getMinY();
++		long minY = this.areaWithOldGeneration.getMinY();
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(blockX, height, blockZ);
+ 
+ 		while (pos.getY() > minY) {
+@@ -246,7 +246,7 @@ public class BlendingData {
+ 		biomes.size(this.quartCountPerColumn());
+ 
+ 		for (int quartIndex = 0; quartIndex < biomes.size(); quartIndex++) {
+-			int quartY = quartIndex + QuartPos.fromBlock(this.areaWithOldGeneration.getMinY());
++			long quartY = quartIndex + QuartPos.fromBlock(this.areaWithOldGeneration.getMinY());
+ 			biomes.set(quartIndex, chunk.getNoiseBiome(QuartPos.fromBlock(blockX), quartY, QuartPos.fromBlock(blockZ)));
+ 		}
+ 
+@@ -266,7 +266,7 @@ public class BlendingData {
+ 		}
+ 	}
+ 
+-	protected float getHeight(final int cellX, final int cellY, final int cellZ) {
++	protected float getHeight(final long cellX, final long cellY, final long cellZ) {
+ 		if (cellX == CELL_HORIZONTAL_MAX_INDEX_OUTSIDE || cellZ == CELL_HORIZONTAL_MAX_INDEX_OUTSIDE) {
+ 			return this.heights[getOutsideIndex(cellX, cellZ)];
+ 		} else {
+@@ -274,7 +274,7 @@ public class BlendingData {
+ 		}
+ 	}
+ 
+-	private float getDensity(final float @Nullable [] densityColumn, final int cellY) {
++	private float getDensity(final float @Nullable [] densityColumn, final long cellY) {
+ 		if (densityColumn == null) {
+ 			return Float.MAX_VALUE;
+ 		}
+@@ -283,7 +283,7 @@ public class BlendingData {
+ 		return yIndex >= 0 && yIndex < densityColumn.length ? densityColumn[yIndex] * 0.1F : Float.MAX_VALUE;
+ 	}
+ 
+-	protected float getDensity(final int cellX, final int cellY, final int cellZ) {
++	protected float getDensity(final long cellX, final long cellY, final long cellZ) {
+ 		if (cellY == this.getMinY()) {
+ 			return 0.1F;
+ 		} else if (cellX == CELL_HORIZONTAL_MAX_INDEX_OUTSIDE || cellZ == CELL_HORIZONTAL_MAX_INDEX_OUTSIDE) {
+@@ -293,14 +293,14 @@ public class BlendingData {
+ 		}
+ 	}
+ 
+-	protected void iterateBiomes(final int minCellX, final int quartY, final int minCellZ, final BlendingData.BiomeConsumer biomeConsumer) {
++	protected void iterateBiomes(final long minCellX, final long quartY, final long minCellZ, final BlendingData.BiomeConsumer biomeConsumer) {
+ 		if (quartY >= QuartPos.fromBlock(this.areaWithOldGeneration.getMinY()) && quartY <= QuartPos.fromBlock(this.areaWithOldGeneration.getMaxY())) {
+-			int quartIndex = quartY - QuartPos.fromBlock(this.areaWithOldGeneration.getMinY());
++			long quartIndex = quartY - QuartPos.fromBlock(this.areaWithOldGeneration.getMinY());
+ 
+ 			for (int i = 0; i < this.biomes.size(); i++) {
+ 				List<Holder<Biome>> biomeCell = this.biomes.get(i);
+ 				if (biomeCell != null) {
+-					Holder<Biome> value = biomeCell.get(quartIndex);
++					Holder<Biome> value = biomeCell.get(Math.toIntExact(quartIndex));
+ 					if (value != null) {
+ 						biomeConsumer.consume(minCellX + getX(i), minCellZ + getZ(i), value);
+ 					}
+@@ -309,7 +309,7 @@ public class BlendingData {
+ 		}
+ 	}
+ 
+-	protected void iterateHeights(final int minCellX, final int minCellZ, final BlendingData.HeightConsumer heightConsumer) {
++	protected void iterateHeights(final long minCellX, final long minCellZ, final BlendingData.HeightConsumer heightConsumer) {
+ 		for (int i = 0; i < this.heights.length; i++) {
+ 			float value = this.heights[i];
+ 			if (value != Float.MAX_VALUE) {
+@@ -319,51 +319,51 @@ public class BlendingData {
+ 	}
+ 
+ 	protected void iterateDensities(
+-		final int minCellX, final int minCellZ, final int fromCellY, final int toCellY, final BlendingData.DensityConsumer densityConsumer
++		final long minCellX, final long minCellZ, final long fromCellY, final long toCellY, final BlendingData.DensityConsumer densityConsumer
+ 	) {
+-		int minCellY = this.getColumnMinY();
+-		int minYIndex = Math.max(0, fromCellY - minCellY);
+-		int maxYIndex = Math.min(this.cellCountPerColumn(), toCellY - minCellY);
++		long minCellY = this.getColumnMinY();
++		long minYIndex = Math.max(0, fromCellY - minCellY);
++		long maxYIndex = Math.min(this.cellCountPerColumn(), toCellY - minCellY);
+ 
+ 		for (int i = 0; i < this.densities.length; i++) {
+ 			float[] densityColumn = this.densities[i];
+ 			if (densityColumn != null) {
+-				int testCellX = minCellX + getX(i);
+-				int testCellZ = minCellZ + getZ(i);
++				long testCellX = minCellX + getX(i);
++				long testCellZ = minCellZ + getZ(i);
+ 
+-				for (int yIndex = minYIndex; yIndex < maxYIndex; yIndex++) {
+-					densityConsumer.consume(testCellX, yIndex + minCellY, testCellZ, densityColumn[yIndex] * 0.1F);
++				for (long yIndex = minYIndex; yIndex < maxYIndex; yIndex++) {
++					densityConsumer.consume(testCellX, yIndex + minCellY, testCellZ, densityColumn[Math.toIntExact(yIndex)] * 0.1F);
+ 				}
+ 			}
+ 		}
+ 	}
+ 
+ 	private int cellCountPerColumn() {
+-		return this.areaWithOldGeneration.getSectionsCount() * 2;
++		return Math.toIntExact(this.areaWithOldGeneration.getSectionsCount() * 2);
+ 	}
+ 
+ 	private int quartCountPerColumn() {
+-		return QuartPos.fromSection(this.areaWithOldGeneration.getSectionsCount());
++		return Math.toIntExact(QuartPos.fromSection(this.areaWithOldGeneration.getSectionsCount()));
+ 	}
+ 
+-	private int getColumnMinY() {
++	private long getColumnMinY() {
+ 		return this.getMinY() + 1;
+ 	}
+ 
+-	private int getMinY() {
++	private long getMinY() {
+ 		return this.areaWithOldGeneration.getMinSectionY() * 2;
+ 	}
+ 
+-	private int getCellYIndex(final int cellY) {
+-		return cellY - this.getColumnMinY();
++	private int getCellYIndex(final long cellY) {
++		return Math.toIntExact(cellY - this.getColumnMinY());
+ 	}
+ 
+-	private static int getInsideIndex(final int x, final int z) {
+-		return CELL_HORIZONTAL_MAX_INDEX_INSIDE - x + z;
++	private static int getInsideIndex(final long x, final long z) {
++		return Math.toIntExact(CELL_HORIZONTAL_MAX_INDEX_INSIDE - x + z);
+ 	}
+ 
+-	private static int getOutsideIndex(final int x, final int z) {
+-		return CELL_COLUMN_INSIDE_COUNT + x + CELL_HORIZONTAL_MAX_INDEX_OUTSIDE - z;
++	private static int getOutsideIndex(final long x, final long z) {
++		return Math.toIntExact(CELL_COLUMN_INSIDE_COUNT + x + CELL_HORIZONTAL_MAX_INDEX_OUTSIDE - z);
+ 	}
+ 
+ 	private static int getX(final int index) {
+@@ -393,23 +393,23 @@ public class BlendingData {
+ 	}
+ 
+ 	protected interface BiomeConsumer {
+-		void consume(final int cellX, final int cellZ, final Holder<Biome> biome);
++		void consume(final long cellX, final long cellZ, final Holder<Biome> biome);
+ 	}
+ 
+ 	protected interface DensityConsumer {
+-		void consume(final int cellX, final int cellY, final int cellZ, final float density);
++		void consume(final long cellX, final long cellY, final long cellZ, final float density);
+ 	}
+ 
+ 	protected interface HeightConsumer {
+-		void consume(final int cellX, final int cellZ, final float height);
++		void consume(final long cellX, final long cellZ, final float height);
+ 	}
+ 
+-	public record Packed(int minSection, int maxSection, Optional<float[]> heights) {
++	public record Packed(long minSection, long maxSection, Optional<float[]> heights) {
+ 		private static final Codec<float[]> FLOAT_ARRAY_CODEC = Codec.FLOAT.listOf().xmap(Floats::toArray, Floats::asList);
+ 		public static final Codec<BlendingData.Packed> CODEC = RecordCodecBuilder.<BlendingData.Packed>create(
+ 				i -> i.group(
+-						Codec.INT.fieldOf("min_section").forGetter(BlendingData.Packed::minSection),
+-						Codec.INT.fieldOf("max_section").forGetter(BlendingData.Packed::maxSection),
++						Codec.INT.fieldOf("min_section").forGetter(packed -> Math.toIntExact(packed.minSection())),
++						Codec.INT.fieldOf("max_section").forGetter(packed -> Math.toIntExact(packed.maxSection())),
+ 						FLOAT_ARRAY_CODEC.lenientOptionalFieldOf("heights").forGetter(BlendingData.Packed::heights)
+ 					)
+ 					.apply(i, BlendingData.Packed::new)

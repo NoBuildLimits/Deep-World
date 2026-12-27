@@ -1,0 +1,85 @@
+--- a/net/minecraft/world/level/chunk/CarvingMask.java
++++ b/net/minecraft/world/level/chunk/CarvingMask.java
+@@ -3,34 +3,34 @@ package net.minecraft.world.level.chunk;
+ import java.util.BitSet;
+ 
+ public class CarvingMask implements CarverOutput {
+-	private final int minY;
+-	private final int maxY;
+-	private final int height;
++	private final long minY;
++	private final long maxY;
++	private final long height;
+ 	private final BitSet mask;
+ 
+-	public CarvingMask(final int minY, final int maxY) {
++	public CarvingMask(final long minY, final long maxY) {
+ 		this.minY = minY;
+ 		this.maxY = maxY;
+ 		this.height = maxY - minY + 1;
+-		this.mask = new BitSet(256 * this.height);
++		this.mask = new BitSet(Math.toIntExact(256 * this.height));
+ 	}
+ 
+-	private int getIndex(final int x, final int y, final int z) {
+-		return y - this.minY + (z + (x << 4)) * this.height;
++	private int getIndex(final long x, final long y, final long z) {
++		return Math.toIntExact(y - this.minY + (z + (x << 4)) * this.height);
+ 	}
+ 
+ 	@Override
+-	public int minY() {
++	public long minY() {
+ 		return this.minY;
+ 	}
+ 
+ 	@Override
+-	public int maxY() {
++	public long maxY() {
+ 		return this.maxY;
+ 	}
+ 
+ 	@Override
+-	public void carve(final int x, final int y, final int z) {
++	public void carve(final long x, final long y, final long z) {
+ 		this.mask.set(this.getIndex(x, y, z));
+ 	}
+ 
+@@ -45,15 +45,15 @@ public class CarvingMask implements CarverOutput {
+ 	}
+ 
+ 	private void visitSegment(final CarvingMask.Visitor visitor, final int startIndex, final int endIndex) {
+-		int startColumn = startIndex / this.height;
+-		int endColumn = endIndex / this.height;
++		long startColumn = startIndex / this.height;
++		long endColumn = endIndex / this.height;
+ 
+-		for (int column = startColumn; column <= endColumn; column++) {
+-			int columnX = column >> 4 & 15;
+-			int columnZ = column & 15;
+-			int columnBaseIndex = column * this.height;
+-			int bottomY = Math.max(startIndex - columnBaseIndex, 0) + this.minY;
+-			int topY = Math.min(endIndex - columnBaseIndex, this.height - 1) + this.minY;
++		for (long column = startColumn; column <= endColumn; column++) {
++			long columnX = column >> 4 & 15;
++			long columnZ = column & 15;
++			long columnBaseIndex = column * this.height;
++			long bottomY = Math.max(startIndex - columnBaseIndex, 0) + this.minY;
++			long topY = Math.min(endIndex - columnBaseIndex, this.height - 1) + this.minY;
+ 			visitor.visitColumn(columnX, columnZ, bottomY, topY);
+ 		}
+ 	}
+@@ -64,11 +64,11 @@ public class CarvingMask implements CarverOutput {
+ 
+ 	@FunctionalInterface
+ 	public interface Filter {
+-		boolean test(int x, int y, int z);
++		boolean test(long x, long y, long z);
+ 	}
+ 
+ 	@FunctionalInterface
+ 	public interface Visitor {
+-		void visitColumn(int x, int z, int bottomY, int topY);
++		void visitColumn(long x, long z, long bottomY, long topY);
+ 	}
+ }

@@ -1,0 +1,141 @@
+--- a/net/minecraft/client/renderer/SectionOcclusionGraph.java
++++ b/net/minecraft/client/renderer/SectionOcclusionGraph.java
+@@ -48,14 +48,16 @@ public class SectionOcclusionGraph {
+ 	private static final Logger LOGGER = LogUtils.getLogger();
+ 	private static final Direction[] DIRECTIONS = Direction.values();
+ 	private static final int MINIMUM_ADVANCED_CULLING_DISTANCE = 60;
+-	private static final int MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE = SectionPos.blockToSectionCoord(60);
++	private static final long MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE = SectionPos.blockToSectionCoord(60);
+ 	private static final double CEILED_SECTION_DIAGONAL = Math.ceil(Math.sqrt(3.0) * 16.0);
+ 	private boolean needsFullUpdate = true;
+ 	private @Nullable Future<?> fullUpdateTask;
+ 	private @Nullable ViewArea viewArea;
+ 	private final AtomicReference<SectionOcclusionGraph.@Nullable GraphState> currentGraph = new AtomicReference<>();
+ 	private final AtomicBoolean needsFrustumUpdate = new AtomicBoolean(false);
+-	private final LongOpenHashSet emptySections = new LongOpenHashSet();
++	// DeepWorld (Step 1.6): the sections that hold blocks, not the empty ones: a section nothing is known about is
++	// empty (a cube the server has not sent, or one outside the generated range that does not exist), and there is no end of those.
++	private final LongOpenHashSet nonEmptySections = new LongOpenHashSet();
+ 	private final LongOpenHashSet loadedChunks = new LongOpenHashSet();
+ 	private volatile @Nullable BlockingQueue<SectionRenderDispatcher.RenderSection> nextSectionsToPropagateFrom;
+ 	private double prevCamX = Double.MIN_VALUE;
+@@ -80,7 +82,7 @@ public class SectionOcclusionGraph {
+ 			this.invalidate();
+ 		} else {
+ 			this.currentGraph.set(null);
+-			this.emptySections.clear();
++			this.nonEmptySections.clear();
+ 			this.loadedChunks.clear();
+ 		}
+ 	}
+@@ -160,7 +162,7 @@ public class SectionOcclusionGraph {
+ 
+ 	private void scheduleFullUpdate(final CameraRenderState camera) {
+ 		this.needsFullUpdate = false;
+-		LongOpenHashSet clonedEmptySections = this.emptySections.clone();
++		LongOpenHashSet clonedNonEmptySections = this.nonEmptySections.clone();
+ 		LongOpenHashSet clonedLoadedChunks = this.loadedChunks.clone();
+ 		this.fullUpdateTask = CompletableFuture.runAsync(() -> {
+ 			SectionOcclusionGraph.GraphState newState = new SectionOcclusionGraph.GraphState(this.viewArea);
+@@ -168,7 +170,7 @@ public class SectionOcclusionGraph {
+ 			Queue<SectionOcclusionGraph.Node> queue = Queues.newArrayDeque();
+ 			this.initializeQueueForFullUpdate(camera.blockPos, queue);
+ 			queue.forEach(node -> newState.storage.sectionToNodeMap.put(node.section, node));
+-			this.runUpdates(newState.storage, camera.pos, queue, camera.smartCull, node -> {}, clonedEmptySections, clonedLoadedChunks);
++			this.runUpdates(newState.storage, camera.pos, queue, camera.smartCull, node -> {}, clonedNonEmptySections, clonedLoadedChunks);
+ 			this.currentGraph.set(newState);
+ 			this.nextSectionsToPropagateFrom = null;
+ 			this.needsFrustumUpdate.set(true);
+@@ -205,21 +207,21 @@ public class SectionOcclusionGraph {
+ 					this.needsFrustumUpdate.set(true);
+ 				}
+ 			};
+-			this.runUpdates(state.storage, camera.pos, queue, camera.smartCull, onSectionAdded, this.emptySections, this.loadedChunks);
++			this.runUpdates(state.storage, camera.pos, queue, camera.smartCull, onSectionAdded, this.nonEmptySections, this.loadedChunks);
+ 		}
+ 	}
+ 
+ 	private void initializeQueueForFullUpdate(final BlockPos cameraPosition, final Queue<SectionOcclusionGraph.Node> queue) {
+ 		long cameraSectionNode = SectionPos.asLong(cameraPosition);
+-		int cameraSectionY = SectionPos.y(cameraSectionNode);
++		long cameraSectionY = SectionPos.y(cameraSectionNode);
+ 		SectionRenderDispatcher.RenderSection cameraSection = this.viewArea.getRenderSection(cameraSectionNode);
+ 		if (cameraSection == null) {
+ 			boolean isBelowTheWorld = cameraSectionY < this.viewArea.minSectionY();
+-			int sectionY = isBelowTheWorld ? this.viewArea.minSectionY() : this.viewArea.maxSectionY();
++			long sectionY = isBelowTheWorld ? this.viewArea.minSectionY() : this.viewArea.maxSectionY();
+ 			int viewDistance = this.viewArea.getViewDistance();
+ 			List<SectionOcclusionGraph.Node> toAdd = Lists.newArrayList();
+-			int cameraSectionX = SectionPos.x(cameraSectionNode);
+-			int cameraSectionZ = SectionPos.z(cameraSectionNode);
++			long cameraSectionX = SectionPos.x(cameraSectionNode);
++			long cameraSectionZ = SectionPos.z(cameraSectionNode);
+ 
+ 			for (int sectionX = -viewDistance; sectionX <= viewDistance; sectionX++) {
+ 				for (int sectionZ = -viewDistance; sectionZ <= viewDistance; sectionZ++) {
+@@ -259,7 +261,7 @@ public class SectionOcclusionGraph {
+ 		final Queue<SectionOcclusionGraph.Node> queue,
+ 		final boolean smartCull,
+ 		final Consumer<SectionRenderDispatcher.RenderSection> onSectionAdded,
+-		final LongOpenHashSet emptySections,
++		final LongOpenHashSet nonEmptySections,
+ 		final LongOpenHashSet loadedChunks
+ 	) {
+ 		SectionPos cameraSectionPos = SectionPos.of(cameraPos);
+@@ -274,7 +276,7 @@ public class SectionOcclusionGraph {
+ 			if (!loadedChunks.contains(chunkNode)) {
+ 				storage.sectionsWaitingForChunkLoads.computeIfAbsent(chunkNode, var0 -> new LongArrayList()).add(sectionNode);
+ 			} else {
+-				if (!emptySections.contains(node.section.getSectionNode())) {
++				if (nonEmptySections.contains(node.section.getSectionNode())) {
+ 					if (storage.sectionTree.add(node.section)) {
+ 						onSectionAdded.accept(node.section);
+ 					}
+@@ -306,9 +308,9 @@ public class SectionOcclusionGraph {
+ 						}
+ 
+ 						if (smartCull && distantFromCamera) {
+-							int renderSectionOriginX = SectionPos.sectionToBlockCoord(SectionPos.x(sectionNode));
+-							int renderSectionOriginY = SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode));
+-							int renderSectionOriginZ = SectionPos.sectionToBlockCoord(SectionPos.z(sectionNode));
++							long renderSectionOriginX = SectionPos.sectionToBlockCoord(SectionPos.x(sectionNode));
++							long renderSectionOriginY = SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode));
++							long renderSectionOriginZ = SectionPos.sectionToBlockCoord(SectionPos.z(sectionNode));
+ 							boolean maxX = direction.getAxis() == Axis.X ? cameraSectionCenter.getX() > renderSectionOriginX : cameraSectionCenter.getX() < renderSectionOriginX;
+ 							boolean maxY = direction.getAxis() == Axis.Y ? cameraSectionCenter.getY() > renderSectionOriginY : cameraSectionCenter.getY() < renderSectionOriginY;
+ 							boolean maxZ = direction.getAxis() == Axis.Z ? cameraSectionCenter.getZ() > renderSectionOriginZ : cameraSectionCenter.getZ() < renderSectionOriginZ;
+@@ -366,7 +368,7 @@ public class SectionOcclusionGraph {
+ 		if (!this.isInViewDistance(cameraSectionNode, relative)) {
+ 			return null;
+ 		} else {
+-			return Mth.abs(SectionPos.y(cameraSectionNode) - SectionPos.y(relative)) > this.viewArea.getViewDistance() ? null : this.viewArea.getRenderSection(relative);
++			return Mth.abs(SectionPos.y(cameraSectionNode) - SectionPos.y(relative)) > this.viewArea.getVerticalViewDistance() ? null : this.viewArea.getRenderSection(relative);
+ 		}
+ 	}
+ 
+@@ -376,12 +378,12 @@ public class SectionOcclusionGraph {
+ 	}
+ 
+ 	public void updateEmptySections(final LongOpenHashSet added, final LongOpenHashSet removed) {
+-		this.emptySections.addAll(added);
++		this.nonEmptySections.removeAll(added);
+ 		LongIterator iter = removed.longIterator();
+ 
+ 		while (iter.hasNext()) {
+ 			long sectionNode = iter.nextLong();
+-			if (this.emptySections.remove(sectionNode)) {
++			if (this.nonEmptySections.add(sectionNode)) {
+ 				SectionRenderDispatcher.RenderSection section = this.viewArea.getRenderSection(sectionNode);
+ 				if (section != null) {
+ 					this.schedulePropagationFrom(section);
+@@ -412,7 +414,9 @@ public class SectionOcclusionGraph {
+ 
+ 		public GraphStorage(final ViewArea viewArea) {
+ 			this.sectionToNodeMap = new SectionOcclusionGraph.SectionToNodeMap(viewArea.size());
+-			this.sectionTree = new Octree(viewArea.getCameraSectionPos(), viewArea.getViewDistance(), viewArea.sectionCount(), viewArea.minY());
++			// DeepWorld (world settings): a cube with room for the farther of the two distances.
++			int farthest = Math.max(viewArea.getViewDistance(), viewArea.getVerticalViewDistance());
++			this.sectionTree = new Octree(viewArea.getCameraSectionPos(), farthest, viewArea.sectionCount(), viewArea.minY());
+ 			this.sectionsWaitingForChunkLoads = new Long2ObjectOpenHashMap<>();
+ 		}
+ 	}

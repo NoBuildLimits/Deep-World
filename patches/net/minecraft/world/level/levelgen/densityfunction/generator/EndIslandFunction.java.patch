@@ -1,0 +1,41 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/generator/EndIslandFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/generator/EndIslandFunction.java
+@@ -16,11 +16,11 @@ public record EndIslandFunction() implements DensityFunction {
+ 	public static final MapCodec<EndIslandFunction> CODEC = MapCodec.unit(new EndIslandFunction());
+ 	private static final float ISLAND_THRESHOLD = -0.9F;
+ 
+-	private static float getHeightValue(final SimplexNoise islandNoise, final int sectionX, final int sectionZ) {
+-		int chunkX = sectionX / 2;
+-		int chunkZ = sectionZ / 2;
+-		int subSectionX = sectionX % 2;
+-		int subSectionZ = sectionZ % 2;
++	private static float getHeightValue(final SimplexNoise islandNoise, final long sectionX, final long sectionZ) {
++		long chunkX = sectionX / 2;
++		long chunkZ = sectionZ / 2;
++		long subSectionX = sectionX % 2;
++		long subSectionZ = sectionZ % 2;
+ 		float doffs = -100.0F;
+ 
+ 		for (int xo = -12; xo <= 12; xo++) {
+@@ -73,10 +73,10 @@ public record EndIslandFunction() implements DensityFunction {
+ 		@Override
+ 		public void sampleVolume(final SamplerContext context, final DensityBuffer outputBuffer, final DensityVolume volume) {
+ 			for (int z = 0; z < volume.sizeZ(); z++) {
+-				int blockZ = volume.blockZ(z);
++				long blockZ = volume.blockZ(z);
+ 
+ 				for (int x = 0; x < volume.sizeX(); x++) {
+-					int blockX = volume.blockX(x);
++					long blockX = volume.blockX(x);
+ 					float value = this.sampleValue(context, blockX, 0, blockZ);
+ 					int index = volume.indexUnchecked(x, 0, z);
+ 					outputBuffer.setRange(index, volume.sizeY(), value);
+@@ -85,7 +85,7 @@ public record EndIslandFunction() implements DensityFunction {
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return (EndIslandFunction.getHeightValue(this.islandNoise, blockX / 8, blockZ / 8) - 8.0F) / 128.0F;
+ 		}
+ 	}

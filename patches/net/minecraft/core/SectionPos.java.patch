@@ -1,0 +1,272 @@
+--- a/net/minecraft/core/SectionPos.java
++++ b/net/minecraft/core/SectionPos.java
+@@ -20,25 +20,24 @@ public class SectionPos extends Vec3i {
+ 	public static final int SECTION_MASK = 15;
+ 	public static final int SECTION_HALF_SIZE = 8;
+ 	public static final int SECTION_MAX_INDEX = 15;
+-	private static final int PACKED_X_LENGTH = 22;
+-	private static final int PACKED_Y_LENGTH = 20;
+-	private static final int PACKED_Z_LENGTH = 22;
+-	private static final long PACKED_X_MASK = 4194303L;
+-	private static final long PACKED_Y_MASK = 1048575L;
+-	private static final long PACKED_Z_MASK = 4194303L;
+-	private static final int Y_OFFSET = 0;
+-	private static final int Z_OFFSET = 20;
+-	private static final int X_OFFSET = 42;
++	// DeepWorld (Goal 5): a section position packed into a long ("section node") is numbered per region of 16 384
++	// sections a side, as a block node is (see BlockPos): valid only inside this process, never saved or sent.
++	private static final io.github.leanderk007.deepworld.core.coord.PackedPositions PACKED = new io.github.leanderk007.deepworld.core.coord.PackedPositions(
++		"section", 14, 14, 14
++	);
+ 	private static final int RELATIVE_X_SHIFT = 8;
+ 	private static final int RELATIVE_Y_SHIFT = 0;
+ 	private static final int RELATIVE_Z_SHIFT = 4;
+-	public static final StreamCodec<ByteBuf, SectionPos> STREAM_CODEC = ByteBufCodecs.LONG.map(SectionPos::of, SectionPos::asLong);
++	// DeepWorld (Goal 5): the three coordinates, not the section node.
++	public static final StreamCodec<ByteBuf, SectionPos> STREAM_CODEC = StreamCodec.composite(
++		ByteBufCodecs.VAR_LONG, SectionPos::getX, ByteBufCodecs.VAR_LONG, SectionPos::getY, ByteBufCodecs.VAR_LONG, SectionPos::getZ, SectionPos::of
++	);
+ 
+-	private SectionPos(final int x, final int y, final int z) {
++	private SectionPos(final long x, final long y, final long z) {
+ 		super(x, y, z);
+ 	}
+ 
+-	public static SectionPos of(final int x, final int y, final int z) {
++	public static SectionPos of(final long x, final long y, final long z) {
+ 		return new SectionPos(x, y, z);
+ 	}
+ 
+@@ -46,7 +45,7 @@ public class SectionPos extends Vec3i {
+ 		return new SectionPos(blockToSectionCoord(pos.getX()), blockToSectionCoord(pos.getY()), blockToSectionCoord(pos.getZ()));
+ 	}
+ 
+-	public static SectionPos of(final ChunkPos pos, final int sectionY) {
++	public static SectionPos of(final ChunkPos pos, final long sectionY) {
+ 		return new SectionPos(pos.x(), sectionY, pos.z());
+ 	}
+ 
+@@ -70,24 +69,25 @@ public class SectionPos extends Vec3i {
+ 		return offset(sectionNode, offset.getStepX(), offset.getStepY(), offset.getStepZ());
+ 	}
+ 
+-	public static long offset(final long sectionNode, final int stepX, final int stepY, final int stepZ) {
+-		return asLong(x(sectionNode) + stepX, y(sectionNode) + stepY, z(sectionNode) + stepZ);
++	public static long offset(final long sectionNode, final long stepX, final long stepY, final long stepZ) {
++		return PACKED.offset(sectionNode, stepX, stepY, stepZ);
+ 	}
+ 
+-	public static int posToSectionCoord(final double pos) {
+-		return blockToSectionCoord(Mth.floor(pos));
++	public static long posToSectionCoord(final double pos) {
++		return blockToSectionCoord(Mth.lfloor(pos));
+ 	}
+ 
+-	public static int blockToSectionCoord(final int blockCoord) {
++	public static long blockToSectionCoord(final long blockCoord) {
+ 		return blockCoord >> 4;
+ 	}
+ 
+-	public static int blockToSectionCoord(final double coord) {
+-		return Mth.floor(coord) >> 4;
++	public static long blockToSectionCoord(final double coord) {
++		return Mth.lfloor(coord) >> 4;
+ 	}
+ 
+-	public static int sectionRelative(final int blockCoord) {
+-		return blockCoord & 15;
++	// DeepWorld (Goal 5): a position inside a section is an int, whatever the coordinate.
++	public static int sectionRelative(final long blockCoord) {
++		return (int)(blockCoord & 15L);
+ 	}
+ 
+ 	public static short sectionRelativePos(final BlockPos pos) {
+@@ -109,15 +109,15 @@ public class SectionPos extends Vec3i {
+ 		return relative >>> 4 & 15;
+ 	}
+ 
+-	public int relativeToBlockX(final short relative) {
++	public long relativeToBlockX(final short relative) {
+ 		return this.minBlockX() + sectionRelativeX(relative);
+ 	}
+ 
+-	public int relativeToBlockY(final short relative) {
++	public long relativeToBlockY(final short relative) {
+ 		return this.minBlockY() + sectionRelativeY(relative);
+ 	}
+ 
+-	public int relativeToBlockZ(final short relative) {
++	public long relativeToBlockZ(final short relative) {
+ 		return this.minBlockZ() + sectionRelativeZ(relative);
+ 	}
+ 
+@@ -125,59 +125,59 @@ public class SectionPos extends Vec3i {
+ 		return new BlockPos(this.relativeToBlockX(relative), this.relativeToBlockY(relative), this.relativeToBlockZ(relative));
+ 	}
+ 
+-	public static int sectionToBlockCoord(final int sectionCoord) {
++	public static long sectionToBlockCoord(final long sectionCoord) {
+ 		return sectionCoord << 4;
+ 	}
+ 
+-	public static int sectionToBlockCoord(final int sectionCoord, final int offset) {
++	public static long sectionToBlockCoord(final long sectionCoord, final long offset) {
+ 		return sectionToBlockCoord(sectionCoord) + offset;
+ 	}
+ 
+-	public static int x(final long sectionNode) {
+-		return (int)(sectionNode << 0 >> 42);
++	public static long x(final long sectionNode) {
++		return PACKED.x(sectionNode);
+ 	}
+ 
+-	public static int y(final long sectionNode) {
+-		return (int)(sectionNode << 44 >> 44);
++	public static long y(final long sectionNode) {
++		return PACKED.y(sectionNode);
+ 	}
+ 
+-	public static int z(final long sectionNode) {
+-		return (int)(sectionNode << 22 >> 42);
++	public static long z(final long sectionNode) {
++		return PACKED.z(sectionNode);
+ 	}
+ 
+-	public int x() {
++	public long x() {
+ 		return this.getX();
+ 	}
+ 
+-	public int y() {
++	public long y() {
+ 		return this.getY();
+ 	}
+ 
+-	public int z() {
++	public long z() {
+ 		return this.getZ();
+ 	}
+ 
+-	public int minBlockX() {
++	public long minBlockX() {
+ 		return sectionToBlockCoord(this.x());
+ 	}
+ 
+-	public int minBlockY() {
++	public long minBlockY() {
+ 		return sectionToBlockCoord(this.y());
+ 	}
+ 
+-	public int minBlockZ() {
++	public long minBlockZ() {
+ 		return sectionToBlockCoord(this.z());
+ 	}
+ 
+-	public int maxBlockX() {
++	public long maxBlockX() {
+ 		return sectionToBlockCoord(this.x(), 15);
+ 	}
+ 
+-	public int maxBlockY() {
++	public long maxBlockY() {
+ 		return sectionToBlockCoord(this.y(), 15);
+ 	}
+ 
+-	public int maxBlockZ() {
++	public long maxBlockZ() {
+ 		return sectionToBlockCoord(this.z(), 15);
+ 	}
+ 
+@@ -185,12 +185,14 @@ public class SectionPos extends Vec3i {
+ 		return asLong(blockToSectionCoord(BlockPos.getX(blockNode)), blockToSectionCoord(BlockPos.getY(blockNode)), blockToSectionCoord(BlockPos.getZ(blockNode)));
+ 	}
+ 
+-	public static long getZeroNode(final int x, final int z) {
+-		return getZeroNode(asLong(x, 0, z));
++	public static long getZeroNode(final long x, final long z) {
++		return asLong(x, 0, z);
+ 	}
+ 
++	// DeepWorld (Goal 5): the section node of the same column at Y 0, which is not the node with its Y bits cleared
++	// unless the section lies in the region at Y 0.
+ 	public static long getZeroNode(final long sectionNode) {
+-		return sectionNode & -1048576L;
++		return PACKED.atZeroY(sectionNode);
+ 	}
+ 
+ 	public static long sectionToChunk(final long sectionNode) {
+@@ -214,11 +216,13 @@ public class SectionPos extends Vec3i {
+ 		return asLong(blockToSectionCoord(pos.getX()), blockToSectionCoord(pos.getY()), blockToSectionCoord(pos.getZ()));
+ 	}
+ 
+-	public static long asLong(final int x, final int y, final int z) {
+-		long node = 0L;
+-		node |= (x & 4194303L) << 42;
+-		node |= (y & 1048575L) << 0;
+-		return node | (z & 4194303L) << 20;
++	public static long asLong(final long x, final long y, final long z) {
++		return PACKED.pack(x, y, z);
++	}
++
++	/** DeepWorld: {@link #asLong(long, long, long)} if its region has a number, else -1 without numbering it (for lookups). */
++	public static long asLongIfKnown(final long x, final long y, final long z) {
++		return PACKED.packIfKnown(x, y, z);
+ 	}
+ 
+ 	public long asLong() {
+@@ -234,19 +238,19 @@ public class SectionPos extends Vec3i {
+ 	}
+ 
+ 	public static Stream<SectionPos> cube(final SectionPos center, final int radius) {
+-		int x = center.x();
+-		int y = center.y();
+-		int z = center.z();
++		long x = center.x();
++		long y = center.y();
++		long z = center.z();
+ 		return betweenClosedStream(x - radius, y - radius, z - radius, x + radius, y + radius, z + radius);
+ 	}
+ 
+ 	public static Stream<SectionPos> aroundChunk(final ChunkPos center, final int radius, final int minSection, final int maxSection) {
+-		int x = center.x();
+-		int z = center.z();
++		long x = center.x();
++		long z = center.z();
+ 		return betweenClosedStream(x - radius, minSection, z - radius, x + radius, maxSection, z + radius);
+ 	}
+ 
+-	public static Stream<SectionPos> betweenClosedStream(final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ) {
++	public static Stream<SectionPos> betweenClosedStream(final long minX, final long minY, final long minZ, final long maxX, final long maxY, final long maxZ) {
+ 		return StreamSupport.stream(new AbstractSpliterator<SectionPos>((maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1), 64) {
+ 			private final Cursor3D cursor = new Cursor3D(minX, minY, minZ, maxX, maxY, maxZ);
+ 
+@@ -270,19 +274,19 @@ public class SectionPos extends Vec3i {
+ 		aroundAndAtBlockPos(BlockPos.getX(blockPos), BlockPos.getY(blockPos), BlockPos.getZ(blockPos), sectionConsumer);
+ 	}
+ 
+-	public static void aroundAndAtBlockPos(final int blockX, final int blockY, final int blockZ, final LongConsumer sectionConsumer) {
+-		int minSectionX = blockToSectionCoord(blockX - 1);
+-		int maxSectionX = blockToSectionCoord(blockX + 1);
+-		int minSectionY = blockToSectionCoord(blockY - 1);
+-		int maxSectionY = blockToSectionCoord(blockY + 1);
+-		int minSectionZ = blockToSectionCoord(blockZ - 1);
+-		int maxSectionZ = blockToSectionCoord(blockZ + 1);
++	public static void aroundAndAtBlockPos(final long blockX, final long blockY, final long blockZ, final LongConsumer sectionConsumer) {
++		long minSectionX = blockToSectionCoord(blockX - 1);
++		long maxSectionX = blockToSectionCoord(blockX + 1);
++		long minSectionY = blockToSectionCoord(blockY - 1);
++		long maxSectionY = blockToSectionCoord(blockY + 1);
++		long minSectionZ = blockToSectionCoord(blockZ - 1);
++		long maxSectionZ = blockToSectionCoord(blockZ + 1);
+ 		if (minSectionX == maxSectionX && minSectionY == maxSectionY && minSectionZ == maxSectionZ) {
+ 			sectionConsumer.accept(asLong(minSectionX, minSectionY, minSectionZ));
+ 		} else {
+-			for (int sectionX = minSectionX; sectionX <= maxSectionX; sectionX++) {
+-				for (int sectionY = minSectionY; sectionY <= maxSectionY; sectionY++) {
+-					for (int sectionZ = minSectionZ; sectionZ <= maxSectionZ; sectionZ++) {
++			for (long sectionX = minSectionX; sectionX <= maxSectionX; sectionX++) {
++				for (long sectionY = minSectionY; sectionY <= maxSectionY; sectionY++) {
++					for (long sectionZ = minSectionZ; sectionZ <= maxSectionZ; sectionZ++) {
+ 						sectionConsumer.accept(asLong(sectionX, sectionY, sectionZ));
+ 					}
+ 				}

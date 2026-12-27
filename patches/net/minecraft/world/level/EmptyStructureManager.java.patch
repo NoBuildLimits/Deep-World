@@ -1,0 +1,17 @@
+--- a/net/minecraft/world/level/EmptyStructureManager.java
++++ b/net/minecraft/world/level/EmptyStructureManager.java
+@@ -15,12 +15,12 @@ public class EmptyStructureManager extends StructureManager {
+ 	}
+ 
+ 	@Override
+-	public List<StructureStart> startsForStructure(final int sectionX, final int sectionZ, final Structure structure) {
++	public List<StructureStart> startsForStructure(final long sectionX, final long sectionZ, final Structure structure) {
+ 		return List.of();
+ 	}
+ 
+ 	@Override
+-	public List<StructureStart> startsForStructure(final int sectionX, final int sectionZ, final Predicate<Structure> matcher) {
++	public List<StructureStart> startsForStructure(final long sectionX, final long sectionZ, final Predicate<Structure> matcher) {
+ 		return List.of();
+ 	}
+ 

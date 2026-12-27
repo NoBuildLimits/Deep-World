@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java
++++ b/net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java
+@@ -130,7 +130,7 @@ public class MinecartTNT extends AbstractMinecart {
+ 	}
+ 
+ 	@Override
+-	public void activateMinecart(final ServerLevel level, final int xt, final int yt, final int zt, final boolean state) {
++	public void activateMinecart(final ServerLevel level, final long xt, final long yt, final long zt, final boolean state) {
+ 		if (state && this.fuse < 0) {
+ 			this.primeFuse(null);
+ 		}

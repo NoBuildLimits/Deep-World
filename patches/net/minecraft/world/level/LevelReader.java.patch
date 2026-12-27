@@ -1,0 +1,145 @@
+--- a/net/minecraft/world/level/LevelReader.java
++++ b/net/minecraft/world/level/LevelReader.java
+@@ -28,14 +28,14 @@ import net.minecraft.world.phys.AABB;
+ import org.jspecify.annotations.Nullable;
+ 
+ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, SignalGetter, BiomeResolver {
+-	@Nullable ChunkAccess getChunk(final int chunkX, final int chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate);
++	@Nullable ChunkAccess getChunk(final long chunkX, final long chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate);
+ 
+ 	@Deprecated
+-	boolean hasChunk(int chunkX, int chunkZ);
++	boolean hasChunk(long chunkX, long chunkZ);
+ 
+-	int getHeight(Heightmap.Types type, int x, int z);
++	long getHeight(Heightmap.Types type, long x, long z);
+ 
+-	default int getHeight(final Heightmap.Types type, final BlockPos pos) {
++	default long getHeight(final Heightmap.Types type, final BlockPos pos) {
+ 		return this.getHeight(type, pos.getX(), pos.getZ());
+ 	}
+ 
+@@ -48,22 +48,22 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+ 	}
+ 
+ 	default Stream<BlockState> getBlockStatesIfLoaded(final AABB box) {
+-		int x0 = Mth.floor(box.minX);
+-		int x1 = Mth.floor(box.maxX);
+-		int y0 = Mth.floor(box.minY);
+-		int y1 = Mth.floor(box.maxY);
+-		int z0 = Mth.floor(box.minZ);
+-		int z1 = Mth.floor(box.maxZ);
++		long x0 = Mth.lfloor(box.minX);
++		long x1 = Mth.lfloor(box.maxX);
++		long y0 = Mth.lfloor(box.minY);
++		long y1 = Mth.lfloor(box.maxY);
++		long z0 = Mth.lfloor(box.minZ);
++		long z1 = Mth.lfloor(box.maxZ);
+ 		return this.hasChunksAt(x0, y0, z0, x1, y1, z1) ? this.getBlockStates(box) : Stream.empty();
+ 	}
+ 
+ 	@Override
+-	default Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
++	default Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+ 		ChunkAccess chunk = this.getChunk(QuartPos.toSection(quartX), QuartPos.toSection(quartZ), ChunkStatus.BIOMES, false);
+ 		return chunk != null ? chunk.getNoiseBiome(quartX, quartY, quartZ) : this.getUncachedNoiseBiome(quartX, quartY, quartZ);
+ 	}
+ 
+-	Holder<Biome> getUncachedNoiseBiome(int quartX, int quartY, int quartZ);
++	Holder<Biome> getUncachedNoiseBiome(long quartX, long quartY, long quartZ);
+ 
+ 	boolean isClientSide();
+ 
+@@ -72,13 +72,21 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+ 	DimensionType dimensionType();
+ 
+ 	@Override
+-	default int getMinY() {
+-		return this.dimensionType().minY();
++	default long getMinY() {
++		// DeepWorld (Goal 5, "Direction from DW-046"): every dimension addresses the key's whole Y range. The dimension
++		// type's height is the generated range (getGeneratedRange): what is generated, vanilla's world.
++		return io.github.leanderk007.deepworld.core.coord.DeepPos.MIN_VERTICAL;
+ 	}
+ 
+ 	@Override
+-	default int getHeight() {
+-		return this.dimensionType().height();
++	default long getHeight() {
++		return io.github.leanderk007.deepworld.core.coord.DeepPos.MAX_VERTICAL - io.github.leanderk007.deepworld.core.coord.DeepPos.MIN_VERTICAL + 1L;
++	}
++
++	@Override
++	default io.github.leanderk007.deepworld.core.world.VerticalExtent getGeneratedRange() {
++		DimensionType type = this.dimensionType();
++		return io.github.leanderk007.deepworld.core.world.VerticalExtent.ofBlocks(type.minY(), type.minY() + type.height() - 1L);
+ 	}
+ 
+ 	default BlockPos getHeightmapPos(final Heightmap.Types type, final BlockPos pos) {
+@@ -124,16 +132,16 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+ 		return this.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+ 	}
+ 
+-	default ChunkAccess getChunk(final int chunkX, final int chunkZ) {
++	default ChunkAccess getChunk(final long chunkX, final long chunkZ) {
+ 		return this.getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
+ 	}
+ 
+-	default ChunkAccess getChunk(final int chunkX, final int chunkZ, final ChunkStatus status) {
++	default ChunkAccess getChunk(final long chunkX, final long chunkZ, final ChunkStatus status) {
+ 		return this.getChunk(chunkX, chunkZ, status, true);
+ 	}
+ 
+ 	@Override
+-	default @Nullable BlockGetter getChunkForCollisions(final int chunkX, final int chunkZ) {
++	default @Nullable BlockGetter getChunkForCollisions(final long chunkX, final long chunkZ) {
+ 		return this.getChunk(chunkX, chunkZ, ChunkStatus.EMPTY, false);
+ 	}
+ 
+@@ -150,7 +158,7 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+ 	}
+ 
+ 	default int getMaxLocalRawBrightness(final BlockPos pos, final int skyDarkening) {
+-		return pos.getX() >= -30000000 && pos.getZ() >= -30000000 && pos.getX() < 30000000 && pos.getZ() < 30000000 ? this.getRawBrightness(pos, skyDarkening) : 15;
++		return pos.getX() >= -Level.MAX_LEVEL_SIZE && pos.getZ() >= -Level.MAX_LEVEL_SIZE && pos.getX() < Level.MAX_LEVEL_SIZE && pos.getZ() < Level.MAX_LEVEL_SIZE ? this.getRawBrightness(pos, skyDarkening) : 15;
+ 	}
+ 
+ 	default int getEffectiveSkyBrightness(final BlockPos pos) {
+@@ -182,7 +190,7 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+ 	}
+ 
+ 	@Deprecated
+-	default boolean hasChunkAt(final int blockX, final int blockZ) {
++	default boolean hasChunkAt(final long blockX, final long blockZ) {
+ 		return this.hasChunk(SectionPos.blockToSectionCoord(blockX), SectionPos.blockToSectionCoord(blockZ));
+ 	}
+ 
+@@ -197,19 +205,19 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+ 	}
+ 
+ 	@Deprecated
+-	default boolean hasChunksAt(final int x0, final int y0, final int z0, final int x1, final int y1, final int z1) {
++	default boolean hasChunksAt(final long x0, final long y0, final long z0, final long x1, final long y1, final long z1) {
+ 		return y1 >= this.getMinY() && y0 <= this.getMaxY() ? this.hasChunksAt(x0, z0, x1, z1) : false;
+ 	}
+ 
+ 	@Deprecated
+-	default boolean hasChunksAt(final int x0, final int z0, final int x1, final int z1) {
+-		int chunkX0 = SectionPos.blockToSectionCoord(x0);
+-		int chunkX1 = SectionPos.blockToSectionCoord(x1);
+-		int chunkZ0 = SectionPos.blockToSectionCoord(z0);
+-		int chunkZ1 = SectionPos.blockToSectionCoord(z1);
+-
+-		for (int chunkX = chunkX0; chunkX <= chunkX1; chunkX++) {
+-			for (int chunkZ = chunkZ0; chunkZ <= chunkZ1; chunkZ++) {
++	default boolean hasChunksAt(final long x0, final long z0, final long x1, final long z1) {
++		long chunkX0 = SectionPos.blockToSectionCoord(x0);
++		long chunkX1 = SectionPos.blockToSectionCoord(x1);
++		long chunkZ0 = SectionPos.blockToSectionCoord(z0);
++		long chunkZ1 = SectionPos.blockToSectionCoord(z1);
++
++		for (long chunkX = chunkX0; chunkX <= chunkX1; chunkX++) {
++			for (long chunkZ = chunkZ0; chunkZ <= chunkZ1; chunkZ++) {
+ 				if (!this.hasChunk(chunkX, chunkZ)) {
+ 					return false;
+ 				}

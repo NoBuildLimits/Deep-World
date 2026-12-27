@@ -1,0 +1,68 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/OceanMonumentPieces.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/OceanMonumentPieces.java
+@@ -178,7 +178,7 @@ public class OceanMonumentPieces {
+ 		private OceanMonumentPieces.RoomDefinition coreRoom;
+ 		private final List<OceanMonumentPieces.OceanMonumentPiece> childPieces = Lists.newArrayList();
+ 
+-		public MonumentBuilding(final RandomSource random, final int west, final int north, final Direction direction) {
++		public MonumentBuilding(final RandomSource random, final long west, final long north, final Direction direction) {
+ 			super(StructurePieceType.OCEAN_MONUMENT_BUILDING, direction, 0, makeBoundingBox(west, 39, north, direction, 58, 23, 58));
+ 			this.setOrientation(direction);
+ 			List<OceanMonumentPieces.RoomDefinition> roomDefinitions = this.generateRoomGraph(random);
+@@ -259,9 +259,9 @@ public class OceanMonumentPieces {
+ 						int pos = getRoomIndex(x, y, z);
+ 						if (roomGrid[pos] != null) {
+ 							for (Direction direction : Direction.values()) {
+-								int neighX = x + direction.getStepX();
+-								int neighY = y + direction.getStepY();
+-								int neighZ = z + direction.getStepZ();
++								long neighX = x + direction.getStepX();
++								long neighY = y + direction.getStepY();
++								long neighZ = z + direction.getStepZ();
+ 								if (neighX >= 0 && neighX < 5 && neighZ >= 0 && neighZ < 5 && neighY >= 0 && neighY < 3) {
+ 									int neighPos = getRoomIndex(neighX, neighY, neighZ);
+ 									if (roomGrid[neighPos] != null) {
+@@ -347,7 +347,7 @@ public class OceanMonumentPieces {
+ 			final ChunkPos chunkPos,
+ 			final BlockPos referencePos
+ 		) {
+-			int waterHeight = Math.max(level.getSeaLevel(), 64) - this.boundingBox.minY();
++			long waterHeight = Math.max(level.getSeaLevel(), 64) - this.boundingBox.minY();
+ 			this.generateWaterBox(level, chunkBB, 0, 0, 0, 58, waterHeight, 58);
+ 			this.generateWing(false, 0, level, random, chunkBB);
+ 			this.generateWing(true, 33, level, random, chunkBB);
+@@ -1444,8 +1444,8 @@ public class OceanMonumentPieces {
+ 		protected static final int PENTHOUSE_INDEX = 1003;
+ 		protected OceanMonumentPieces.RoomDefinition roomDefinition;
+ 
+-		protected static int getRoomIndex(final int roomX, final int roomY, final int roomZ) {
+-			return roomY * 25 + roomZ * 5 + roomX;
++		protected static int getRoomIndex(final long roomX, final long roomY, final long roomZ) {
++			return Math.toIntExact(roomY * 25 + roomZ * 5 + roomX);
+ 		}
+ 
+ 		public OceanMonumentPiece(final StructurePieceType type, final Direction orientation, final int genDepth, final BoundingBox boundingBox) {
+@@ -1502,7 +1502,7 @@ public class OceanMonumentPieces {
+ 		}
+ 
+ 		protected void generateWaterBox(
+-			final WorldGenLevel level, final BoundingBox chunkBB, final int x0, final int y0, final int z0, final int x1, final int y1, final int z1
++			final WorldGenLevel level, final BoundingBox chunkBB, final int x0, final int y0, final int z0, final int x1, final long y1, final int z1
+ 		) {
+ 			for (int y = y0; y <= y1; y++) {
+ 				for (int x = x0; x <= x1; x++) {
+@@ -1558,10 +1558,10 @@ public class OceanMonumentPieces {
+ 		}
+ 
+ 		protected boolean chunkIntersects(final BoundingBox chunkBB, final int x0, final int z0, final int x1, final int z1) {
+-			int wx0 = this.getWorldX(x0, z0);
+-			int wz0 = this.getWorldZ(x0, z0);
+-			int wx1 = this.getWorldX(x1, z1);
+-			int wz1 = this.getWorldZ(x1, z1);
++			long wx0 = this.getWorldX(x0, z0);
++			long wz0 = this.getWorldZ(x0, z0);
++			long wx1 = this.getWorldX(x1, z1);
++			long wz1 = this.getWorldZ(x1, z1);
+ 			return chunkBB.intersects(Math.min(wx0, wx1), Math.min(wz0, wz1), Math.max(wx0, wx1), Math.max(wz0, wz1));
+ 		}
+ 

@@ -1,0 +1,134 @@
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -209,8 +209,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 	private final SleepStatus sleepStatus;
+ 	private int emptyTime;
+ 	private final PortalForcer portalForcer;
+-	private final LevelTicks<Block> blockTicks = new LevelTicks<>(this::isPositionTickingWithEntitiesLoaded);
+-	private final LevelTicks<Fluid> fluidTicks = new LevelTicks<>(this::isPositionTickingWithEntitiesLoaded);
++	// DeepWorld (Step 1.4): scheduled ticks are kept per cube; LevelTicks asks per cube (SectionPos#asLong).
++	private final LevelTicks<Block> blockTicks = new LevelTicks<>(this::isCubeTickingWithEntitiesLoaded);
++	private final LevelTicks<Fluid> fluidTicks = new LevelTicks<>(this::isCubeTickingWithEntitiesLoaded);
+ 	private final PathTypeCache pathTypesByPosCache = new PathTypeCache();
+ 	private final Set<Mob> navigatingMobs = new ObjectOpenHashSet<>();
+ 	private volatile boolean isUpdatingNavigations;
+@@ -329,7 +330,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 	}
+ 
+ 	@Override
+-	public Holder<Biome> getUncachedNoiseBiome(final int quartX, final int quartY, final int quartZ) {
++	public Holder<Biome> getUncachedNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+ 		return this.uncachedBiomeResolver.getNoiseBiome(quartX, quartY, quartZ);
+ 	}
+ 
+@@ -502,8 +503,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 
+ 	public void tickChunk(final LevelChunk chunk, final int tickSpeed) {
+ 		ChunkPos chunkPos = chunk.getPos();
+-		int minX = chunkPos.getMinBlockX();
+-		int minZ = chunkPos.getMinBlockZ();
++		long minX = chunkPos.getMinBlockX();
++		long minZ = chunkPos.getMinBlockZ();
+ 		ProfilerFiller profiler = Profiler.get();
+ 		profiler.push("iceandsnow");
+ 
+@@ -515,18 +516,18 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 
+ 		profiler.popPush("tickBlocks");
+ 		if (tickSpeed > 0) {
+-			LevelChunkSection[] sections = chunk.getSections();
+-
+-			for (int sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
+-				LevelChunkSection section = sections[sectionIndex];
+-				if (section.isRandomlyTicking()) {
+-					int sectionY = chunk.getSectionYFromSectionIndex(sectionIndex);
+-					int minYInSection = SectionPos.sectionToBlockCoord(sectionY);
++			// DeepWorld (everything-cubic step 17): each cube in memory, lowest first as vanilla's array, that ticks by its
++			// own level (isCubeRandomTicking); the column is visited while any of its cubes ticks. Only the cubes in memory
++			// are walked, never the column's whole range; an absent cube has nothing to tick.
++			for (long sectionY : chunk.getLoadedCubeYs()) {
++				LevelChunkSection section = chunk.getLoadedCube(sectionY);
++				if (section != null && section.isRandomlyTicking() && this.isCubeRandomTicking(SectionPos.asLong(chunkPos.x(), sectionY, chunkPos.z()))) {
++					long minYInSection = SectionPos.sectionToBlockCoord(sectionY);
+ 
+ 					for (int i = 0; i < tickSpeed; i++) {
+ 						BlockPos pos = this.getBlockRandomPos(minX, minYInSection, minZ, 15);
+ 						profiler.push("randomTick");
+-						BlockState blockState = section.getBlockState(pos.getX() - minX, pos.getY() - minYInSection, pos.getZ() - minZ);
++						BlockState blockState = section.getBlockState(Math.toIntExact(pos.getX() - minX), Math.toIntExact(pos.getY() - minYInSection), Math.toIntExact(pos.getZ() - minZ));
+ 						if (blockState.isRandomlyTicking()) {
+ 							blockState.randomTick(this, pos, this.random);
+ 						}
+@@ -548,8 +549,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 	public void tickThunder(final LevelChunk chunk) {
+ 		ChunkPos chunkPos = chunk.getPos();
+ 		boolean raining = this.isRaining();
+-		int minX = chunkPos.getMinBlockX();
+-		int minZ = chunkPos.getMinBlockZ();
++		long minX = chunkPos.getMinBlockX();
++		long minZ = chunkPos.getMinBlockZ();
+ 		ProfilerFiller profiler = Profiler.get();
+ 		profiler.push("thunder");
+ 		if (raining && this.isThundering() && this.random.nextInt(100000) == 0) {
+@@ -1614,7 +1615,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 		return this.chunkSource.getForceLoadedChunks();
+ 	}
+ 
+-	public boolean setChunkForced(final int chunkX, final int chunkZ, final boolean forced) {
++	public boolean setChunkForced(final long chunkX, final long chunkZ, final boolean forced) {
+ 		boolean updated = this.chunkSource.updateChunkForced(new ChunkPos(chunkX, chunkZ), forced);
+ 		if (forced && updated) {
+ 			this.getChunk(chunkX, chunkZ);
+@@ -1623,6 +1624,29 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 		return updated;
+ 	}
+ 
++	/**
++	 * DeepWorld (everything-cubic step 21, decision 1): forces cube {@code sectionX}/{@code sectionY}/{@code sectionZ}, or stops
++	 * forcing it; whether that changed anything. A cube outside the build height is never forced. The cube loads with its
++	 * ticket, not at once as vanilla's {@code getChunk} above loads a column.
++	 */
++	public boolean setCubeForced(final long sectionX, final long sectionY, final long sectionZ, final boolean forced) {
++		if (forced && !this.isInsideBuildHeight(SectionPos.sectionToBlockCoord(sectionY))) {
++			return false;
++		}
++
++		return this.chunkSource.updateCubeForced(sectionX, sectionY, sectionZ, forced);
++	}
++
++	/** DeepWorld (everything-cubic step 21): whether a cube is forced. */
++	public boolean isCubeForced(final long sectionX, final long sectionY, final long sectionZ) {
++		return this.chunkSource.isCubeForced(sectionX, sectionY, sectionZ);
++	}
++
++	/** DeepWorld (everything-cubic step 21): every forced cube, sorted by X, then Y, then Z. */
++	public List<SectionPos> getForceLoadedCubes() {
++		return this.chunkSource.getForceLoadedCubes();
++	}
++
+ 	@Override
+ 	public List<ServerPlayer> players() {
+ 		return this.players;
+@@ -1904,6 +1928,22 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 		return this.entityManager.areEntitiesLoaded(chunkKey);
+ 	}
+ 
++	/**
++	 * DeepWorld (Step 1.4): whether the scheduled ticks of cube {@code cubeKey} ({@code SectionPos#asLong}) run: here
++	 * vanilla's check of its column; DeepWorld's mixins make it the cube's own.
++	 */
++	public boolean isCubeTickingWithEntitiesLoaded(final long cubeKey) {
++		return this.isPositionTickingWithEntitiesLoaded(ChunkPos.pack(SectionPos.x(cubeKey), SectionPos.z(cubeKey)));
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 17): whether cube {@code cubeKey} ({@code SectionPos#asLong}) of a column that
++	 * ticks gets random ticks: here always, as vanilla's column; DeepWorld's mixins make it the cube's own.
++	 */
++	public boolean isCubeRandomTicking(final long cubeKey) {
++		return true;
++	}
++
+ 	public boolean isPositionTickingWithEntitiesLoaded(final long key) {
+ 		return this.areEntitiesLoaded(key) && this.chunkSource.isPositionTicking(key);
+ 	}

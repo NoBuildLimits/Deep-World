@@ -1,0 +1,14 @@
+--- a/net/minecraft/world/DifficultyInstance.java
++++ b/net/minecraft/world/DifficultyInstance.java
+@@ -1,9 +1,9 @@
+ package net.minecraft.world;
+ 
+-import javax.annotation.concurrent.Immutable;
++import org.jetbrains.annotations.Unmodifiable;
+ import net.minecraft.util.Mth;
+ 
+-@Immutable
++@Unmodifiable
+ public class DifficultyInstance {
+ 	private static final float DIFFICULTY_TIME_GLOBAL_OFFSET = -72000.0F;
+ 	private static final float MAX_DIFFICULTY_TIME_GLOBAL = 1440000.0F;

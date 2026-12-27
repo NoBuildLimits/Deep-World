@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/resources/model/ClientItemInfoLoader.java
++++ b/net/minecraft/client/resources/model/ClientItemInfoLoader.java
+@@ -29,7 +29,7 @@ public class ClientItemInfoLoader {
+ 
+ 	public static CompletableFuture<ClientItemInfoLoader.LoadedClientInfos> scheduleLoad(final ResourceManager manager, final Executor executor) {
+ 		Frozen staticRegistries = ClientRegistryLayer.createRegistryAccess().compositeAccess();
+-		return CompletableFuture.<Map>supplyAsync(() -> LISTER.listMatchingResources(manager), executor)
++		return CompletableFuture.supplyAsync(() -> LISTER.listMatchingResources(manager), executor)
+ 			.thenCompose(
+ 				resources -> {
+ 					List<CompletableFuture<ClientItemInfoLoader.PendingLoad>> pendingLoads = new ArrayList<>(resources.size());

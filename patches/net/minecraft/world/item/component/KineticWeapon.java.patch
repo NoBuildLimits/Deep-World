@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/item/component/KineticWeapon.java
++++ b/net/minecraft/world/item/component/KineticWeapon.java
+@@ -110,7 +110,7 @@ public record KineticWeapon(
+ 			for (EntityHitResult hitResult : ProjectileUtil.getHitEntitiesAlong(
+ 					livingEntity, attackRange, e -> PiercingWeapon.canHitEntity(livingEntity, e), ClipContext.Block.COLLIDER
+ 				)
+-				.map(a -> List.of(), e -> (Collection)e)) {
++				.<Collection<EntityHitResult>>map(a -> List.of(), e -> e)) {
+ 				Entity otherEntity = hitResult.getEntity();
+ 				if (otherEntity instanceof EnderDragonPart dragonPart) {
+ 					otherEntity = dragonPart.parentMob;

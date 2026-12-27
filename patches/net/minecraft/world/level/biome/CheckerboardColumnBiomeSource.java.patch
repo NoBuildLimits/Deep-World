@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/biome/CheckerboardColumnBiomeSource.java
++++ b/net/minecraft/world/level/biome/CheckerboardColumnBiomeSource.java
+@@ -38,7 +38,7 @@ public class CheckerboardColumnBiomeSource extends BiomeSource implements BiomeR
+ 	}
+ 
+ 	@Override
+-	public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
++	public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+ 		return this.allowedBiomes.get(Math.floorMod((quartX >> this.bitShift) + (quartZ >> this.bitShift), this.allowedBiomes.size()));
+ 	}
+ }

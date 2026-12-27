@@ -1,0 +1,51 @@
+--- a/net/minecraft/server/commands/WorldBorderCommand.java
++++ b/net/minecraft/server/commands/WorldBorderCommand.java
+@@ -28,10 +28,10 @@ public class WorldBorderCommand {
+ 		Component.translatable("commands.worldborder.set.failed.small")
+ 	);
+ 	private static final SimpleCommandExceptionType ERROR_TOO_BIG = new SimpleCommandExceptionType(
+-		Component.translatable("commands.worldborder.set.failed.big", 5.999997E7F)
++		Component.translatable("commands.worldborder.set.failed.big", net.minecraft.world.level.border.WorldBorder.MAX_SIZE)
+ 	);
+ 	private static final SimpleCommandExceptionType ERROR_TOO_FAR_OUT = new SimpleCommandExceptionType(
+-		Component.translatable("commands.worldborder.set.failed.far", 2.9999984E7)
++		Component.translatable("commands.worldborder.set.failed.far", net.minecraft.world.level.border.WorldBorder.MAX_CENTER_COORDINATE)
+ 	);
+ 	private static final SimpleCommandExceptionType ERROR_SAME_WARNING_TIME = new SimpleCommandExceptionType(
+ 		Component.translatable("commands.worldborder.warning.time.failed")
+@@ -53,7 +53,7 @@ public class WorldBorderCommand {
+ 				.then(
+ 					Commands.literal("add")
+ 						.then(
+-							Commands.argument("distance", DoubleArgumentType.doubleArg(-5.999997E7F, 5.999997E7F))
++							Commands.argument("distance", DoubleArgumentType.doubleArg(-net.minecraft.world.level.border.WorldBorder.MAX_SIZE, net.minecraft.world.level.border.WorldBorder.MAX_SIZE))
+ 								.executes(c -> setSize(c.getSource(), c.getSource().getLevel().getWorldBorder().getSize() + DoubleArgumentType.getDouble(c, "distance"), 0L))
+ 								.then(
+ 									Commands.argument("time", TimeArgument.time(0))
+@@ -70,7 +70,7 @@ public class WorldBorderCommand {
+ 				.then(
+ 					Commands.literal("set")
+ 						.then(
+-							Commands.argument("distance", DoubleArgumentType.doubleArg(-5.999997E7F, 5.999997E7F))
++							Commands.argument("distance", DoubleArgumentType.doubleArg(-net.minecraft.world.level.border.WorldBorder.MAX_SIZE, net.minecraft.world.level.border.WorldBorder.MAX_SIZE))
+ 								.executes(c -> setSize(c.getSource(), DoubleArgumentType.getDouble(c, "distance"), 0L))
+ 								.then(
+ 									Commands.argument("time", TimeArgument.time(0))
+@@ -170,7 +170,7 @@ public class WorldBorderCommand {
+ 		WorldBorder border = source.getLevel().getWorldBorder();
+ 		if (border.getCenterX() == center.x && border.getCenterZ() == center.y) {
+ 			throw ERROR_SAME_CENTER.create();
+-		} else if (!(Math.abs(center.x) > 2.9999984E7) && !(Math.abs(center.y) > 2.9999984E7)) {
++		} else if (!(Math.abs(center.x) > net.minecraft.world.level.border.WorldBorder.MAX_CENTER_COORDINATE) && !(Math.abs(center.y) > net.minecraft.world.level.border.WorldBorder.MAX_CENTER_COORDINATE)) {
+ 			border.setCenter(center.x, center.y);
+ 			source.sendSuccess(
+ 				() -> Component.translatable(
+@@ -196,7 +196,7 @@ public class WorldBorderCommand {
+ 			throw ERROR_TOO_SMALL.create();
+ 		}
+ 
+-		if (distance > 5.999997E7F) {
++		if (distance > net.minecraft.world.level.border.WorldBorder.MAX_SIZE) {
+ 			throw ERROR_TOO_BIG.create();
+ 		}
+ 

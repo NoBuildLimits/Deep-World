@@ -1,0 +1,144 @@
+--- a/net/minecraft/client/multiplayer/ClientPacketListener.java
++++ b/net/minecraft/client/multiplayer/ClientPacketListener.java
+@@ -251,7 +251,6 @@ import net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedP
+ import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
+ import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+ import net.minecraft.network.protocol.game.VecDeltaCodec;
+-import net.minecraft.network.protocol.game.ClientboundChunksBiomesPacket.ChunkBiomeData;
+ import net.minecraft.network.protocol.game.ClientboundCommandsPacket.NodeBuilder;
+ import net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type;
+ import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.RandomizationType;
+@@ -838,12 +837,13 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+ 
+ 	public void handleLevelChunkWithLight(final ClientboundLevelChunkWithLightPacket packet) {
+ 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
+-		int x = packet.x();
+-		int z = packet.z();
++		long x = packet.x();
++		long z = packet.z();
+ 		this.level.getChunkSource().replaceWithPacketData(x, z, packet.chunkData());
+-		ClientboundLightUpdatePacketData lightData = packet.lightData();
++		// DeepWorld (Step 1.6): the column packet carries no light (each cube brings its own in deepworld:cube); the column's
++		// light is switched on as vanilla does after applying the packet's.
+ 		this.level.queueLightUpdate(() -> {
+-			this.applyLightData(x, z, lightData, false);
++			this.level.getChunkSource().getLightEngine().setLightEnabled(new ChunkPos(x, z), true);
+ 			LevelChunk chunk = this.level.getChunkSource().getChunk(x, z, false);
+ 			if (chunk != null) {
+ 				this.enableChunkLight(chunk, x, z);
+@@ -853,35 +853,19 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+ 
+ 	public void handleChunksBiomes(final ClientboundChunksBiomesPacket packet) {
+ 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
+-
+-		for (ChunkBiomeData data : packet.chunkBiomeData()) {
+-			this.level.getChunkSource().replaceBiomes(data.pos().x(), data.pos().z(), data.getReadBuffer());
+-		}
+-
+-		for (ChunkBiomeData data : packet.chunkBiomeData()) {
+-			this.level.onChunkLoaded(new ChunkPos(data.pos().x(), data.pos().z()));
+-		}
+-
+-		for (ChunkBiomeData data : packet.chunkBiomeData()) {
+-			for (int xOffset = -1; xOffset <= 1; xOffset++) {
+-				for (int zOffset = -1; zOffset <= 1; zOffset++) {
+-					for (int y = this.level.getMinSectionY(); y <= this.level.getMaxSectionY(); y++) {
+-						this.minecraft.levelExtractor.setSectionDirty(data.pos().x() + xOffset, y, data.pos().z() + zOffset);
+-					}
+-				}
+-			}
+-		}
++		// DeepWorld (everything-cubic step 20, Q8): ignored. DeepWorld's server never sends this column packet: a cube's
++		// biomes come with the cube (deepworld:cube), and /fillbiome sends the cubes it changed again (CubeSync#resendBiomes).
+ 	}
+ 
+-	private void enableChunkLight(final LevelChunk chunk, final int x, final int z) {
++	private void enableChunkLight(final LevelChunk chunk, final long x, final long z) {
+ 		LevelLightEngine lightEngine = this.level.getChunkSource().getLightEngine();
+-		LevelChunkSection[] sections = chunk.getSections();
+ 		ChunkPos chunkPos = chunk.getPos();
+ 
+-		for (int sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
+-			LevelChunkSection section = sections[sectionIndex];
+-			int sectionY = this.level.getSectionYFromSectionIndex(sectionIndex);
+-			lightEngine.updateSectionStatus(SectionPos.of(chunkPos, sectionY), section.hasOnlyAir());
++		// DeepWorld (everything-cubic step 9): the cubes the chunk holds, generated range or not, not an array (a level chunk has none).
++		// An absent cube is air, which the light engine already takes it for.
++		for (long sectionY : chunk.getLoadedCubeYs()) {
++			LevelChunkSection section = chunk.getLoadedCube(sectionY);
++			lightEngine.updateSectionStatus(SectionPos.of(chunkPos, sectionY), section == null || section.hasOnlyAir());
+ 		}
+ 
+ 		this.level.setSectionRangeDirty(x - 1, this.level.getMinSectionY(), z - 1, x + 1, this.level.getMaxSectionY(), z + 1);
+@@ -900,13 +884,16 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+ 			LevelLightEngine lightEngine = this.level.getLightEngine();
+ 			lightEngine.setLightEnabled(chunkPos, false);
+ 
+-			for (int sectionY = lightEngine.getMinLightSection(); sectionY < lightEngine.getMaxLightSection(); sectionY++) {
++			// DeepWorld (Step 1.6): only the column's sections the light engine holds anything for, not the whole extent
++			// (as ThreadedLevelLightEngine#updateChunkStatus, Step 1.2).
++			long[] lightSectionYs = lightEngine.getLightSectionYsInColumn(chunkPos);
++			for (long sectionY : lightSectionYs) {
+ 				SectionPos sectionPos = SectionPos.of(chunkPos, sectionY);
+ 				lightEngine.queueSectionData(LightLayer.BLOCK, sectionPos, null);
+ 				lightEngine.queueSectionData(LightLayer.SKY, sectionPos, null);
+ 			}
+ 
+-			for (int sectionY = this.level.getMinSectionY(); sectionY <= this.level.getMaxSectionY(); sectionY++) {
++			for (long sectionY : lightSectionYs) {
+ 				lightEngine.updateSectionStatus(SectionPos.of(chunkPos, sectionY), true);
+ 			}
+ 		});
+@@ -2296,13 +2283,13 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+ 
+ 	public void handleLightUpdatePacket(final ClientboundLightUpdatePacket packet) {
+ 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
+-		int x = packet.x();
+-		int z = packet.z();
++		long x = packet.x();
++		long z = packet.z();
+ 		ClientboundLightUpdatePacketData lightData = packet.lightData();
+ 		this.level.queueLightUpdate(() -> this.applyLightData(x, z, lightData, true));
+ 	}
+ 
+-	private void applyLightData(final int x, final int z, final ClientboundLightUpdatePacketData lightData, final boolean scheduleRebuild) {
++	private void applyLightData(final long x, final long z, final ClientboundLightUpdatePacketData lightData, final boolean scheduleRebuild) {
+ 		LevelLightEngine lightEngine = this.level.getChunkSource().getLightEngine();
+ 		BitSet skyYMask = lightData.skyYMask();
+ 		BitSet emptySkyYMask = lightData.emptySkyYMask();
+@@ -2427,8 +2414,8 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+ 	}
+ 
+ 	private void readSectionList(
+-		final int chunkX,
+-		final int chunkZ,
++		final long chunkX,
++		final long chunkZ,
+ 		final LevelLightEngine lightEngine,
+ 		final LightLayer layer,
+ 		final BitSet yMask,
+@@ -2436,15 +2423,16 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+ 		final Iterator<byte[]> updates,
+ 		final boolean scheduleRebuild
+ 	) {
+-		for (int sectionIndex = 0; sectionIndex < lightEngine.getLightSectionCount(); sectionIndex++) {
+-			int sectionY = lightEngine.getMinLightSection() + sectionIndex;
++		// DeepWorld (Step 1.6): the sections the masks name, lowest first, not every section of the light range. (DeepWorld's
++		// server sends light cube by cube and never fills these masks.)
++		BitSet named = (BitSet)yMask.clone();
++		named.or(emptyYMask);
++		for (int sectionIndex = named.nextSetBit(0); sectionIndex >= 0; sectionIndex = named.nextSetBit(sectionIndex + 1)) {
++			long sectionY = lightEngine.getMinLightSection() + sectionIndex;
+ 			boolean haveData = yMask.get(sectionIndex);
+-			boolean haveEmpty = emptyYMask.get(sectionIndex);
+-			if (haveData || haveEmpty) {
+-				lightEngine.queueSectionData(layer, SectionPos.of(chunkX, sectionY, chunkZ), haveData ? new DataLayer((byte[])updates.next().clone()) : new DataLayer());
+-				if (scheduleRebuild) {
+-					this.level.setSectionDirtyWithNeighbors(chunkX, sectionY, chunkZ);
+-				}
++			lightEngine.queueSectionData(layer, SectionPos.of(chunkX, sectionY, chunkZ), haveData ? new DataLayer((byte[])updates.next().clone()) : new DataLayer());
++			if (scheduleRebuild) {
++				this.level.setSectionDirtyWithNeighbors(chunkX, sectionY, chunkZ);
+ 			}
+ 		}
+ 	}

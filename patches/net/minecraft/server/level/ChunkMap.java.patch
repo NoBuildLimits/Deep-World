@@ -1,0 +1,60 @@
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -223,11 +223,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+ 		return this.randomState;
+ 	}
+ 
+-	public boolean isChunkTracked(final ServerPlayer player, final int chunkX, final int chunkZ) {
++	public boolean isChunkTracked(final ServerPlayer player, final long chunkX, final long chunkZ) {
+ 		return player.getChunkTrackingView().contains(chunkX, chunkZ) && !player.connection.chunkSender.isPending(ChunkPos.pack(chunkX, chunkZ));
+ 	}
+ 
+-	private boolean isChunkOnTrackedBorder(final ServerPlayer player, final int chunkX, final int chunkZ) {
++	private boolean isChunkOnTrackedBorder(final ServerPlayer player, final long chunkX, final long chunkZ) {
+ 		if (!this.isChunkTracked(player, chunkX, chunkZ)) {
+ 			return false;
+ 		}
+@@ -545,7 +545,10 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+ 	}
+ 
+ 	private CompletableFuture<ChunkAccess> scheduleChunkLoad(final ChunkPos pos) {
++		// DeepWorld (Step 1.3): set by the parse, read on the server thread after it (the futures order the two).
++		java.util.concurrent.atomic.AtomicBoolean upgraded = new java.util.concurrent.atomic.AtomicBoolean();
+ 		CompletableFuture<Optional<SerializableChunkData>> chunkDataFuture = this.readChunk(pos).thenApplyAsync(chunkData -> chunkData.map(tag -> {
++			upgraded.set(tag.getBooleanOr(UPGRADED_TAG, false));
+ 			SerializableChunkData parsedData = SerializableChunkData.parse(this.level, this.level.palettedContainerFactory(), tag);
+ 			if (parsedData == null) {
+ 				LOGGER.error("Chunk file at {} is missing level data, skipping", pos);
+@@ -559,6 +562,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+ 				Profiler.get().incrementCounter("chunkLoad");
+ 				if (chunkData.isPresent()) {
+ 					ChunkAccess chunk = chunkData.get().read(this.level, this.poiManager, this.storageInfo(), pos);
++					if (upgraded.get()) {
++						// Stored by an older game: every cube is written again, upgraded, not left as stored in the old form.
++						chunk.markUnsaved();
++					}
++
+ 					this.markPosition(pos, chunk.getPersistedStatus().getChunkType());
+ 					return chunk;
+ 				} else {
+@@ -903,8 +911,19 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+ 		}
+ 	}
+ 
++	/** DeepWorld (Step 1.3): set on a chunk tag that vanilla's upgrade raised from an older data version; never saved. */
++	private static final String UPGRADED_TAG = "deepworld:upgraded";
++
+ 	private CompletableFuture<Optional<CompoundTag>> readChunk(final ChunkPos pos) {
+-		return this.read(pos).thenApplyAsync(chunkTag -> chunkTag.map(this::upgradeChunkTag), Util.backgroundExecutor().forName("upgradeChunk"));
++		return this.read(pos).thenApplyAsync(chunkTag -> chunkTag.map(tag -> {
++			boolean older = net.minecraft.nbt.NbtUtils.getDataVersion(tag) < SharedConstants.getCurrentVersion().dataVersion().version();
++			CompoundTag current = this.upgradeChunkTag(tag);
++			if (older) {
++				current.putBoolean(UPGRADED_TAG, true);
++			}
++
++			return current;
++		}), Util.backgroundExecutor().forName("upgradeChunk"));
+ 	}
+ 
+ 	private CompoundTag upgradeChunkTag(final CompoundTag tag) {

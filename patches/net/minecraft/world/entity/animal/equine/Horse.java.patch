@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/animal/equine/Horse.java
++++ b/net/minecraft/world/entity/animal/equine/Horse.java
+@@ -230,7 +230,7 @@ public class Horse extends AbstractHorse {
+ 	}
+ 
+ 	@Override
+-	protected void hurtArmor(final DamageSource damageSource, final float damage) {
++	public void hurtArmor(final DamageSource damageSource, final float damage) {
+ 		this.doHurtEquipment(damageSource, damage, EquipmentSlot.BODY);
+ 	}
+ 

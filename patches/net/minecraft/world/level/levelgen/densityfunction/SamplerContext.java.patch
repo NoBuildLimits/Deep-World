@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/SamplerContext.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/SamplerContext.java
+@@ -74,7 +74,7 @@ public class SamplerContext {
+ 		}
+ 	}
+ 
+-	float sampleValueCached(final int cacheId, final DensitySampler input, final int blockX, final int blockY, final int blockZ) {
++	float sampleValueCached(final int cacheId, final DensitySampler input, final long blockX, final long blockY, final long blockZ) {
+ 		SamplerContext.CacheCell cell = this.getCacheCell(cacheId);
+ 		if (cell == null) {
+ 			return input.sampleValue(this, blockX, blockY, blockZ);

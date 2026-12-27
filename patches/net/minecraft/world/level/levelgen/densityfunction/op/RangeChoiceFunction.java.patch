@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/RangeChoiceFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/RangeChoiceFunction.java
+@@ -76,7 +76,7 @@ public record RangeChoiceFunction(DensityFunction input, float minInclusive, flo
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.choose(this.input.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}
+@@ -104,7 +104,7 @@ public record RangeChoiceFunction(DensityFunction input, float minInclusive, flo
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float inputValue = this.input.sampleValue(context, blockX, blockY, blockZ);
+ 			return inputValue >= this.minInclusive && inputValue < this.maxExclusive
+ 				? this.whenInRange.sampleValue(context, blockX, blockY, blockZ)

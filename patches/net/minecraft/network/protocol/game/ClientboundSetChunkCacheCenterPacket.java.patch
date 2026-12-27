@@ -1,0 +1,46 @@
+--- a/net/minecraft/network/protocol/game/ClientboundSetChunkCacheCenterPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundSetChunkCacheCenterPacket.java
+@@ -9,22 +9,22 @@ public class ClientboundSetChunkCacheCenterPacket implements Packet<ClientGamePa
+ 	public static final StreamCodec<FriendlyByteBuf, ClientboundSetChunkCacheCenterPacket> STREAM_CODEC = Packet.codec(
+ 		ClientboundSetChunkCacheCenterPacket::write, ClientboundSetChunkCacheCenterPacket::new
+ 	);
+-	private final int x;
+-	private final int z;
++	private final long x;
++	private final long z;
+ 
+-	public ClientboundSetChunkCacheCenterPacket(final int x, final int z) {
++	public ClientboundSetChunkCacheCenterPacket(final long x, final long z) {
+ 		this.x = x;
+ 		this.z = z;
+ 	}
+ 
+ 	private ClientboundSetChunkCacheCenterPacket(final FriendlyByteBuf input) {
+-		this.x = input.readVarInt();
+-		this.z = input.readVarInt();
++		this.x = FriendlyByteBuf.readCoordinate(input);
++		this.z = FriendlyByteBuf.readCoordinate(input);
+ 	}
+ 
+ 	private void write(final FriendlyByteBuf output) {
+-		output.writeVarInt(this.x);
+-		output.writeVarInt(this.z);
++		FriendlyByteBuf.writeCoordinate(output, this.x);
++		FriendlyByteBuf.writeCoordinate(output, this.z);
+ 	}
+ 
+ 	@Override
+@@ -36,11 +36,11 @@ public class ClientboundSetChunkCacheCenterPacket implements Packet<ClientGamePa
+ 		listener.handleSetChunkCacheCenter(this);
+ 	}
+ 
+-	public int getX() {
++	public long getX() {
+ 		return this.x;
+ 	}
+ 
+-	public int getZ() {
++	public long getZ() {
+ 		return this.z;
+ 	}
+ }

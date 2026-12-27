@@ -1,0 +1,21 @@
+--- a/net/minecraft/world/entity/animal/parrot/Parrot.java
++++ b/net/minecraft/world/entity/animal/parrot/Parrot.java
+@@ -494,12 +494,12 @@ public class Parrot extends ShoulderRidingEntity {
+ 			BlockPos.MutableBlockPos belowPos = new BlockPos.MutableBlockPos();
+ 
+ 			for (BlockPos pos : BlockPos.betweenClosed(
+-				Mth.floor(this.mob.getX() - 3.0),
+-				Mth.floor(this.mob.getY() - 6.0),
+-				Mth.floor(this.mob.getZ() - 3.0),
+-				Mth.floor(this.mob.getX() + 3.0),
+-				Mth.floor(this.mob.getY() + 6.0),
+-				Mth.floor(this.mob.getZ() + 3.0)
++				Mth.lfloor(this.mob.getX() - 3.0),
++				Mth.lfloor(this.mob.getY() - 6.0),
++				Mth.lfloor(this.mob.getZ() - 3.0),
++				Mth.lfloor(this.mob.getX() + 3.0),
++				Mth.lfloor(this.mob.getY() + 6.0),
++				Mth.lfloor(this.mob.getZ() + 3.0)
+ 			)) {
+ 				if (!mobPos.equals(pos)) {
+ 					BlockState state = this.mob.level().getBlockState(belowPos.setWithOffset(pos, Direction.DOWN));

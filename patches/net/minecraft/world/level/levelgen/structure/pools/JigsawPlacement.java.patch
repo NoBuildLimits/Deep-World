@@ -1,0 +1,111 @@
+--- a/net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement.java
++++ b/net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement.java
+@@ -104,9 +104,9 @@ public class JigsawPlacement {
+ 			liquidSettings
+ 		);
+ 		BoundingBox box = centerPiece.getBoundingBox();
+-		int centerX = (box.maxX() + box.minX()) / 2;
+-		int centerZ = (box.maxZ() + box.minZ()) / 2;
+-		int bottomY;
++		long centerX = (box.maxX() + box.minX()) / 2;
++		long centerZ = (box.maxZ() + box.minZ()) / 2;
++		long bottomY;
+ 		if (projectStartToHeightmap.isEmpty()) {
+ 			bottomY = adjustedPosition.getY();
+ 		} else {
+@@ -117,13 +117,13 @@ public class JigsawPlacement {
+ 			bottomY = position.getY() + chunkGenerator.getFirstFreeHeight(centerX, centerZ, projectStartToHeightmap.get(), heightAccessor, context.randomState());
+ 		}
+ 
+-		int oldAbsoluteGroundY = box.minY() + centerPiece.getGroundLevelDelta();
++		long oldAbsoluteGroundY = box.minY() + centerPiece.getGroundLevelDelta();
+ 		centerPiece.move(0, bottomY - oldAbsoluteGroundY, 0);
+ 		if (isStartTooCloseToWorldHeightLimits(heightAccessor, dimensionPadding, centerPiece.getBoundingBox())) {
+ 			LOGGER.debug("Center piece {} with bounding box {} does not fit dimension padding {}", centerElement, centerPiece.getBoundingBox(), dimensionPadding);
+ 			return Optional.empty();
+ 		} else {
+-			int centerY = bottomY + localAnchorPosition.getY();
++			long centerY = bottomY + localAnchorPosition.getY();
+ 			return Optional.of(
+ 				new Structure.GenerationStub(
+ 					new BlockPos(centerX, centerY, centerZ),
+@@ -170,8 +170,8 @@ public class JigsawPlacement {
+ 			return false;
+ 		}
+ 
+-		int minYWithPadding = heightAccessor.getMinY() + dimensionPadding.bottom();
+-		int maxYWithPadding = heightAccessor.getMaxY() - dimensionPadding.top();
++		long minYWithPadding = heightAccessor.getMinY() + dimensionPadding.bottom();
++		long maxYWithPadding = heightAccessor.getMaxY() - dimensionPadding.top();
+ 		return centerPieceBb.minY() < minYWithPadding || centerPieceBb.maxY() > maxYWithPadding;
+ 	}
+ 
+@@ -314,7 +314,7 @@ public class JigsawPlacement {
+ 			boolean sourceRigid = sourceProjection == StructureTemplatePool.Projection.RIGID;
+ 			MutableObject<VoxelShape> sourceFree = new MutableObject<>();
+ 			BoundingBox sourceBB = sourcePiece.getBoundingBox();
+-			int sourceBoxY = sourceBB.minY();
++			long sourceBoxY = sourceBB.minY();
+ 
+ 			label129:
+ 			for (StructureTemplate.JigsawBlockInfo sourceJigsaw : sourceElement.getShuffledJigsawBlocks(
+@@ -323,8 +323,8 @@ public class JigsawPlacement {
+ 				Direction sourceDirection = JigsawBlock.getFrontFacing(sourceJigsaw.state());
+ 				BlockPos sourceJigsawPos = sourceJigsaw.pos();
+ 				BlockPos targetJigsawPos = sourceJigsawPos.relative(sourceDirection);
+-				int sourceJigsawLocalY = sourceJigsawPos.getY() - sourceBoxY;
+-				int sourceJigsawBaseHeight = Integer.MIN_VALUE;
++				long sourceJigsawLocalY = sourceJigsawPos.getY() - sourceBoxY;
++				long sourceJigsawBaseHeight = Integer.MIN_VALUE;
+ 				ResourceKey<StructureTemplatePool> poolName = poolAliasLookup.lookup(sourceJigsaw.pool());
+ 				Optional<? extends Holder<StructureTemplatePool>> maybeTargetPool = this.pools.get(poolName);
+ 				if (maybeTargetPool.isEmpty()) {
+@@ -391,12 +391,12 @@ public class JigsawPlacement {
+ 											BlockPos targetJigsawLocalPos = targetJigsaw.pos();
+ 											BlockPos rawTargetBoxPos = targetJigsawPos.subtract(targetJigsawLocalPos);
+ 											BoundingBox rawTargetBB = targetElement.getBoundingBox(this.structureTemplateManager, rawTargetBoxPos, targetRotation);
+-											int rawTargetY = rawTargetBB.minY();
++											long rawTargetY = rawTargetBB.minY();
+ 											StructureTemplatePool.Projection targetProjection = targetElement.getProjection();
+ 											boolean targetRigid = targetProjection == StructureTemplatePool.Projection.RIGID;
+-											int targetJigsawLocalY = targetJigsawLocalPos.getY();
+-											int deltaY = sourceJigsawLocalY - targetJigsawLocalY + JigsawBlock.getFrontFacing(sourceJigsaw.state()).getStepY();
+-											int targetBoxY;
++											long targetJigsawLocalY = targetJigsawLocalPos.getY();
++											long deltaY = sourceJigsawLocalY - targetJigsawLocalY + JigsawBlock.getFrontFacing(sourceJigsaw.state()).getStepY();
++											long targetBoxY;
+ 											if (sourceRigid && targetRigid) {
+ 												targetBoxY = sourceBoxY + deltaY;
+ 											} else {
+@@ -408,18 +408,18 @@ public class JigsawPlacement {
+ 												targetBoxY = sourceJigsawBaseHeight - targetJigsawLocalY;
+ 											}
+ 
+-											int yOffset = targetBoxY - rawTargetY;
++											long yOffset = targetBoxY - rawTargetY;
+ 											BoundingBox targetBB = rawTargetBB.moved(0, yOffset, 0);
+ 											BlockPos targetBoxPosition = rawTargetBoxPos.offset(0, yOffset, 0);
+ 											if (expandTo > 0) {
+-												int newSize = Math.max(expandTo + 1, targetBB.maxY() - targetBB.minY());
++												long newSize = Math.max(expandTo + 1, targetBB.maxY() - targetBB.minY());
+ 												targetBB.encapsulate(new BlockPos(targetBB.minX(), targetBB.minY() + newSize, targetBB.minZ()));
+ 											}
+ 
+ 											if (!Shapes.joinIsNotEmpty(childrenFree.get(), Shapes.create(AABB.of(targetBB).deflate(0.25)), BooleanOp.ONLY_SECOND)) {
+ 												childrenFree.setValue(Shapes.joinUnoptimized(childrenFree.get(), Shapes.create(AABB.of(targetBB)), BooleanOp.ONLY_FIRST));
+-												int sourceGroundLevelDelta = sourcePiece.getGroundLevelDelta();
+-												int targetGroundLevelDelta;
++												long sourceGroundLevelDelta = sourcePiece.getGroundLevelDelta();
++												long targetGroundLevelDelta;
+ 												if (targetRigid) {
+ 													targetGroundLevelDelta = sourceGroundLevelDelta - deltaY;
+ 												} else {
+@@ -429,7 +429,7 @@ public class JigsawPlacement {
+ 												PoolElementStructurePiece targetPiece = new PoolElementStructurePiece(
+ 													this.structureTemplateManager, targetElement, targetBoxPosition, targetGroundLevelDelta, targetRotation, targetBB, liquidSettings
+ 												);
+-												int junctionY;
++												long junctionY;
+ 												if (sourceRigid) {
+ 													junctionY = sourceBoxY + sourceJigsawLocalY;
+ 												} else if (targetRigid) {

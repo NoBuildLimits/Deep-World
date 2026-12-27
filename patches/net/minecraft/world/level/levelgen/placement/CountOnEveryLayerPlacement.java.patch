@@ -1,0 +1,32 @@
+--- a/net/minecraft/world/level/levelgen/placement/CountOnEveryLayerPlacement.java
++++ b/net/minecraft/world/level/levelgen/placement/CountOnEveryLayerPlacement.java
+@@ -34,10 +34,10 @@ public record CountOnEveryLayerPlacement(IntProvider count) implements Placement
+ 			foundAny = false;
+ 
+ 			for (int i = 0; i < this.count.sample(random); i++) {
+-				int x = random.nextInt(16) + origin.getX();
+-				int z = random.nextInt(16) + origin.getZ();
+-				int startY = context.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+-				int y = findOnGroundYPosition(context, x, startY, z, layer);
++				long x = random.nextInt(16) + origin.getX();
++				long z = random.nextInt(16) + origin.getZ();
++				long startY = context.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
++				long y = findOnGroundYPosition(context, x, startY, z, layer);
+ 				if (y != Integer.MAX_VALUE) {
+ 					output.accept(new BlockPos(x, y, z));
+ 					foundAny = true;
+@@ -53,12 +53,12 @@ public record CountOnEveryLayerPlacement(IntProvider count) implements Placement
+ 		return CODEC;
+ 	}
+ 
+-	private static int findOnGroundYPosition(final PlacementContext context, final int xStart, final int yStart, final int zStart, final int layerToPlaceOn) {
++	private static long findOnGroundYPosition(final PlacementContext context, final long xStart, final long yStart, final long zStart, final int layerToPlaceOn) {
+ 		BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos(xStart, yStart, zStart);
+ 		int currentLayer = 0;
+ 		BlockState currentBlock = context.getBlockState(currentPos);
+ 
+-		for (int y = yStart; y >= context.getMinY() + 1; y--) {
++		for (long y = yStart; y >= context.getMinY() + 1; y--) {
+ 			currentPos.setY(y - 1);
+ 			BlockState belowBlock = context.getBlockState(currentPos);
+ 			if (!isEmpty(belowBlock) && isEmpty(currentBlock) && !belowBlock.is(Blocks.BEDROCK)) {

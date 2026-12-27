@@ -1,0 +1,63 @@
+--- a/net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
++++ b/net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
+@@ -200,9 +200,9 @@ public class OldMinecartBehavior extends MinecartBehavior {
+ 		double maxSpeed = this.minecart.getMaxSpeed(level);
+ 		movement = this.getDeltaMovement();
+ 		this.minecart.move(MoverType.SELF, new Vec3(Mth.clamp(scale * movement.x, -maxSpeed, maxSpeed), 0.0, Mth.clamp(scale * movement.z, -maxSpeed, maxSpeed)));
+-		if (exit0.getY() != 0 && Mth.floor(this.minecart.getX()) - pos.getX() == exit0.getX() && Mth.floor(this.minecart.getZ()) - pos.getZ() == exit0.getZ()) {
++		if (exit0.getY() != 0 && Mth.lfloor(this.minecart.getX()) - pos.getX() == exit0.getX() && Mth.lfloor(this.minecart.getZ()) - pos.getZ() == exit0.getZ()) {
+ 			this.setPos(this.minecart.getX(), this.minecart.getY() + exit0.getY(), this.minecart.getZ());
+-		} else if (exit1.getY() != 0 && Mth.floor(this.minecart.getX()) - pos.getX() == exit1.getX() && Mth.floor(this.minecart.getZ()) - pos.getZ() == exit1.getZ()) {
++		} else if (exit1.getY() != 0 && Mth.lfloor(this.minecart.getX()) - pos.getX() == exit1.getX() && Mth.lfloor(this.minecart.getZ()) - pos.getZ() == exit1.getZ()) {
+ 			this.setPos(this.minecart.getX(), this.minecart.getY() + exit1.getY(), this.minecart.getZ());
+ 		}
+ 
+@@ -219,8 +219,8 @@ public class OldMinecartBehavior extends MinecartBehavior {
+ 			this.setPos(this.minecart.getX(), newPos.y, this.minecart.getZ());
+ 		}
+ 
+-		int xn = Mth.floor(this.minecart.getX());
+-		int zn = Mth.floor(this.minecart.getZ());
++		long xn = Mth.lfloor(this.minecart.getX());
++		long zn = Mth.lfloor(this.minecart.getZ());
+ 		if (xn != pos.getX() || zn != pos.getZ()) {
+ 			Vec3 vec3 = this.getDeltaMovement();
+ 			double otherPow = vec3.horizontalDistance();
+@@ -261,9 +261,9 @@ public class OldMinecartBehavior extends MinecartBehavior {
+ 	}
+ 
+ 	public @Nullable Vec3 getPosOffs(double x, double y, double z, final double offs) {
+-		int xt = Mth.floor(x);
+-		int yt = Mth.floor(y);
+-		int zt = Mth.floor(z);
++		long xt = Mth.lfloor(x);
++		long yt = Mth.lfloor(y);
++		long zt = Mth.lfloor(z);
+ 		if (this.level().getBlockState(new BlockPos(xt, yt - 1, zt)).is(BlockTags.RAILS)) {
+ 			yt--;
+ 		}
+@@ -286,9 +286,9 @@ public class OldMinecartBehavior extends MinecartBehavior {
+ 			zD /= dd;
+ 			x += xD * offs;
+ 			z += zD * offs;
+-			if (exit0.getY() != 0 && Mth.floor(x) - xt == exit0.getX() && Mth.floor(z) - zt == exit0.getZ()) {
++			if (exit0.getY() != 0 && Mth.lfloor(x) - xt == exit0.getX() && Mth.lfloor(z) - zt == exit0.getZ()) {
+ 				y += exit0.getY();
+-			} else if (exit1.getY() != 0 && Mth.floor(x) - xt == exit1.getX() && Mth.floor(z) - zt == exit1.getZ()) {
++			} else if (exit1.getY() != 0 && Mth.lfloor(x) - xt == exit1.getX() && Mth.lfloor(z) - zt == exit1.getZ()) {
+ 				y += exit1.getY();
+ 			}
+ 
+@@ -299,9 +299,9 @@ public class OldMinecartBehavior extends MinecartBehavior {
+ 	}
+ 
+ 	public @Nullable Vec3 getPos(double x, double y, double z) {
+-		int xt = Mth.floor(x);
+-		int yt = Mth.floor(y);
+-		int zt = Mth.floor(z);
++		long xt = Mth.lfloor(x);
++		long yt = Mth.lfloor(y);
++		long zt = Mth.lfloor(z);
+ 		if (this.level().getBlockState(new BlockPos(xt, yt - 1, zt)).is(BlockTags.RAILS)) {
+ 			yt--;
+ 		}

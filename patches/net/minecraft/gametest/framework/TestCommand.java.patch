@@ -1,0 +1,33 @@
+--- a/net/minecraft/gametest/framework/TestCommand.java
++++ b/net/minecraft/gametest/framework/TestCommand.java
+@@ -260,9 +260,9 @@ public class TestCommand {
+ 							teleportPosition.getZ(),
+ 							teleportYRot
+ 						);
+-						int dx = sourcePos.getX() - structurePos.pos().getX();
+-						int dz = sourcePos.getZ() - structurePos.pos().getZ();
+-						String distance = structurePos.dimension().equals(sourceDimension) ? Integer.toString(Mth.floor(Mth.sqrt(dx * dx + dz * dz))) : "N/A";
++						long dx = sourcePos.getX() - structurePos.pos().getX();
++						long dz = sourcePos.getZ() - structurePos.pos().getZ();
++						String distance = structurePos.dimension().equals(sourceDimension) ? Long.toString(Mth.lfloor(Mth.sqrt(dx * dx + dz * dz))) : "N/A";
+ 						Component coordinates = ComponentUtils.wrapInSquareBrackets(
+ 								Component.translatable("chat.coordinates", structurePos.pos().getX(), structurePos.pos().getY(), structurePos.pos().getZ())
+ 									.append(Component.literal(" ->[" + structurePos.dimension().identifier().getPath() + "]"))
+@@ -632,7 +632,7 @@ public class TestCommand {
+ 		BlockPos testPos = new BlockPos(playerPos.getX(), 384, playerPos.getZ());
+ 		ServerLevel level = source.getServer().getLevel(dimension);
+ 		level.getChunk(testPos);
+-		int surfaceY = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, testPos).getY();
++		long surfaceY = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, testPos).getY();
+ 		return new TestCommand.Info(source.getPlayer(), playerPos, testPos, surfaceY);
+ 	}
+ 
+@@ -716,7 +716,7 @@ public class TestCommand {
+ 		return testDimensions.size() <= 1 && testDimensions.contains(playerDimensionKey) && testDimensions.contains(Level.OVERWORLD);
+ 	}
+ 
+-	private record Info(@Nullable ServerPlayer player, BlockPos playerPos, BlockPos testPos, int surfaceY) {
++	private record Info(@Nullable ServerPlayer player, BlockPos playerPos, BlockPos testPos, long surfaceY) {
+ 	}
+ 
+ 	private record TestBatchSummaryDisplayer(CommandSourceStack source) implements GameTestBatchListener {

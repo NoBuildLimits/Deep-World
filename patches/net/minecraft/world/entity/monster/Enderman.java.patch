@@ -1,0 +1,39 @@
+--- a/net/minecraft/world/entity/monster/Enderman.java
++++ b/net/minecraft/world/entity/monster/Enderman.java
+@@ -290,8 +290,8 @@ public class Enderman extends Monster implements NeutralMob {
+ 			level.gameEvent(GameEvent.TELEPORT, oldPos, GameEvent.Context.of(this));
+ 			if (!this.isSilent()) {
+ 				BlockPos oldBlockPos = BlockPos.containing(oldPos);
+-				int packedDiff = BlockUtil.clampedPackDifferenceInPosition(oldBlockPos, this.blockPosition(), 127, 127, 127);
+-				level.levelEvent(2018, oldBlockPos, packedDiff);
++				long packedDiff = BlockUtil.clampedPackDifferenceInPosition(oldBlockPos, this.blockPosition(), 127, 127, 127);
++				level.levelEvent(2018, oldBlockPos, Math.toIntExact(packedDiff));
+ 				level.playSound(null, this.xo, this.yo, this.zo, SoundEvents.ENDERMAN_TELEPORT, this.getSoundSource(), 1.0F, 1.0F);
+ 				this.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 1.0F);
+ 			}
+@@ -465,9 +465,9 @@ public class Enderman extends Monster implements NeutralMob {
+ 		public void tick() {
+ 			RandomSource random = this.enderman.getRandom();
+ 			Level level = this.enderman.level();
+-			int xt = Mth.floor(this.enderman.getX() - 1.0 + random.nextDouble() * 2.0);
+-			int yt = Mth.floor(this.enderman.getY() + random.nextDouble() * 2.0);
+-			int zt = Mth.floor(this.enderman.getZ() - 1.0 + random.nextDouble() * 2.0);
++			long xt = Mth.lfloor(this.enderman.getX() - 1.0 + random.nextDouble() * 2.0);
++			long yt = Mth.lfloor(this.enderman.getY() + random.nextDouble() * 2.0);
++			long zt = Mth.lfloor(this.enderman.getZ() - 1.0 + random.nextDouble() * 2.0);
+ 			BlockPos pos = new BlockPos(xt, yt, zt);
+ 			BlockState targetState = level.getBlockState(pos);
+ 			BlockPos below = pos.below();
+@@ -607,9 +607,9 @@ public class Enderman extends Monster implements NeutralMob {
+ 		public void tick() {
+ 			RandomSource random = this.enderman.getRandom();
+ 			Level level = this.enderman.level();
+-			int xt = Mth.floor(this.enderman.getX() - 2.0 + random.nextDouble() * 4.0);
+-			int yt = Mth.floor(this.enderman.getY() + random.nextDouble() * 3.0);
+-			int zt = Mth.floor(this.enderman.getZ() - 2.0 + random.nextDouble() * 4.0);
++			long xt = Mth.lfloor(this.enderman.getX() - 2.0 + random.nextDouble() * 4.0);
++			long yt = Mth.lfloor(this.enderman.getY() + random.nextDouble() * 3.0);
++			long zt = Mth.lfloor(this.enderman.getZ() - 2.0 + random.nextDouble() * 4.0);
+ 			BlockPos pos = new BlockPos(xt, yt, zt);
+ 			BlockState blockState = level.getBlockState(pos);
+ 			Vec3 from = new Vec3(this.enderman.getBlockX() + 0.5, yt + 0.5, this.enderman.getBlockZ() + 0.5);

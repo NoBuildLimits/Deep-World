@@ -1,0 +1,57 @@
+--- a/net/minecraft/core/CompositeDirection.java
++++ b/net/minecraft/core/CompositeDirection.java
+@@ -43,9 +43,9 @@ public record CompositeDirection(Set<Direction> directions, Vec3i step) implemen
+ 	@VisibleForTesting
+ 	CompositeDirection(final Direction... directions) {
+ 		Set<Direction> immutableDirections = Sets.immutableEnumSet(Arrays.asList(directions));
+-		int x = 0;
+-		int y = 0;
+-		int z = 0;
++		long x = 0;
++		long y = 0;
++		long z = 0;
+ 
+ 		for (Direction direction : immutableDirections) {
+ 			x += direction.getStepX();
+@@ -66,17 +66,17 @@ public record CompositeDirection(Set<Direction> directions, Vec3i step) implemen
+ 	}
+ 
+ 	@Override
+-	public int getStepX() {
++	public long getStepX() {
+ 		return this.step.getX();
+ 	}
+ 
+ 	@Override
+-	public int getStepY() {
++	public long getStepY() {
+ 		return this.step.getY();
+ 	}
+ 
+ 	@Override
+-	public int getStepZ() {
++	public long getStepZ() {
+ 		return this.step.getZ();
+ 	}
+ 
+@@ -106,17 +106,17 @@ public record CompositeDirection(Set<Direction> directions, Vec3i step) implemen
+ 		}
+ 
+ 		@Override
+-		public int getStepX() {
++		public long getStepX() {
+ 			return this.compositeDirection.getStepX();
+ 		}
+ 
+ 		@Override
+-		public int getStepY() {
++		public long getStepY() {
+ 			return this.compositeDirection.getStepY();
+ 		}
+ 
+ 		@Override
+-		public int getStepZ() {
++		public long getStepZ() {
+ 			return this.compositeDirection.getStepZ();
+ 		}
+ 

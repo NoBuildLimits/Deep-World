@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/levelgen/placement/HeightmapPlacement.java
++++ b/net/minecraft/world/level/levelgen/placement/HeightmapPlacement.java
+@@ -18,9 +18,9 @@ public record HeightmapPlacement(Heightmap.Types heightmap) implements Placement
+ 
+ 	@Override
+ 	public void modify(final PlacementContext context, final RandomSource random, final BlockPos origin, final Consumer<BlockPos> output) {
+-		int x = origin.getX();
+-		int z = origin.getZ();
+-		int height = context.getHeight(this.heightmap, x, z);
++		long x = origin.getX();
++		long z = origin.getZ();
++		long height = context.getHeight(this.heightmap, x, z);
+ 		if (height > context.getMinY()) {
+ 			output.accept(new BlockPos(x, height, z));
+ 		}

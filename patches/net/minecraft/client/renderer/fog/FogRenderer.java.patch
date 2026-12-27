@@ -1,0 +1,67 @@
+--- a/net/minecraft/client/renderer/fog/FogRenderer.java
++++ b/net/minecraft/client/renderer/fog/FogRenderer.java
+@@ -32,7 +32,7 @@ import org.joml.Vector4f;
+ import org.lwjgl.system.MemoryStack;
+ 
+ public class FogRenderer implements AutoCloseable {
+-	public static final int FOG_UBO_SIZE = new Std140SizeCalculator().putVec4().putFloat().putFloat().putFloat().putFloat().putFloat().putFloat().get();
++	public static final int FOG_UBO_SIZE = new Std140SizeCalculator().putVec4().putFloat().putFloat().putFloat().putFloat().putFloat().putFloat().putFloat().get();
+ 	private static final List<FogEnvironment> FOG_ENVIRONMENTS = Lists.newArrayList(
+ 		new LavaFogEnvironment(),
+ 		new PowderedSnowFogEnvironment(),
+@@ -51,7 +51,7 @@ public class FogRenderer implements AutoCloseable {
+ 
+ 		try (MemoryStack stack = MemoryStack.stackPush()) {
+ 			ByteBuffer buffer = stack.malloc(FOG_UBO_SIZE);
+-			this.updateBuffer(buffer, 0, new Vector4f(0.0F), Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
++			this.updateBuffer(buffer, 0, new Vector4f(0.0F), Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, 1.0F);
+ 			this.emptyBuffer = device.createBuffer(() -> "Empty fog", 128, buffer.flip());
+ 		}
+ 
+@@ -105,7 +105,7 @@ public class FogRenderer implements AutoCloseable {
+ 
+ 		Vector3fc color = colorSourceEnvironment.getBaseColor(level, camera, renderDistance, partialTicks);
+ 		float voidDarknessOnsetRange = level.getLevelData().voidDarknessOnsetRange();
+-		float darkness = Mth.clamp((voidDarknessOnsetRange + level.getMinY() - (float)camera.position().y) / voidDarknessOnsetRange, 0.0F, 1.0F);
++		float darkness = Mth.clamp((float)(level.getMinY() - camera.position().y + voidDarknessOnsetRange) / voidDarknessOnsetRange, 0.0F, 1.0F);
+ 		if (darknessModifyingEnvironment != null) {
+ 			LivingEntity livingEntity = (LivingEntity)entity;
+ 			darkness = darknessModifyingEnvironment.getModifiedDarkness(livingEntity, darkness, partialTicks);
+@@ -174,13 +174,16 @@ public class FogRenderer implements AutoCloseable {
+ 		float renderDistanceFogSpan = Mth.clamp(renderDistanceInBlocks / 10.0F, 4.0F, 64.0F);
+ 		fog.renderDistanceStart = renderDistanceInBlocks - renderDistanceFogSpan;
+ 		fog.renderDistanceEnd = renderDistanceInBlocks;
++		// DeepWorld (world settings): the render distance fog closes up and down where the world says the view ends.
++		fog.verticalScale = (float)renderDistanceInChunks
++			/ io.github.leanderk007.deepworld.core.world.ActiveSettings.clientVerticalView(renderDistanceInChunks);
+ 		return fog;
+ 	}
+ 
+ 	public void updateBuffer(final FogData fog) {
+ 		try (GpuBufferSlice.MappedView view = this.regularBuffer.currentBuffer().map(false, true)) {
+ 			this.updateBuffer(
+-				view.data(), 0, fog.color, fog.environmentalStart, fog.environmentalEnd, fog.renderDistanceStart, fog.renderDistanceEnd, fog.skyEnd, fog.cloudEnd
++				view.data(), 0, fog.color, fog.environmentalStart, fog.environmentalEnd, fog.renderDistanceStart, fog.renderDistanceEnd, fog.skyEnd, fog.cloudEnd, fog.verticalScale
+ 			);
+ 		}
+ 	}
+@@ -199,7 +202,8 @@ public class FogRenderer implements AutoCloseable {
+ 		final float renderDistanceStart,
+ 		final float renderDistanceEnd,
+ 		final float skyEnd,
+-		final float endClouds
++		final float endClouds,
++		final float verticalScale
+ 	) {
+ 		byteBuffer.position(offset);
+ 		Std140Builder.intoBuffer(byteBuffer)
+@@ -209,7 +213,8 @@ public class FogRenderer implements AutoCloseable {
+ 			.putFloat(renderDistanceStart)
+ 			.putFloat(renderDistanceEnd)
+ 			.putFloat(skyEnd)
+-			.putFloat(endClouds);
++			.putFloat(endClouds)
++			.putFloat(verticalScale);
+ 	}
+ 
+ 	public enum FogMode {

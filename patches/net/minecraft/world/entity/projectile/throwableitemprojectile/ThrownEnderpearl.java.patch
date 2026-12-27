@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
++++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+@@ -152,8 +152,8 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
+ 	@Override
+ 	public void tick() {
+ 		if (this.level() instanceof ServerLevel serverLevel) {
+-			int var7 = SectionPos.blockToSectionCoord(this.position().x());
+-			int previousChunkZ = SectionPos.blockToSectionCoord(this.position().z());
++			long var7 = SectionPos.blockToSectionCoord(this.position().x());
++			long previousChunkZ = SectionPos.blockToSectionCoord(this.position().z());
+ 			Entity owner = this.owner != null ? findOwnerIncludingDeadPlayer(serverLevel, this.owner.getUUID()) : null;
+ 			if (owner instanceof ServerPlayer serverPlayer
+ 				&& !owner.isAlive()

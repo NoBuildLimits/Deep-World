@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/levelgen/blockpredicates/HeightRangePredicate.java
++++ b/net/minecraft/world/level/levelgen/blockpredicates/HeightRangePredicate.java
+@@ -23,8 +23,8 @@ public record HeightRangePredicate(VerticalAnchor minInclusive, VerticalAnchor m
+ 
+ 	public boolean test(final LevelAccessor level, final BlockPos pos) {
+ 		WorldGenerationContext context = WorldGenerationContext.of(level);
+-		int min = this.minInclusive.resolveY(context);
+-		int max = this.maxInclusive.resolveY(context);
++		long min = this.minInclusive.resolveY(context);
++		long max = this.maxInclusive.resolveY(context);
+ 		return pos.getY() >= min && pos.getY() <= max;
+ 	}
+ }

@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/item/ScaffoldingBlockItem.java
++++ b/net/minecraft/world/item/ScaffoldingBlockItem.java
+@@ -39,7 +39,7 @@ public class ScaffoldingBlockItem extends BlockItem {
+ 		while (horizontalDistance < 7) {
+ 			if (!level.isClientSide() && !level.isInWorldBounds(placementPos)) {
+ 				Player player = context.getPlayer();
+-				int maxY = level.getMaxY();
++				long maxY = level.getMaxY();
+ 				if (player instanceof ServerPlayer serverPlayer && placementPos.getY() > maxY) {
+ 					serverPlayer.sendBuildLimitMessage(true, maxY);
+ 				}

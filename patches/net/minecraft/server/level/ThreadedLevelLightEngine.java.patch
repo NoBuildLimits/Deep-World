@@ -1,0 +1,296 @@
+--- a/net/minecraft/server/level/ThreadedLevelLightEngine.java
++++ b/net/minecraft/server/level/ThreadedLevelLightEngine.java
+@@ -32,6 +32,10 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+ 	private final ChunkTaskDispatcher taskDispatcher;
+ 	private final int taskPerBatch = 1000;
+ 	private final AtomicBoolean scheduled = new AtomicBoolean();
++	/** DeepWorld (Q15): the chunks the light engine reads, for the state of a cube's neighbours. */
++	private final LightChunkGetter lightChunkGetter;
++	/** DeepWorld (Q15): faces of cubes installed from storage whose neighbouring column is not there yet. Light thread only. */
++	private final io.github.leanderk007.deepworld.core.chunk.CubeEdges.Pending pendingEdges = new io.github.leanderk007.deepworld.core.chunk.CubeEdges.Pending();
+ 
+ 	public ThreadedLevelLightEngine(
+ 		final LightChunkGetter lightChunkGetter,
+@@ -41,6 +45,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+ 		final ChunkTaskDispatcher taskDispatcher
+ 	) {
+ 		super(lightChunkGetter, true, hasSkyLight);
++		this.lightChunkGetter = lightChunkGetter;
+ 		this.chunkMap = chunkMap;
+ 		this.taskDispatcher = taskDispatcher;
+ 		this.consecutiveExecutor = consecutiveExecutor;
+@@ -70,15 +75,21 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+ 		this.addTask(pos.x(), pos.z(), () -> 0, ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
+ 			super.retainData(pos, false);
+ 			super.setLightEnabled(pos, false);
++			// DeepWorld (Step 1.2): only the column's sections the light engine holds anything for, not the whole extent:
++			// clearing queued data and a section's own status are no-ops elsewhere. Light thread.
++			long[] lightSectionYs = this.getLightSectionYsInColumn(pos);
+ 
+-			for (int sectionY = this.getMinLightSection(); sectionY < this.getMaxLightSection(); sectionY++) {
++			for (long sectionY : lightSectionYs) {
+ 				super.queueSectionData(LightLayer.BLOCK, SectionPos.of(pos, sectionY), null);
+ 				super.queueSectionData(LightLayer.SKY, SectionPos.of(pos, sectionY), null);
+ 			}
+ 
+-			for (int sectionY = this.levelHeightAccessor.getMinSectionY(); sectionY <= this.levelHeightAccessor.getMaxSectionY(); sectionY++) {
++			for (long sectionY : lightSectionYs) {
+ 				super.updateSectionStatus(SectionPos.of(pos, sectionY), true);
+ 			}
++
++			// DeepWorld (Q15): the column's cubes wait for no neighbouring column any more.
++			this.forgetPendingEdges(pos.x(), pos.z(), Long.MIN_VALUE);
+ 		}, () -> "updateChunkStatus " + pos + " true"));
+ 	}
+ 
+@@ -93,6 +104,200 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+ 		);
+ 	}
+ 
++	/** DeepWorld (Goal 4): on the light thread, in the order of the other section tasks. */
++	@Override
++	public void pinSection(final LightLayer layer, final SectionPos pos, final boolean pinned) {
++		this.addTask(
++			pos.x(),
++			pos.z(),
++			() -> 0,
++			ThreadedLevelLightEngine.TaskType.PRE_UPDATE,
++			Util.name(() -> super.pinSection(layer, pos, pinned), () -> "pinSection " + pos + " " + pinned)
++		);
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 16, Q5): cube {@code pos} came into memory with its stored light, trusted, not
++	 * propagated again: its layers ({@code null}: none stored), its status and, with {@code endPins}, the pins its absence
++	 * left (the sky light section under it and its own). One task on the light thread, not one per part. Light reaches
++	 * the cube's neighbours only once it can change, and a cube can change only with all 26 of them in memory (a cube is
++	 * resident one cube beyond the loaded ones, CubeTickets#RESIDENT).
++	 */
++	public void initializeCube(
++		final SectionPos pos, final @Nullable DataLayer blockLight, final @Nullable DataLayer skyLight, final boolean empty, final boolean endPins
++	) {
++		this.addTask(pos.x(), pos.z(), () -> 0, ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
++			if (blockLight != null) {
++				super.queueSectionData(LightLayer.BLOCK, pos, blockLight);
++			}
++
++			if (skyLight != null) {
++				super.queueSectionData(LightLayer.SKY, pos, skyLight);
++			}
++
++			super.updateSectionStatus(pos, empty);
++			if (endPins) {
++				super.pinSection(LightLayer.SKY, pos.offset(0, -1, 0), false);
++				super.pinSection(LightLayer.SKY, pos, false);
++			}
++		}, () -> "initializeCube " + pos));
++		// DeepWorld (Q15, 9 December 2026: the server rechecks edges): the stored light is trusted inside the cube, but its
++		// neighbours may have changed while it was away. After the update that took the stored layers (they replace the
++		// section's layers only at its end), the blocks on both sides of each of its six faces are checked again; the
++		// changes reach the players as any light change does. A face whose neighbour is only stored is checked when that
++		// cube comes in (its own check); one whose neighbouring column is not there yet when that column is lit (lightChunk).
++		this.addTask(
++			pos.x(), pos.z(), () -> 0, ThreadedLevelLightEngine.TaskType.POST_UPDATE, Util.name(() -> this.guardedEdgeCheck(() -> this.recheckEdges(pos), pos), () -> "recheckEdges " + pos)
++		);
++	}
++
++	/**
++	 * DeepWorld (Q15): an edge check that fails is logged and skipped: it must neither stop the light thread's batch nor
++	 * fail the column's light step. Light thread.
++	 */
++	private void guardedEdgeCheck(final Runnable check, final Object where) {
++		try {
++			check.run();
++		} catch (RuntimeException e) {
++			LOGGER.error("DeepWorld: could not check the light at the edges of {}", where, e);
++		}
++	}
++
++	/** DeepWorld (Q15): the neighbour behind a face, as far as the edge check is concerned. */
++	private enum EdgeNeighbour {
++		/** In memory, or absent (air): the face is checked now. */
++		PRESENT,
++		/** Only stored: its own check covers the face when it comes in. */
++		STORED,
++		/** Its column is not there or not lit yet: the face is checked when it is. */
++		COLUMN_MISSING;
++	}
++
++	/** DeepWorld (Q15): light thread. */
++	private EdgeNeighbour edgeNeighbour(final long sectionX, final long sectionY, final long sectionZ) {
++		if (!io.github.leanderk007.deepworld.core.coord.DeepPos.isAddressable(sectionX << 4, sectionY << 4, sectionZ << 4)) {
++			// Beyond the key's range: nothing there; the face's blocks outside the range are skipped.
++			return EdgeNeighbour.PRESENT;
++		}
++
++		if (!(this.lightChunkGetter.getChunkForLighting(sectionX, sectionZ) instanceof ChunkAccess chunk) || !chunk.isLightCorrect()) {
++			return EdgeNeighbour.COLUMN_MISSING;
++		}
++
++		io.github.leanderk007.deepworld.core.chunk.ChunkShape<LevelChunkSection> shape = chunk.getShape();
++		return shape.extent().containsSection(sectionY) && shape.state(sectionY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED
++			? EdgeNeighbour.STORED
++			: EdgeNeighbour.PRESENT;
++	}
++
++	/** DeepWorld (Q15): the edge check of cube {@code pos}, which came in from storage. Light thread. */
++	private void recheckEdges(final SectionPos pos) {
++		for (io.github.leanderk007.deepworld.core.chunk.CubeEdges.Face face : io.github.leanderk007.deepworld.core.chunk.CubeEdges.Face.values()) {
++			long neighbourX = pos.x() + face.dx;
++			long neighbourZ = pos.z() + face.dz;
++			switch (this.edgeNeighbour(neighbourX, pos.y() + face.dy, neighbourZ)) {
++				case PRESENT -> this.recheckFace(pos.x(), pos.y(), pos.z(), face);
++				case STORED -> {
++				}
++				case COLUMN_MISSING -> this.pendingEdges.await(SectionPos.getZeroNode(neighbourX, neighbourZ), pos.asLong());
++			}
++		}
++	}
++
++	/**
++	 * DeepWorld (Q15): the blocks on both sides of one face, to be checked at the next light update, unless the face is
++	 * settled: in each layer the cube holds, its light is one level all through and the neighbour's is the same level or
++	 * not there (light cannot flow across such a face, and the check would change nothing). Most faces under the
++	 * surface (dark on both sides) and in open sky (15 on both sides) are settled. Light thread.
++	 */
++	private void recheckFace(final long sectionX, final long sectionY, final long sectionZ, final io.github.leanderk007.deepworld.core.chunk.CubeEdges.Face face) {
++		if (this.faceSettled(sectionX, sectionY, sectionZ, face)) {
++			return;
++		}
++
++		io.github.leanderk007.deepworld.core.chunk.CubeEdges.forEachFaceBlock(
++			sectionX, sectionY, sectionZ, face, (x, y, z) -> super.checkBlock(new BlockPos(x, y, z))
++		);
++	}
++
++	/** DeepWorld (Q15): see {@link #recheckFace}. Light thread. */
++	private boolean faceSettled(final long sectionX, final long sectionY, final long sectionZ, final io.github.leanderk007.deepworld.core.chunk.CubeEdges.Face face) {
++		long neighbourX = sectionX + face.dx;
++		long neighbourY = sectionY + face.dy;
++		long neighbourZ = sectionZ + face.dz;
++		boolean neighbourInRange = io.github.leanderk007.deepworld.core.coord.DeepPos.isAddressable(neighbourX << 4, neighbourY << 4, neighbourZ << 4);
++		for (LightLayer layer : LightLayer.values()) {
++			DataLayer own = this.getLayerListener(layer).getDataLayerData(SectionPos.of(sectionX, sectionY, sectionZ));
++			if (own == null) {
++				continue;
++			}
++
++			int level = uniformLevel(own);
++			if (level < 0) {
++				return false;
++			}
++
++			DataLayer neighbour = neighbourInRange ? this.getLayerListener(layer).getDataLayerData(SectionPos.of(neighbourX, neighbourY, neighbourZ)) : null;
++			if (neighbour != null && uniformLevel(neighbour) != level) {
++				return false;
++			}
++		}
++
++		return true;
++	}
++
++	/** DeepWorld (Q15): the one level all of {@code layer} holds, or -1. */
++	private static int uniformLevel(final DataLayer layer) {
++		return layer.isDefinitelyHomogenous() ? layer.get(0, 0, 0) : io.github.leanderk007.deepworld.core.chunk.CubeEdges.uniformNibble(layer.getData());
++	}
++
++	/** DeepWorld (Q15): column {@code pos} is lit: the faces that waited for it are checked. Light thread. */
++	private void recheckPendingEdges(final ChunkPos pos) {
++		for (long cube : this.pendingEdges.arrive(SectionPos.getZeroNode(pos.x(), pos.z()))) {
++			long cubeX = SectionPos.x(cube);
++			long cubeY = SectionPos.y(cube);
++			long cubeZ = SectionPos.z(cube);
++			io.github.leanderk007.deepworld.core.chunk.CubeEdges.Face face = io.github.leanderk007.deepworld.core.chunk.CubeEdges.Face.between(
++				cubeX, cubeY, cubeZ, pos.x(), cubeY, pos.z()
++			);
++			if (face != null && this.edgeNeighbour(pos.x(), cubeY, pos.z()) == EdgeNeighbour.PRESENT) {
++				this.recheckFace(cubeX, cubeY, cubeZ, face);
++			}
++		}
++	}
++
++	/**
++	 * DeepWorld (Q15): the cubes of column ({@code chunkX}, {@code chunkZ}) at {@code sectionY}, or all of them with
++	 * {@link Long#MIN_VALUE}, wait for no neighbouring column any more (they left memory). Light thread.
++	 */
++	private void forgetPendingEdges(final long chunkX, final long chunkZ, final long sectionY) {
++		for (io.github.leanderk007.deepworld.core.chunk.CubeEdges.Face face : io.github.leanderk007.deepworld.core.chunk.CubeEdges.Face.values()) {
++			if (face.dy == 0) {
++				this.pendingEdges.forgetIf(
++					SectionPos.getZeroNode(chunkX + face.dx, chunkZ + face.dz),
++					cube -> SectionPos.x(cube) == chunkX && SectionPos.z(cube) == chunkZ && (sectionY == Long.MIN_VALUE || SectionPos.y(cube) == sectionY)
++				);
++			}
++		}
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 16, Q5): cube {@code pos} left memory: its light goes with it, after the sky light
++	 * section under it is pinned if {@code pinBelow} (LevelChunk#dropCubesMarkedForDrop). One task on the light thread.
++	 */
++	public void removeCube(final SectionPos pos, final boolean pinBelow) {
++		this.addTask(pos.x(), pos.z(), () -> 0, ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
++			if (pinBelow) {
++				super.pinSection(LightLayer.SKY, pos.offset(0, -1, 0), true);
++			}
++
++			super.queueSectionData(LightLayer.BLOCK, pos, null);
++			super.queueSectionData(LightLayer.SKY, pos, null);
++			super.updateSectionStatus(pos, true);
++			this.forgetPendingEdges(pos.x(), pos.z(), pos.y());
++		}, () -> "removeCube " + pos));
++	}
++
+ 	@Override
+ 	public void propagateLightSources(final ChunkPos pos) {
+ 		this.addTask(pos.x(), pos.z(), ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> super.propagateLightSources(pos), () -> "propagateLight " + pos));
+@@ -115,11 +320,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+ 		);
+ 	}
+ 
+-	private void addTask(final int chunkX, final int chunkZ, final ThreadedLevelLightEngine.TaskType type, final Runnable runnable) {
++	private void addTask(final long chunkX, final long chunkZ, final ThreadedLevelLightEngine.TaskType type, final Runnable runnable) {
+ 		this.addTask(chunkX, chunkZ, this.chunkMap.getChunkQueueLevel(ChunkPos.pack(chunkX, chunkZ)), type, runnable);
+ 	}
+ 
+-	private void addTask(final int chunkX, final int chunkZ, final IntSupplier level, final ThreadedLevelLightEngine.TaskType type, final Runnable runnable) {
++	private void addTask(final long chunkX, final long chunkZ, final IntSupplier level, final ThreadedLevelLightEngine.TaskType type, final Runnable runnable) {
+ 		this.taskDispatcher.submit(() -> {
+ 			this.lightTasks.add(Pair.of(type, runnable));
+ 			if (this.lightTasks.size() >= 1000) {
+@@ -138,12 +343,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+ 	public CompletableFuture<ChunkAccess> initializeLight(final ChunkAccess chunk, final boolean lighted) {
+ 		ChunkPos pos = chunk.getPos();
+ 		this.addTask(pos.x(), pos.z(), ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
+-			LevelChunkSection[] sections = chunk.getSections();
+-
+-			for (int sectionIndex = 0; sectionIndex < chunk.getSectionsCount(); sectionIndex++) {
+-				LevelChunkSection section = sections[sectionIndex];
+-				if (!section.hasOnlyAir()) {
+-					int sectionY = this.levelHeightAccessor.getSectionYFromSectionIndex(sectionIndex);
++			// DeepWorld (everything-cubic step 9): the cubes in memory, generated range or not, not an array (a level chunk has none).
++			// An absent cube is air, as vanilla's empty section. Light thread: the chunk's shape has its own lock.
++			for (long sectionY : chunk.getLoadedCubeYs()) {
++				LevelChunkSection cube = chunk.getLoadedCube(sectionY);
++				if (cube != null && !cube.hasOnlyAir()) {
+ 					super.updateSectionStatus(SectionPos.of(pos, sectionY), false);
+ 				}
+ 			}
+@@ -169,6 +373,8 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+ 		}, () -> "lightChunk " + pos + " " + lighted));
+ 		return CompletableFuture.supplyAsync(() -> {
+ 			centerChunk.setLightCorrect(true);
++			// DeepWorld (Q15): the faces of cubes from storage that waited for this column (light thread).
++			this.guardedEdgeCheck(() -> this.recheckPendingEdges(pos), pos);
+ 			return centerChunk;
+ 		}, r -> this.addTask(pos.x(), pos.z(), ThreadedLevelLightEngine.TaskType.POST_UPDATE, r));
+ 	}
+@@ -207,7 +413,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+ 		}
+ 	}
+ 
+-	public CompletableFuture<?> waitForPendingTasks(final int chunkX, final int chunkZ) {
++	public CompletableFuture<?> waitForPendingTasks(final long chunkX, final long chunkZ) {
+ 		return CompletableFuture.runAsync(() -> {}, r -> this.addTask(chunkX, chunkZ, ThreadedLevelLightEngine.TaskType.POST_UPDATE, r));
+ 	}
+ 

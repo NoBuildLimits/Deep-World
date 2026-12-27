@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/levelgen/feature/FillLayerFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/FillLayerFeature.java
+@@ -30,9 +30,9 @@ public record FillLayerFeature(int height, BlockState state) implements Feature
+ 
+ 		for (int dx = 0; dx < 16; dx++) {
+ 			for (int dz = 0; dz < 16; dz++) {
+-				int x = origin.getX() + dx;
+-				int z = origin.getZ() + dz;
+-				int y = level.getMinY() + this.height;
++				long x = origin.getX() + dx;
++				long z = origin.getZ() + dz;
++				long y = level.getMinY() + this.height;
+ 				pos.set(x, y, z);
+ 				if (level.getBlockState(pos).isAir()) {
+ 					level.setBlock(pos, this.state, 2);

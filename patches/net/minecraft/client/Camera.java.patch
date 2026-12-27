@@ -1,0 +1,20 @@
+--- a/net/minecraft/client/Camera.java
++++ b/net/minecraft/client/Camera.java
+@@ -440,7 +440,7 @@ public class Camera implements net.minecraft.world.waypoints.TrackedWaypoint.Cam
+ 		}
+ 
+ 		FluidState fluidState1 = this.level.getFluidState(this.blockPosition);
+-		if (fluidState1.is(FluidTags.WATER) && this.position.y < this.blockPosition.getY() + fluidState1.getHeightForCamera(this.level, this.blockPosition)) {
++		if (fluidState1.is(FluidTags.WATER) && this.position.y < (double)this.blockPosition.getY() + fluidState1.getHeightForCamera(this.level, this.blockPosition)) {
+ 			return FogType.WATER;
+ 		}
+ 
+@@ -451,7 +451,7 @@ public class Camera implements net.minecraft.world.waypoints.TrackedWaypoint.Cam
+ 			BlockPos checkPos = BlockPos.containing(offsetPos);
+ 			FluidState fluidState = this.level.getFluidState(checkPos);
+ 			if (fluidState.is(FluidTags.LAVA)) {
+-				if (offsetPos.y <= fluidState.getHeightForCamera(this.level, checkPos) + checkPos.getY()) {
++				if (offsetPos.y <= fluidState.getHeightForCamera(this.level, checkPos) + (double)checkPos.getY()) {
+ 					return FogType.LAVA;
+ 				}
+ 			} else {

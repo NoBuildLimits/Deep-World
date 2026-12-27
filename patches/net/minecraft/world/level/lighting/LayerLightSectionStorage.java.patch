@@ -1,0 +1,119 @@
+--- a/net/minecraft/world/level/lighting/LayerLightSectionStorage.java
++++ b/net/minecraft/world/level/lighting/LayerLightSectionStorage.java
+@@ -30,6 +30,11 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
+ 	private final LongSet columnsToRetainQueuedDataFor = new LongOpenHashSet();
+ 	private final LongSet toRemove = new LongOpenHashSet();
+ 	protected volatile boolean hasInconsistencies;
++	// DeepWorld (Step 1.2): per column (its zero node), the section Ys this storage may hold anything for (a state, data,
++	// queued data or a pending removal), so a column's light sections are found without walking the extent. A Y leaves
++	// once it holds nothing. Touched only where sectionStates and the queue are written: the light thread on the server,
++	// the client thread on the client. Read from any thread (the server's save copy): guarded by itself.
++	private final Long2ObjectOpenHashMap<it.unimi.dsi.fastutil.longs.LongOpenHashSet> sectionYsByColumn = new Long2ObjectOpenHashMap<>();
+ 
+ 	protected LayerLightSectionStorage(final LightLayer layer, final LightChunkGetter chunkSource, final M initialMap) {
+ 		this.layer = layer;
+@@ -103,9 +108,9 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
+ 	}
+ 
+ 	protected void markSectionAndNeighborsAsAffected(final long sectionNode) {
+-		int x = SectionPos.x(sectionNode);
+-		int y = SectionPos.y(sectionNode);
+-		int z = SectionPos.z(sectionNode);
++		long x = SectionPos.x(sectionNode);
++		long y = SectionPos.y(sectionNode);
++		long z = SectionPos.z(sectionNode);
+ 
+ 		for (int offsetZ = -1; offsetZ <= 1; offsetZ++) {
+ 			for (int offsetX = -1; offsetX <= 1; offsetX++) {
+@@ -148,7 +153,12 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
+ 				this.changedSections.add(node);
+ 			}
+ 
++			long[] removed = this.toRemove.toLongArray();
+ 			this.toRemove.clear();
++			for (long node : removed) {
++				this.unindexIfEmpty(node);
++			}
++
+ 			ObjectIterator<Entry<DataLayer>> iterator = Long2ObjectMaps.fastIterator(this.queuedSections);
+ 
+ 			while (iterator.hasNext()) {
+@@ -203,9 +213,48 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
+ 	protected void queueSectionData(final long sectionNode, final @Nullable DataLayer data) {
+ 		if (data != null) {
+ 			this.queuedSections.put(sectionNode, data);
++			this.index(sectionNode);
+ 			this.hasInconsistencies = true;
+ 		} else {
+ 			this.queuedSections.remove(sectionNode);
++			this.unindexIfEmpty(sectionNode);
++		}
++	}
++
++	/** DeepWorld (Step 1.2): the section Ys of column {@code chunkX}, {@code chunkZ} this storage may hold anything for, lowest first. */
++	public long[] sectionYsInColumn(final long chunkX, final long chunkZ) {
++		long[] sorted;
++		synchronized (this.sectionYsByColumn) {
++			it.unimi.dsi.fastutil.longs.LongOpenHashSet ys = this.sectionYsByColumn.get(SectionPos.getZeroNode(chunkX, chunkZ));
++			if (ys == null) {
++				return new long[0];
++			}
++
++			sorted = ys.toLongArray();
++		}
++
++		java.util.Arrays.sort(sorted);
++		return sorted;
++	}
++
++	private void index(final long sectionNode) {
++		synchronized (this.sectionYsByColumn) {
++			this.sectionYsByColumn.computeIfAbsent(SectionPos.getZeroNode(sectionNode), column -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet())
++				.add(SectionPos.y(sectionNode));
++		}
++	}
++
++	private void unindexIfEmpty(final long sectionNode) {
++		if (this.sectionStates.get(sectionNode) != 0 || this.queuedSections.containsKey(sectionNode) || this.toRemove.contains(sectionNode)) {
++			return;
++		}
++
++		long column = SectionPos.getZeroNode(sectionNode);
++		synchronized (this.sectionYsByColumn) {
++			it.unimi.dsi.fastutil.longs.LongOpenHashSet ys = this.sectionYsByColumn.get(column);
++			if (ys != null && ys.remove(SectionPos.y(sectionNode)) && ys.isEmpty()) {
++				this.sectionYsByColumn.remove(column);
++			}
+ 		}
+ 	}
+ 
+@@ -235,13 +284,29 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
+ 		}
+ 	}
+ 
++	/**
++	 * DeepWorld (Goal 4): pins a section, or lets it go: a pinned section holds a data layer whatever its own blocks and
++	 * its neighbours' are. A client pins the sections the server says it holds light for (vanilla's client works that
++	 * out from the 26 neighbours, which a client that holds only the cubes in its view cannot), among them the one
++	 * above its view that shades what lies below. Bit 6 of the state; the neighbour count and the data bit keep theirs.
++	 */
++	protected void pinSection(final long sectionNode, final boolean pinned) {
++		byte state = this.sectionStates.get(sectionNode);
++		byte newState = (byte)(pinned ? state | 64 : state & -65);
++		if (state != newState) {
++			this.putSectionState(sectionNode, newState);
++		}
++	}
++
+ 	protected void putSectionState(final long sectionNode, final byte state) {
+ 		if (state != 0) {
+ 			if (this.sectionStates.put(sectionNode, state) == 0) {
++				this.index(sectionNode);
+ 				this.initializeSection(sectionNode);
+ 			}
+ 		} else if (this.sectionStates.remove(sectionNode) != 0) {
+ 			this.removeSection(sectionNode);
++			this.unindexIfEmpty(sectionNode);
+ 		}
+ 	}
+ 

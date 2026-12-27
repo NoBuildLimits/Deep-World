@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/material/rule/BlockRule.java
++++ b/net/minecraft/world/level/levelgen/material/rule/BlockRule.java
+@@ -21,7 +21,7 @@ public record BlockRule(BlockState resultState) implements MaterialRule, RuleEva
+ 	}
+ 
+ 	@Override
+-	public BlockState tryApply(final int blockX, final int blockY, final int blockZ) {
++	public BlockState tryApply(final long blockX, final long blockY, final long blockZ) {
+ 		return this.resultState;
+ 	}
+ }

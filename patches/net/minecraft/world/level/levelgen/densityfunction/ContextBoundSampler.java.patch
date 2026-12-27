@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/ContextBoundSampler.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/ContextBoundSampler.java
+@@ -10,7 +10,7 @@ public record ContextBoundSampler(ContextKey<? extends DensitySampler> key, Dens
+ 	}
+ 
+ 	@Override
+-	public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++	public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 		DensitySampler sampler = context.getFieldOrDefault(this.key, this.fallbackSampler);
+ 		return sampler.sampleValue(context, blockX, blockY, blockZ);
+ 	}

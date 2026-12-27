@@ -1,0 +1,29 @@
+--- a/net/minecraft/server/dedicated/DedicatedServer.java
++++ b/net/minecraft/server/dedicated/DedicatedServer.java
+@@ -526,9 +526,9 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+ 		}
+ 
+ 		BlockPos spawnPos = respawnData.pos();
+-		int xd = Mth.abs(pos.getX() - spawnPos.getX());
+-		int zd = Mth.abs(pos.getZ() - spawnPos.getZ());
+-		int dist = Math.max(xd, zd);
++		long xd = Mth.abs(pos.getX() - spawnPos.getX());
++		long zd = Mth.abs(pos.getZ() - spawnPos.getZ());
++		long dist = Math.max(xd, zd);
+ 		return dist <= this.spawnProtectionRadius();
+ 	}
+ 
+@@ -608,8 +608,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+ 	}
+ 
+ 	@Override
+-	public int getAbsoluteMaxWorldSize() {
+-		return this.getProperties().maxWorldSize;
++	public long getAbsoluteMaxWorldSize() {
++		// DeepWorld (Goal 5): max-world-size is an int in server.properties; vanilla's greatest value, the default, means
++		// no limit, which is the key's range here.
++		int maxWorldSize = this.getProperties().maxWorldSize;
++		return maxWorldSize >= 29999984 ? ABSOLUTE_MAX_WORLD_SIZE : maxWorldSize;
+ 	}
+ 
+ 	@Override

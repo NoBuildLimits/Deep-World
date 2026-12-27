@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/monster/illager/Evoker.java
++++ b/net/minecraft/world/entity/monster/illager/Evoker.java
+@@ -195,7 +195,7 @@ public class Evoker extends SpellcasterIllager {
+ 				}
+ 
+ 				pos = pos.below();
+-			} while (pos.getY() >= Mth.floor(minY) - 1);
++			} while (pos.getY() >= Mth.lfloor(minY) - 1);
+ 
+ 			if (success) {
+ 				Evoker.this.level().addFreshEntity(new EvokerFangs(Evoker.this.level(), x, pos.getY() + topOffset, z, angle, delayTicks, Evoker.this));

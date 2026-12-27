@@ -1,0 +1,640 @@
+--- a/net/minecraft/world/level/chunk/ChunkAccess.java
++++ b/net/minecraft/world/level/chunk/ChunkAccess.java
+@@ -19,6 +19,9 @@ import java.util.function.BiConsumer;
+ import java.util.function.Predicate;
+ import java.util.function.Supplier;
+ import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
++import io.github.leanderk007.deepworld.core.chunk.ChunkShape;
++import io.github.leanderk007.deepworld.core.chunk.SectionColumn;
++import io.github.leanderk007.deepworld.core.world.VerticalExtent;
+ import net.minecraft.CrashReport;
+ import net.minecraft.CrashReportCategory;
+ import net.minecraft.ReportedException;
+@@ -63,6 +66,12 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 	private static final LongSet EMPTY_REFERENCE_SET = new LongOpenHashSet();
+ 	protected final @Nullable ShortList[] postProcessing;
+ 	private volatile boolean unsaved;
++	// DeepWorld (Step 1.3): the cubes (section Ys, generated range or not) changed since the last save's copy; every cube while
++	// allCubesChanged (a new chunk, or a change not tied to a cube). Guarded by changedCubes: the server thread, and
++	// generation's threads for proto-chunks.
++	private final it.unimi.dsi.fastutil.longs.LongSet changedCubes = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
++	private boolean allCubesChanged = true;
++	private long[] cubesLeftAsStored = new long[0];
+ 	private volatile boolean isLightCorrect;
+ 	protected final ChunkPos chunkPos;
+ 	private long inhabitedTime;
+@@ -77,7 +86,22 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 	protected final Map<BlockPos, CompoundTag> pendingBlockEntities = Maps.newHashMap();
+ 	protected final Map<BlockPos, BlockEntity> blockEntities = new Object2ObjectOpenHashMap<>();
+ 	protected final LevelHeightAccessor levelHeightAccessor;
+-	protected final LevelChunkSection[] sections;
++	// DeepWorld (everything-cubic step 8): the dense array of a generation job (a proto-chunk), over the generated range (vanilla's
++	// height, what is generated); null for a chunk without one (a level chunk), whose cubes are all sparse.
++	protected final LevelChunkSection @Nullable [] sections;
++	// DeepWorld (Goal 3, "Chunk shape"; everything-cubic step 8): every cube of the extent (the dimension type's height)
++	// in the shape's SectionColumn: absent, stored or loaded; a proto-chunk's generated range in the array above, its dense window.
++	// The chunk's own height (getMinY, getHeight) is the generated range's, so vanilla's code indexes the generated range by section index as
++	// it always has (getSection, getSections); the level's height is the extent.
++	protected final ChunkShape<LevelChunkSection> shape;
++	private final VerticalExtent generatedRange;
++	/** DeepWorld (Goal 3 step 8d): brings in stored cubes; set for server chunks. */
++	private volatile java.util.function.@Nullable LongFunction<LevelChunkSection> cubeLoader;
++	/** DeepWorld (Goal 3 step 8d): cubes to take out of memory after the next save. Server thread. */
++	private final it.unimi.dsi.fastutil.longs.LongSet cubesToDrop = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
++	private final int generatedRangeMinY;
++	private final int generatedRangeHeight;
++	private final PalettedContainerFactory containerFactory;
+ 
+ 	public ChunkAccess(
+ 		final ChunkPos chunkPos,
+@@ -87,24 +111,224 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 		final long inhabitedTime,
+ 		final LevelChunkSection @Nullable [] sections,
+ 		final @Nullable BlendingData blendingData
++	) {
++		this(chunkPos, upgradeData, levelHeightAccessor, containerFactory, inhabitedTime, sections, blendingData, true);
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 8): with {@code denseWindow}, the generated range is a dense array (a generation job, Q1);
++	 * without, every cube is sparse and the generated range's {@code sections}, lowest first, become sparse cubes (a missing one an
++	 * empty cube, as vanilla fills them).
++	 */
++	protected ChunkAccess(
++		final ChunkPos chunkPos,
++		final UpgradeData upgradeData,
++		final LevelHeightAccessor levelHeightAccessor,
++		final PalettedContainerFactory containerFactory,
++		final long inhabitedTime,
++		final LevelChunkSection @Nullable [] sections,
++		final @Nullable BlendingData blendingData,
++		final boolean denseWindow
+ 	) {
+ 		this.chunkPos = chunkPos;
+ 		this.upgradeData = upgradeData;
+ 		this.levelHeightAccessor = levelHeightAccessor;
+-		this.sections = new LevelChunkSection[levelHeightAccessor.getSectionsCount()];
++		// DeepWorld: the extent is what the level addresses; the generated range what it generates (its getGeneratedRange), inside it.
++		VerticalExtent extent = levelHeightAccessor instanceof ChunkAccess chunk
++			? chunk.getShape().extent()
++			: VerticalExtent.ofSections(levelHeightAccessor.getMinSectionY(), levelHeightAccessor.getMaxSectionY());
++		VerticalExtent generatedRange = levelHeightAccessor.getGeneratedRange();
++		this.generatedRangeMinY = Math.toIntExact(generatedRange.minBlockY());
++		this.generatedRangeHeight = Math.toIntExact(generatedRange.maxBlockY() - generatedRange.minBlockY() + 1);
++		this.generatedRange = generatedRange;
++		this.containerFactory = containerFactory;
++		LevelChunkSection[] generatedRangeSections = new LevelChunkSection[Math.toIntExact(generatedRange.sectionCount())];
+ 		this.inhabitedTime = inhabitedTime;
+-		this.postProcessing = new ShortList[levelHeightAccessor.getSectionsCount()];
++		this.postProcessing = new ShortList[Math.toIntExact(generatedRange.sectionCount())];
+ 		this.blendingData = blendingData;
+-		this.skyLightSources = new ChunkSkyLightSources(levelHeightAccessor);
++		// DeepWorld (Goal 4): the sky light sources span the extent: a block of any cube can shade what lies below it.
++		this.skyLightSources = new ChunkSkyLightSources(
++			LevelHeightAccessor.create(extent.minBlockY(), extent.maxBlockY() - extent.minBlockY() + 1)
++		);
+ 		if (sections != null) {
+-			if (this.sections.length == sections.length) {
+-				System.arraycopy(sections, 0, this.sections, 0, this.sections.length);
++			if (generatedRangeSections.length == sections.length) {
++				System.arraycopy(sections, 0, generatedRangeSections, 0, generatedRangeSections.length);
+ 			} else {
+-				LOGGER.warn("Could not set level chunk sections, array length is {} instead of {}", sections.length, this.sections.length);
++				LOGGER.warn("Could not set level chunk sections, array length is {} instead of {}", sections.length, generatedRangeSections.length);
++			}
++		}
++
++		replaceMissingSections(containerFactory, generatedRangeSections);
++		// A stored cube comes in through loadCube (step 8d), which puts it in place itself; the shape's own loader is never
++		// asked, and refusing is the safe answer if it were.
++		SectionColumn.Loader<LevelChunkSection> refuse = sectionY -> {
++			throw new IllegalStateException("cube " + sectionY + " of chunk " + chunkPos + " is only stored; it comes in through loadCube");
++		};
++		if (denseWindow) {
++			this.sections = generatedRangeSections;
++			this.shape = new ChunkShape<>(extent, generatedRange, generatedRangeSections, refuse);
++		} else {
++			this.sections = null;
++			this.shape = new ChunkShape<>(extent, refuse);
++			for (int i = 0; i < generatedRangeSections.length; i++) {
++				this.shape.put(generatedRange.minSectionY() + i, generatedRangeSections[i]);
++			}
++		}
++	}
++
++	/**
++	 * DeepWorld (Goal 3 step 8d; everything-cubic step 11): sets how a stored cube, generated range or not, is brought in (server chunks; DeepWorld's
++	 * storage sets it). The loader puts the cube in the shape, with its light, block entities and ticks, and returns
++	 * it; {@code null} if it cannot. Server thread.
++	 */
++	public void setCubeLoader(final java.util.function.@Nullable LongFunction<LevelChunkSection> cubeLoader) {
++		this.cubeLoader = cubeLoader;
++	}
++
++	/**
++	 * DeepWorld (Goal 3 step 8d): cube {@code sectionY} if it is in memory, brought in now if it is only stored and this
++	 * chunk has a cube loader; {@code null} if it is absent, outside the extent, or cannot be brought in.
++	 */
++	public @Nullable LevelChunkSection loadCube(final long sectionY) {
++		ChunkShape<LevelChunkSection> shape = this.getShape();
++		if (!shape.extent().containsSection(sectionY)) {
++			return null;
++		}
++
++		LevelChunkSection cube = shape.getIfLoaded(sectionY);
++		if (cube != null || shape.state(sectionY) != io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED) {
++			return cube;
++		}
++
++		java.util.function.LongFunction<LevelChunkSection> loader = this.cubeLoader;
++		return loader == null ? null : loader.apply(sectionY);
++	}
++
++	/** DeepWorld (Goal 3 step 8d): the Ys of the cubes that are stored but not in memory, lowest first. */
++	public long[] getStoredOnlyCubeYs() {
++		VerticalExtent extent = this.getShape().extent();
++		long[] present = this.getShape().presentIn(extent.minSectionY(), extent.maxSectionY());
++		int n = 0;
++		for (long sectionY : present) {
++			if (this.getShape().state(sectionY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED) {
++				present[n++] = sectionY;
+ 			}
+ 		}
+ 
+-		replaceMissingSections(containerFactory, this.sections);
++		return java.util.Arrays.copyOf(present, n);
++	}
++
++	/**
++	 * DeepWorld (Goal 3 step 8d; everything-cubic step 11): the cubes, generated range or not, to take out of memory right after the
++	 * save that stores them ({@code SerializableChunkData#copyOf}), unless taken off again first. Server thread.
++	 */
++	public it.unimi.dsi.fastutil.longs.LongSet getCubesToDrop() {
++		return this.cubesToDrop;
++	}
++
++	/** DeepWorld: the chunk's shape: every cube of the extent, sparse, and a proto-chunk's dense window over the generated range. */
++	public ChunkShape<LevelChunkSection> getShape() {
++		return this.shape;
++	}
++
++	/** DeepWorld: the generated range, which is this chunk's own height; a proto-chunk's dense window covers it. */
++	@Override
++	public VerticalExtent getGeneratedRange() {
++		return this.generatedRange;
++	}
++
++	/**
++	 * DeepWorld: cube {@code sectionY} if it is in memory, generated range or not; {@code null} if it is absent, only
++	 * stored, or outside the extent. Never loads, never throws.
++	 */
++	public @Nullable LevelChunkSection getLoadedCube(final long sectionY) {
++		ChunkShape<LevelChunkSection> shape = this.getShape();
++		return shape.extent().containsSection(sectionY) ? shape.getIfLoaded(sectionY) : null;
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 8): cube {@code sectionY}, any cube of the extent, made now if it is absent: born
++	 * empty, with the biomes this chunk answers there while no cube is there (outside the generated range, the generated range's top or bottom
++	 * layer: Goal 3, "Biomes outside the generated range"). A stored cube is brought in, never replaced by an empty one (step 8d).
++	 *
++	 * @throws IllegalArgumentException if it lies outside the extent
++	 * @throws IllegalStateException if it is only stored and cannot be brought in here
++	 */
++	public LevelChunkSection getOrCreateCube(final long sectionY) {
++		ChunkShape<LevelChunkSection> shape = this.getShape();
++		if (shape.state(sectionY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED && this.loadCube(sectionY) == null) {
++			throw new IllegalStateException("cube " + sectionY + " of chunk " + this.chunkPos + " is stored and cannot be brought in here");
++		}
++
++		return shape.loadOrCreate(sectionY, () -> this.emptyCube(sectionY));
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 9): the section Ys of the cubes in memory, generated range or not, lowest first: a copy. Never
++	 * loads or makes a cube. Callers on other threads (the light thread) may call it: the shape has its own lock, and a
++	 * cube may leave memory between this call and the next read of it, which then answers {@code null}.
++	 */
++	public long[] getLoadedCubeYs() {
++		ChunkShape<LevelChunkSection> shape = this.getShape();
++		VerticalExtent extent = shape.extent();
++		long[] present = shape.presentIn(extent.minSectionY(), extent.maxSectionY());
++		int n = 0;
++		for (long sectionY : present) {
++			if (shape.getIfLoaded(sectionY) != null) {
++				present[n++] = sectionY;
++			}
++		}
++
++		return java.util.Arrays.copyOf(present, n);
++	}
++
++	/** DeepWorld: the section Ys of the cubes outside the generated range that are present (stored or loaded), lowest first. */
++	public long[] getCubeYsOutsideGeneratedRange() {
++		ChunkShape<LevelChunkSection> shape = this.getShape();
++		VerticalExtent extent = shape.extent();
++		// Everything-cubic step 8: a level chunk holds the generated range's cubes sparsely too; they are left out here.
++		long[] below = shape.cubes().presentIn(extent.minSectionY(), this.generatedRange.minSectionY() - 1);
++		long[] above = shape.cubes().presentIn(this.generatedRange.maxSectionY() + 1, extent.maxSectionY());
++		if (below.length == 0) {
++			return above;
++		}
++
++		long[] all = java.util.Arrays.copyOf(below, below.length + above.length);
++		System.arraycopy(above, 0, all, below.length, above.length);
++		return all;
++	}
++
++	/** An all-air cube at {@code sectionY} whose biomes are those this chunk answers there without it. */
++	private LevelChunkSection emptyCube(final long sectionY) {
++		LevelChunkSection cube = new LevelChunkSection(this.containerFactory);
++		// This chunk's getNoiseBiome answers outside the generated range with the generated range's top or bottom layer while no cube is there.
++		// That layer's cube need not be in memory (a player far above or below holds only the cubes around them): then the generator's
++		// biomes of that layer instead of the default biome (plains, which the Nether and the End never have; /locate found nothing).
++		BiomeResolver generated = this.generatedRange.containsSection(sectionY) ? null : this.generatedBiomes();
++		BiomeResolver biomes = generated == null ? this : (quartX, quartY, quartZ) -> {
++			long edgeQuartY = ChunkShape.biomeQuartY(this.generatedRange, quartY);
++			return this.getLoadedCube(QuartPos.toSection(edgeQuartY)) != null
++				? this.getNoiseBiome(quartX, quartY, quartZ)
++				: generated.getNoiseBiome(quartX, edgeQuartY, quartZ);
++		};
++		cube.fillBiomesFromNoise(
++			biomes, QuartPos.fromBlock(this.chunkPos.getMinBlockX()), QuartPos.fromSection(sectionY), QuartPos.fromBlock(this.chunkPos.getMinBlockZ())
++		);
++		return cube;
++	}
++
++	/** DeepWorld: the biomes the generator gives this chunk's X/Zs, or {@code null} where there is none (the client). */
++	protected @Nullable BiomeResolver generatedBiomes() {
++		return null;
++	}
++
++	/**
++	 * DeepWorld: the state of cube {@code sectionY}: absent, stored or loaded.
++	 *
++	 * @throws IllegalArgumentException if it lies outside the extent
++	 */
++	public SectionColumn.State getCubeState(final long sectionY) {
++		return this.getShape().state(sectionY);
+ 	}
+ 
+ 	private static void replaceMissingSections(final PalettedContainerFactory containerFactory, final LevelChunkSection[] sections) {
+@@ -115,7 +339,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 		}
+ 	}
+ 
+-	public GameEventListenerRegistry getListenerRegistry(final int section) {
++	public GameEventListenerRegistry getListenerRegistry(final long section) {
+ 		return GameEventListenerRegistry.NOOP;
+ 	}
+ 
+@@ -127,14 +351,28 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 
+ 	public abstract void setBlockEntity(BlockEntity blockEntity);
+ 
++	/**
++	 * DeepWorld (Step 1.2): the block at {@code pos} for a read that must not bring a stored cube in (collisions and paths
++	 * read such a cube as empty, as vanilla treats a missing chunk; light as bedrock): a cube only stored reads as
++	 * {@code whenStored}. Here, for chunks that never bring cubes in, {@link #getBlockState}.
++	 */
++	public BlockState getBlockStateIfLoaded(final BlockPos pos, final BlockState whenStored) {
++		return this.getBlockState(pos);
++	}
++
++	/** DeepWorld (Step 1.2): as {@link #getBlockStateIfLoaded}; a cube only stored has no fluid. */
++	public net.minecraft.world.level.material.FluidState getFluidStateIfLoaded(final BlockPos pos) {
++		return this.getFluidState(pos);
++	}
++
+ 	public abstract void addEntity(Entity entity);
+ 
+ 	public int getHighestFilledSectionIndex() {
+-		LevelChunkSection[] sections = this.getSections();
+-
+-		for (int sectionIndex = sections.length - 1; sectionIndex >= 0; sectionIndex--) {
+-			LevelChunkSection section = sections[sectionIndex];
+-			if (!section.hasOnlyAir()) {
++		// DeepWorld (everything-cubic step 8): the generated range's cubes by section Y, not an array (a level chunk has none). An
++		// absent cube is empty.
++		for (int sectionIndex = Math.toIntExact(this.generatedRange.sectionCount()) - 1; sectionIndex >= 0; sectionIndex--) {
++			LevelChunkSection section = this.getLoadedCube(this.generatedRange.minSectionY() + sectionIndex);
++			if (section != null && !section.hasOnlyAir()) {
+ 				return sectionIndex;
+ 			}
+ 		}
+@@ -143,7 +381,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 	}
+ 
+ 	@Deprecated(forRemoval = true)
+-	public int getHighestSectionPosition() {
++	public long getHighestSectionPosition() {
+ 		int sectionIndex = this.getHighestFilledSectionIndex();
+ 		return sectionIndex == -1 ? this.getMinY() : SectionPos.sectionToBlockCoord(this.getSectionYFromSectionIndex(sectionIndex));
+ 	}
+@@ -154,12 +392,50 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 		return result;
+ 	}
+ 
++	/**
++	 * The generated range's sections, lowest first. DeepWorld (everything-cubic step 8): a proto-chunk's dense window, the very array;
++	 * for a chunk without one (a level chunk) a copy holding its cubes, an absent one made empty first: writing a slot of
++	 * the copy changes nothing. Cubes outside the generated range are not in it.
++	 */
+ 	public LevelChunkSection[] getSections() {
+-		return this.sections;
++		LevelChunkSection[] dense = this.sections;
++		if (dense != null) {
++			return dense;
++		}
++
++		LevelChunkSection[] copy = new LevelChunkSection[Math.toIntExact(this.generatedRange.sectionCount())];
++		for (int sectionIndex = 0; sectionIndex < copy.length; sectionIndex++) {
++			copy[sectionIndex] = this.getSection(sectionIndex);
++		}
++
++		return copy;
+ 	}
+ 
++	/**
++	 * The generated range's section at {@code sectionIndex}. DeepWorld (everything-cubic step 8): for a chunk without a dense window
++	 * the cube at that index's section Y, made empty first if it is absent (as vanilla's array is never missing one).
++	 * Everything-cubic step 11: a cube of the generated range that is only stored (it left memory as any cube does) is brought in
++	 * where {@link #loadCube} can (the server thread); elsewhere it reads as an empty section that is not put in the
++	 * chunk, as {@code LevelChunk#getBlockState} reads it as air there.
++	 */
+ 	public LevelChunkSection getSection(final int sectionIndex) {
+-		return this.getSections()[sectionIndex];
++		if (this.sections != null) {
++			return this.getSections()[sectionIndex];
++		}
++
++		java.util.Objects.checkIndex(sectionIndex, Math.toIntExact(this.generatedRange.sectionCount()));
++		long sectionY = this.generatedRange.minSectionY() + sectionIndex;
++		LevelChunkSection cube = this.getShape().getIfLoaded(sectionY);
++		if (cube != null) {
++			return cube;
++		}
++
++		if (this.getShape().state(sectionY) == SectionColumn.State.STORED) {
++			cube = this.loadCube(sectionY);
++			return cube != null ? cube : new LevelChunkSection(this.containerFactory);
++		}
++
++		return this.getShape().loadOrCreate(sectionY, () -> new LevelChunkSection(this.containerFactory));
+ 	}
+ 
+ 	public Collection<Entry<Heightmap.Types, Heightmap>> getHeightmaps() {
+@@ -178,7 +454,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 		return this.heightmaps.get(type) != null;
+ 	}
+ 
+-	public int getHeight(final Heightmap.Types type, final int x, final int z) {
++	public long getHeight(final Heightmap.Types type, final long x, final long z) {
+ 		Heightmap heightmap = this.heightmaps.get(type);
+ 		if (heightmap == null) {
+ 			if (SharedConstants.IS_RUNNING_IN_IDE && this instanceof LevelChunk) {
+@@ -204,7 +480,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 	@Override
+ 	public void setStartForStructure(final Structure structure, final StructureStart structureStart) {
+ 		this.structureStarts.put(structure, structureStart);
+-		this.markUnsaved();
++		this.markColumnUnsaved();
+ 	}
+ 
+ 	public Map<Structure, StructureStart> getAllStarts() {
+@@ -214,7 +490,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 	public void setAllStarts(final Map<Structure, StructureStart> starts) {
+ 		this.structureStarts.clear();
+ 		this.structureStarts.putAll(starts);
+-		this.markUnsaved();
++		this.markColumnUnsaved();
+ 	}
+ 
+ 	@Override
+@@ -225,7 +501,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 	@Override
+ 	public void addReferenceForStructure(final Structure structure, final long reference) {
+ 		this.structureReferences.computeIfAbsent(structure, k -> new LongOpenHashSet()).add(reference);
+-		this.markUnsaved();
++		this.markColumnUnsaved();
+ 	}
+ 
+ 	@Override
+@@ -237,29 +513,101 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 	public void setAllReferences(final Map<Structure, LongSet> data) {
+ 		this.structureReferences.clear();
+ 		this.structureReferences.putAll(data);
+-		this.markUnsaved();
++		this.markColumnUnsaved();
++	}
++
++	public boolean isYSpaceEmpty(long yStartInclusive, long yEndInclusive) {
++		// DeepWorld: over the extent, loaded cubes outside the generated range included; an absent or only stored cube is
++		// empty here (a read that does not load).
++		VerticalExtent extent = this.getShape().extent();
++		long fromSectionY = Math.max(extent.minSectionY(), SectionPos.blockToSectionCoord(yStartInclusive));
++		long toSectionY = Math.min(extent.maxSectionY(), SectionPos.blockToSectionCoord(yEndInclusive));
++		for (long sectionY = fromSectionY; sectionY <= toSectionY; sectionY++) {
++			LevelChunkSection section = this.getLoadedCube(sectionY);
++			if (section != null && !section.hasOnlyAir()) {
++				return false;
++			}
++		}
++
++		return true;
+ 	}
+ 
+-	public boolean isYSpaceEmpty(int yStartInclusive, int yEndInclusive) {
+-		if (yStartInclusive < this.getMinY()) {
+-			yStartInclusive = this.getMinY();
++	/**
++	 * Marks the chunk unsaved for a change not tied to one cube: DeepWorld (Step 1.3) then counts every cube as changed,
++	 * so the next save writes them all, as vanilla does. A change of one cube is {@link #markCubeUnsaved}, a change of
++	 * the column's 2D data only {@link #markColumnUnsaved}.
++	 */
++	public void markUnsaved() {
++		this.allCubesChanged = true;
++		this.markColumnUnsaved();
++	}
++
++	/** DeepWorld (Step 1.3): marks the chunk unsaved for a change of cube {@code sectionY} (its blocks, light, block entities). */
++	public void markCubeUnsaved(final long sectionY) {
++		synchronized (this.changedCubes) {
++			this.changedCubes.add(sectionY);
+ 		}
+ 
+-		if (yEndInclusive > this.getMaxY()) {
+-			yEndInclusive = this.getMaxY();
++		this.markColumnUnsaved();
++	}
++
++	/** DeepWorld (Step 1.3): marks the chunk unsaved for a change of its 2D data only (structures, status, light flag); no cube changed. */
++	public void markColumnUnsaved() {
++		this.unsaved = true;
++	}
++
++	/**
++	 * DeepWorld (Step 1.3): the cubes changed since the last call, by section Y, and forgets them; {@code null} if every
++	 * cube counts as changed (a chunk never saved, or a change not tied to a cube). Server thread, by the save's copy.
++	 */
++	public it.unimi.dsi.fastutil.longs.@Nullable LongSet takeChangedCubes() {
++		synchronized (this.changedCubes) {
++			boolean all = this.allCubesChanged;
++			it.unimi.dsi.fastutil.longs.LongSet changed = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(this.changedCubes);
++			this.allCubesChanged = false;
++			this.changedCubes.clear();
++			return all ? null : changed;
+ 		}
++	}
+ 
+-		for (int y = yStartInclusive; y <= yEndInclusive; y += 16) {
+-			if (!this.getSection(this.getSectionIndex(y)).hasOnlyAir()) {
+-				return false;
++	/**
++	 * DeepWorld (everything-cubic step 11): whether cube {@code sectionY} is marked as changed since the last save's copy
++	 * (every cube is while the chunk counts all as changed). Block entities and ticks change without a mark: callers
++	 * look at those themselves. Any thread.
++	 */
++	public boolean isCubeChangedSinceSave(final long sectionY) {
++		synchronized (this.changedCubes) {
++			return this.allCubesChanged || this.changedCubes.contains(sectionY);
++		}
++	}
++
++	/** DeepWorld (Step 1.3): no cube counts as changed: the chunk is as stored (it was just read). */
++	public void forgetCubeChanges() {
++		this.takeChangedCubes();
++	}
++
++	/** DeepWorld (Step 1.3): this chunk's cubes count as changed where {@code other}'s do (a level chunk made from a proto-chunk). */
++	protected void copyCubeChangesFrom(final ChunkAccess other) {
++		synchronized (other.changedCubes) {
++			synchronized (this.changedCubes) {
++				this.allCubesChanged = other.allCubesChanged;
++				this.changedCubes.clear();
++				this.changedCubes.addAll(other.changedCubes);
+ 			}
+ 		}
++	}
+ 
+-		return true;
++	/**
++	 * DeepWorld (Step 1.3): the cubes the last save's copy left as stored (only stored, or present and unchanged), lowest
++	 * first: the save lists them as stored and writes nothing over them. Server thread, right after the copy.
++	 */
++	public long[] getCubesLeftAsStored() {
++		return this.cubesLeftAsStored;
+ 	}
+ 
+-	public void markUnsaved() {
+-		this.unsaved = true;
++	/** DeepWorld (Step 1.3): set by the save's copy. Server thread. */
++	public void setCubesLeftAsStored(final long[] sectionYs) {
++		this.cubesLeftAsStored = sectionYs;
+ 	}
+ 
+ 	public boolean tryMarkSaved() {
+@@ -327,9 +675,11 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 		};
+ 		int max = 15;
+ 
+-		for (int sectionY = this.getMinSectionY(); sectionY <= this.getMaxSectionY(); sectionY++) {
+-			LevelChunkSection section = this.getSection(this.getSectionIndexFromSectionY(sectionY));
+-			if (section.maybeHas(predicate)) {
++		// DeepWorld (everything-cubic step 8): every loaded cube, generated range or not, lowest first.
++		VerticalExtent extent = this.getShape().extent();
++		for (long sectionY : this.getShape().presentIn(extent.minSectionY(), extent.maxSectionY())) {
++			LevelChunkSection section = this.getShape().getIfLoaded(sectionY);
++			if (section != null && section.maybeHas(predicate)) {
+ 				BlockPos origin = SectionPos.of(this.chunkPos, sectionY).origin();
+ 				BlockScanUtils.findBlocksInSection(section, origin, 0, 0, 0, 15, 15, 15, predicate, blockStateConsumer);
+ 			}
+@@ -341,8 +691,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 	public abstract TickContainerAccess<Fluid> getFluidTicks();
+ 
+ 	public void collectBiomesInPalette(final Set<Holder<Biome>> output) {
+-		for (LevelChunkSection section : this.sections) {
+-			section.getBiomes().forEachInPalette(output::add);
++		// DeepWorld (everything-cubic steps 8, 13): the cubes in memory, not an array: a proto-chunk's window (vanilla's own
++		// array, all of a generation job's cubes), or a chunk's resident cubes.
++		for (long sectionY : this.getLoadedCubeYs()) {
++			LevelChunkSection section = this.getLoadedCube(sectionY);
++			if (section != null) {
++				section.getBiomes().forEachInPalette(output::add);
++			}
+ 		}
+ 	}
+ 
+@@ -392,17 +747,18 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 
+ 	public void setLightCorrect(final boolean isLightCorrect) {
+ 		this.isLightCorrect = isLightCorrect;
+-		this.markUnsaved();
++		this.markColumnUnsaved();
+ 	}
+ 
++	// DeepWorld: the generated range's, not the level's (see the shape).
+ 	@Override
+-	public int getMinY() {
+-		return this.levelHeightAccessor.getMinY();
++	public long getMinY() {
++		return this.generatedRangeMinY;
+ 	}
+ 
+ 	@Override
+-	public int getHeight() {
+-		return this.levelHeightAccessor.getHeight();
++	public long getHeight() {
++		return this.generatedRangeHeight;
+ 	}
+ 
+ 	@Deprecated
+@@ -415,13 +771,24 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 	}
+ 
+ 	@Override
+-	public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
++	public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+ 		try {
+-			int quartMinY = QuartPos.fromBlock(this.getMinY());
+-			int quartMaxY = quartMinY + QuartPos.fromBlock(this.getHeight()) - 1;
+-			int clampedQuartY = Mth.clamp(quartY, quartMinY, quartMaxY);
+-			int sectionIndex = this.getSectionIndex(QuartPos.toBlock(clampedQuartY));
+-			return this.sections[sectionIndex].getNoiseBiome(quartX & 3, clampedQuartY & 3, quartZ & 3);
++			long quartMinY = QuartPos.fromBlock(this.getMinY());
++			long quartMaxY = quartMinY + QuartPos.fromBlock(this.getHeight()) - 1;
++			// DeepWorld (everything-cubic step 8): a loaded cube has biomes of its own, generated range or not; otherwise the generated range's
++			// edge layer (Goal 3, "Biomes outside the generated range"), and a cube of the generated range that is absent has the default biome
++			// an empty section has.
++			long clampedQuartY = quartY;
++			LevelChunkSection cube = this.getLoadedCube(QuartPos.toSection(quartY));
++			if (cube == null) {
++				clampedQuartY = Mth.clamp(quartY, quartMinY, quartMaxY);
++				cube = this.getLoadedCube(QuartPos.toSection(clampedQuartY));
++				if (cube == null) {
++					return this.containerFactory.defaultBiome();
++				}
++			}
++
++			return cube.getNoiseBiome((int)(quartX & 3), (int)(clampedQuartY & 3), (int)(quartZ & 3));
+ 		} catch (Throwable t) {
+ 			CrashReport report = CrashReport.forThrowable(t, "Getting biome");
+ 			CrashReportCategory category = report.addCategory("Biome being got");
+@@ -432,13 +799,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 
+ 	public void fillBiomesFromNoise(final BiomeResolver biomeResolver) {
+ 		ChunkPos pos = this.getPos();
+-		int quartMinX = QuartPos.fromBlock(pos.getMinBlockX());
+-		int quartMinZ = QuartPos.fromBlock(pos.getMinBlockZ());
++		long quartMinX = QuartPos.fromBlock(pos.getMinBlockX());
++		long quartMinZ = QuartPos.fromBlock(pos.getMinBlockZ());
+ 		LevelHeightAccessor heightAccessor = this.getHeightAccessorForGeneration();
+ 
+-		for (int sectionY = heightAccessor.getMinSectionY(); sectionY <= heightAccessor.getMaxSectionY(); sectionY++) {
++		for (long sectionY = heightAccessor.getMinSectionY(); sectionY <= heightAccessor.getMaxSectionY(); sectionY++) {
+ 			LevelChunkSection section = this.getSection(this.getSectionIndexFromSectionY(sectionY));
+-			int quartMinY = QuartPos.fromSection(sectionY);
++			long quartMinY = QuartPos.fromSection(sectionY);
+ 			section.fillBiomesFromNoise(biomeResolver, quartMinX, quartMinY, quartMinZ);
+ 		}
+ 	}

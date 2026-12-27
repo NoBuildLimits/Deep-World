@@ -1,0 +1,34 @@
+--- a/net/minecraft/world/level/entity/EntityPersistentStorage.java
++++ b/net/minecraft/world/level/entity/EntityPersistentStorage.java
+@@ -1,6 +1,7 @@
+ package net.minecraft.world.level.entity;
+ 
+ import java.io.IOException;
++import java.util.List;
+ import java.util.concurrent.CompletableFuture;
+ import net.minecraft.world.level.ChunkPos;
+ 
+@@ -9,6 +10,23 @@ public interface EntityPersistentStorage<T> extends AutoCloseable {
+ 
+ 	void storeEntities(final ChunkEntities<T> chunk);
+ 
++	/**
++	 * DeepWorld (everything-cubic step 18): the entities stored in cube {@code cubeKey} ({@code SectionPos#asLong}), read
++	 * on their own; {@code PersistentEntitySectionManager} loads entities per cube, not per column. A storage that cannot
++	 * do that fails the future.
++	 */
++	default CompletableFuture<List<T>> loadCubeEntities(final long cubeKey) {
++		return CompletableFuture.failedFuture(new UnsupportedOperationException(this.getClass().getName() + " stores no entities per cube"));
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 18): stores {@code entities} as all the entities of cube {@code cubeKey}
++	 * ({@code SectionPos#asLong}), leaving every other cube as stored; none: the cube holds no entities any more.
++	 */
++	default void storeCubeEntities(final long cubeKey, final List<T> entities) {
++		throw new UnsupportedOperationException(this.getClass().getName() + " stores no entities per cube");
++	}
++
+ 	void flush(boolean flushStorage);
+ 
+ 	@Override

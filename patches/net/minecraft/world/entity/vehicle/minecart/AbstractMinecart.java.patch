@@ -1,0 +1,38 @@
+--- a/net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
++++ b/net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
+@@ -221,7 +221,7 @@ public abstract class AbstractMinecart extends VehicleEntity {
+ 
+ 		for (Pose pose : dismountPoses) {
+ 			double poseHeight = passenger.getDimensions(pose).height();
+-			int blockCoverageY = Mth.ceil(vehicleTop - targetBlockPos.getY() + poseHeight);
++			long blockCoverageY = Mth.ceilLong(vehicleTop - targetBlockPos.getY() + poseHeight);
+ 			double ceilingAboveVehicle = DismountHelper.findCeilingFrom(
+ 				targetBlockPos, blockCoverageY, pos -> this.level().getBlockState(pos).getCollisionShape(this.level(), pos)
+ 			);
+@@ -295,13 +295,13 @@ public abstract class AbstractMinecart extends VehicleEntity {
+ 	}
+ 
+ 	public BlockPos getCurrentBlockPosOrRailBelow() {
+-		int xt = Mth.floor(this.getX());
+-		int yt = Mth.floor(this.getY());
+-		int zt = Mth.floor(this.getZ());
++		long xt = Mth.lfloor(this.getX());
++		long yt = Mth.lfloor(this.getY());
++		long zt = Mth.lfloor(this.getZ());
+ 		if (useExperimentalMovement(this.level())) {
+ 			double y = this.getY() - 0.1 - 1.0E-5F;
+ 			if (this.level().getBlockState(BlockPos.containing(xt, y, zt)).is(BlockTags.RAILS)) {
+-				yt = Mth.floor(y);
++				yt = Mth.lfloor(y);
+ 			}
+ 		} else if (this.level().getBlockState(new BlockPos(xt, yt - 1, zt)).is(BlockTags.RAILS)) {
+ 			yt--;
+@@ -314,7 +314,7 @@ public abstract class AbstractMinecart extends VehicleEntity {
+ 		return this.behavior.getMaxSpeed(level);
+ 	}
+ 
+-	public void activateMinecart(final ServerLevel level, final int xt, final int yt, final int zt, final boolean state) {
++	public void activateMinecart(final ServerLevel level, final long xt, final long yt, final long zt, final boolean state) {
+ 	}
+ 
+ 	@Override

@@ -1,0 +1,133 @@
+--- a/net/minecraft/world/level/LevelHeightAccessor.java
++++ b/net/minecraft/world/level/LevelHeightAccessor.java
+@@ -1,26 +1,29 @@
+ package net.minecraft.world.level;
+ 
++import io.github.leanderk007.deepworld.core.world.VerticalExtent;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.SectionPos;
+ 
+ public interface LevelHeightAccessor {
+-	int getHeight();
++	// DeepWorld (Goal 5): heights and Ys are longs: a level's extent is the key's Y range, 2^37 blocks. A chunk's own
++	// (its generated range) fit in ints, but answer through the same interface.
++	long getHeight();
+ 
+-	int getMinY();
++	long getMinY();
+ 
+-	default int getMaxY() {
++	default long getMaxY() {
+ 		return this.getMinY() + this.getHeight() - 1;
+ 	}
+ 
+-	default int getSectionsCount() {
++	default long getSectionsCount() {
+ 		return this.getMaxSectionY() - this.getMinSectionY() + 1;
+ 	}
+ 
+-	default int getMinSectionY() {
++	default long getMinSectionY() {
+ 		return SectionPos.blockToSectionCoord(this.getMinY());
+ 	}
+ 
+-	default int getMaxSectionY() {
++	default long getMaxSectionY() {
+ 		return SectionPos.blockToSectionCoord(this.getMaxY());
+ 	}
+ 
+@@ -28,7 +31,7 @@ public interface LevelHeightAccessor {
+ 		return this.isInsideBuildHeight(pos.getY());
+ 	}
+ 
+-	default boolean isInsideBuildHeight(final int blockY) {
++	default boolean isInsideBuildHeight(final long blockY) {
+ 		return blockY >= this.getMinY() && blockY <= this.getMaxY();
+ 	}
+ 
+@@ -36,31 +39,77 @@ public interface LevelHeightAccessor {
+ 		return this.isOutsideBuildHeight(pos.getY());
+ 	}
+ 
+-	default boolean isOutsideBuildHeight(final int blockY) {
++	default boolean isOutsideBuildHeight(final long blockY) {
+ 		return blockY < this.getMinY() || blockY > this.getMaxY();
+ 	}
+ 
+-	default int getSectionIndex(final int blockY) {
++	/**
++	 * DeepWorld (Goal 3, "Extent and generated range"): the generated range, the cubes that are generated and that a chunk holds
++	 * in its array, inside this accessor's height (the extent). Vanilla's height: this accessor's own,
++	 * unless a level says otherwise (a test dimension, see {@code core.world.TestGeneratedRanges}).
++	 */
++	default VerticalExtent getGeneratedRange() {
++		return VerticalExtent.ofSections(this.getMinSectionY(), this.getMaxSectionY());
++	}
++
++	/** DeepWorld (Goal 5): the lowest block Y of the generated range, vanilla's bottom. */
++	default long getGeneratedMinY() {
++		return this.getGeneratedRange().minBlockY();
++	}
++
++	/** DeepWorld (Goal 5): the highest block Y of the generated range, vanilla's top. */
++	default long getGeneratedMaxY() {
++		return this.getGeneratedRange().maxBlockY();
++	}
++
++	// DeepWorld (Goal 5): vanilla looks for ground by stepping block by block to the level's bottom or top. The extent is
++	// 2^37 blocks, so such a search has an end of its own: in or above the generated range it stops at the generated range's bottom as in vanilla
++	// (no vanilla level is taller than 4 064 blocks), and nowhere does it go further than this many blocks.
++	int SCAN_REACH = 4096;
++
++	/** DeepWorld (Goal 5): how far down a block-by-block search that starts at {@code fromY} goes. */
++	default long scanFloor(final long fromY) {
++		long generatedRangeMinY = this.getGeneratedMinY();
++		return Math.max(fromY >= generatedRangeMinY ? generatedRangeMinY : this.getMinY(), fromY - SCAN_REACH);
++	}
++
++	/** DeepWorld (Goal 5): how far up a block-by-block search that starts at {@code fromY} goes. */
++	default long scanCeiling(final long fromY) {
++		long generatedRangeMaxY = this.getGeneratedMaxY();
++		return Math.min(fromY <= generatedRangeMaxY ? generatedRangeMaxY : this.getMaxY(), fromY + SCAN_REACH);
++	}
++
++	default int getSectionIndex(final long blockY) {
+ 		return this.getSectionIndexFromSectionY(SectionPos.blockToSectionCoord(blockY));
+ 	}
+ 
+-	default int getSectionIndexFromSectionY(final int sectionY) {
+-		return sectionY - this.getMinSectionY();
++	// DeepWorld (Goal 5): an index into a chunk's array of sections is an int; a section too far from the lowest one to
++	// have one gets Integer.MIN_VALUE or MAX_VALUE, which no array has, so callers' range checks answer as before.
++	default int getSectionIndexFromSectionY(final long sectionY) {
++		long index = sectionY - this.getMinSectionY();
++		return index < Integer.MIN_VALUE ? Integer.MIN_VALUE : index > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int)index;
+ 	}
+ 
+-	default int getSectionYFromSectionIndex(final int sectionIndex) {
++	default long getSectionYFromSectionIndex(final int sectionIndex) {
+ 		return sectionIndex + this.getMinSectionY();
+ 	}
+ 
+-	static LevelHeightAccessor create(final int minY, final int height) {
++	/** DeepWorld (Goal 5): this accessor's generated range as an accessor of its own: what generation takes for the world's height. */
++	default LevelHeightAccessor asGeneratedRange() {
++		long minY = this.getGeneratedMinY();
++		long maxY = this.getGeneratedMaxY();
++		return minY == this.getMinY() && maxY == this.getMaxY() ? this : create(minY, maxY - minY + 1L);
++	}
++
++	static LevelHeightAccessor create(final long minY, final long height) {
+ 		return new LevelHeightAccessor() {
+ 			@Override
+-			public int getHeight() {
++			public long getHeight() {
+ 				return height;
+ 			}
+ 
+ 			@Override
+-			public int getMinY() {
++			public long getMinY() {
+ 				return minY;
+ 			}
+ 		};

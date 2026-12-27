@@ -1,0 +1,53 @@
+--- a/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java
++++ b/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java
+@@ -47,13 +47,11 @@ public class ClientboundLevelChunkPacketData {
+ 			.stream()
+ 			.filter(entryx -> ((Heightmap.Types)entryx.getKey()).sendToClient())
+ 			.collect(Collectors.toMap(Entry::getKey, entryx -> (long[])((Heightmap)entryx.getValue()).getRawData().clone()));
+-		this.buffer = new byte[calculateChunkSize(levelChunk)];
+-		extractChunkData(new FriendlyByteBuf(this.getWriteBuffer()), levelChunk);
++		// DeepWorld (Step 1.6): the column packet carries 2D data only, the heightmaps. Blocks, biomes, block entities
++		// and light go cube by cube in deepworld:cube, to the players who see each cube; the buffer and the list stay
++		// in the packet's form, empty.
++		this.buffer = new byte[0];
+ 		this.blockEntitiesData = Lists.newArrayList();
+-
+-		for (Entry<BlockPos, BlockEntity> entry : levelChunk.getBlockEntities().entrySet()) {
+-			this.blockEntitiesData.add(ClientboundLevelChunkPacketData.BlockEntityInfo.create(entry.getValue()));
+-		}
+ 	}
+ 
+ 	private ClientboundLevelChunkPacketData(
+@@ -64,32 +62,6 @@ public class ClientboundLevelChunkPacketData {
+ 		this.blockEntitiesData = blockEntitiesData;
+ 	}
+ 
+-	private static int calculateChunkSize(final LevelChunk chunk) {
+-		int total = 0;
+-
+-		for (LevelChunkSection section : chunk.getSections()) {
+-			total += section.getSerializedSize();
+-		}
+-
+-		return total;
+-	}
+-
+-	private ByteBuf getWriteBuffer() {
+-		ByteBuf buffer = Unpooled.wrappedBuffer(this.buffer);
+-		buffer.writerIndex(0);
+-		return buffer;
+-	}
+-
+-	public static void extractChunkData(final FriendlyByteBuf buffer, final LevelChunk chunk) {
+-		for (LevelChunkSection section : chunk.getSections()) {
+-			section.write(buffer);
+-		}
+-
+-		if (buffer.writerIndex() != buffer.capacity()) {
+-			throw new IllegalStateException("Didn't fill chunk buffer: expected " + buffer.capacity() + " bytes, got " + buffer.writerIndex());
+-		}
+-	}
+-
+ 	public void forEachBlockEntityTag(final int chunkX, final int chunkZ, final ClientboundLevelChunkPacketData.BlockEntityTagOutput output) {
+ 		int baseX = 16 * chunkX;
+ 		int baseZ = 16 * chunkZ;

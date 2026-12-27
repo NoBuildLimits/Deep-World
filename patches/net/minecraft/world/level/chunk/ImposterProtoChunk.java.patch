@@ -1,0 +1,73 @@
+--- a/net/minecraft/world/level/chunk/ImposterProtoChunk.java
++++ b/net/minecraft/world/level/chunk/ImposterProtoChunk.java
+@@ -54,7 +54,9 @@ public class ImposterProtoChunk extends ProtoChunk {
+ 
+ 	@Override
+ 	public LevelChunkSection getSection(final int sectionIndex) {
+-		return this.allowWrites ? this.wrapped.getSection(sectionIndex) : super.getSection(sectionIndex);
++		// DeepWorld (everything-cubic step 8): the wrapped chunk's cube either way, as vanilla's super.getSection read it
++		// through getSections(); the wrapped chunk has no array to index, so it is asked for the one cube.
++		return this.wrapped.getSection(sectionIndex);
+ 	}
+ 
+ 	@Override
+@@ -88,6 +90,12 @@ public class ImposterProtoChunk extends ProtoChunk {
+ 		return this.wrapped.getSections();
+ 	}
+ 
++	// DeepWorld (Goal 3): the wrapped chunk's shape, so its cubes outside the generated range are this chunk's too.
++	@Override
++	public io.github.leanderk007.deepworld.core.chunk.ChunkShape<LevelChunkSection> getShape() {
++		return this.wrapped.getShape();
++	}
++
+ 	@Override
+ 	public void setHeightmap(final Heightmap.Types key, final long[] data) {
+ 	}
+@@ -106,12 +114,12 @@ public class ImposterProtoChunk extends ProtoChunk {
+ 	}
+ 
+ 	@Override
+-	public int getHeight(final Heightmap.Types type, final int x, final int z) {
++	public long getHeight(final Heightmap.Types type, final long x, final long z) {
+ 		return this.wrapped.getHeight(this.fixType(type), x, z);
+ 	}
+ 
+ 	@Override
+-	public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
++	public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+ 		return this.wrapped.getNoiseBiome(quartX, quartY, quartZ);
+ 	}
+ 
+@@ -161,6 +169,31 @@ public class ImposterProtoChunk extends ProtoChunk {
+ 		this.wrapped.markUnsaved();
+ 	}
+ 
++	@Override
++	public void markCubeUnsaved(final long sectionY) {
++		this.wrapped.markCubeUnsaved(sectionY);
++	}
++
++	@Override
++	public void markColumnUnsaved() {
++		this.wrapped.markColumnUnsaved();
++	}
++
++	@Override
++	public it.unimi.dsi.fastutil.longs.@org.jspecify.annotations.Nullable LongSet takeChangedCubes() {
++		return this.wrapped.takeChangedCubes();
++	}
++
++	@Override
++	public long[] getCubesLeftAsStored() {
++		return this.wrapped.getCubesLeftAsStored();
++	}
++
++	@Override
++	public void setCubesLeftAsStored(final long[] sectionYs) {
++		this.wrapped.setCubesLeftAsStored(sectionYs);
++	}
++
+ 	@Override
+ 	public boolean canBeSerialized() {
+ 		return false;

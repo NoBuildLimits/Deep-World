@@ -1,0 +1,30 @@
+--- a/net/minecraft/world/level/chunk/status/ChunkStatusTasks.java
++++ b/net/minecraft/world/level/chunk/status/ChunkStatusTasks.java
+@@ -84,8 +84,8 @@ public class ChunkStatusTasks {
+ 		Set<Holder<Biome>> chunkBiomes = new ObjectOpenHashSet<>();
+ 		ChunkPos center = region.getCenter();
+ 
+-		for (int z = center.z() - chunkRadius; z <= center.z() + chunkRadius; z++) {
+-			for (int x = center.x() - chunkRadius; x <= center.x() + chunkRadius; x++) {
++		for (long z = center.z() - chunkRadius; z <= center.z() + chunkRadius; z++) {
++			for (long x = center.x() - chunkRadius; x <= center.x() + chunkRadius; x++) {
+ 				region.getChunk(x, z).collectBiomesInPalette(chunkBiomes);
+ 			}
+ 		}
+@@ -160,6 +160,16 @@ public class ChunkStatusTasks {
+ 		return context.lightEngine().lightChunk(chunk, lighted);
+ 	}
+ 
++	/**
++	 * DeepWorld (everything-cubic step 13, Q1): the step of a chunk holder that generates its chunk: here only vanilla's
++	 * light step; DeepWorld's mixin runs the chunk's generation job first and lights what it hands back.
++	 */
++	public static CompletableFuture<ChunkAccess> generateByJob(
++		final WorldGenContext context, final ChunkStep step, final StaticCache2D<GenerationChunkHolder> chunks, final ChunkAccess chunk
++	) {
++		return light(context, step, chunks, chunk);
++	}
++
+ 	public static CompletableFuture<ChunkAccess> generateSpawn(
+ 		final WorldGenContext context, final ChunkStep step, final StaticCache2D<GenerationChunkHolder> chunks, final ChunkAccess chunk
+ 	) {

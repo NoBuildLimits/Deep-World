@@ -1,0 +1,18 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/ScopedDensityBuffer.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/ScopedDensityBuffer.java
+@@ -5,13 +5,13 @@ public class ScopedDensityBuffer extends DensityBuffer implements AutoCloseable
+ 	private int age;
+ 	private boolean closed;
+ 
+-	ScopedDensityBuffer(final DensityBufferArena arena, final int capacity, final int size) {
++	ScopedDensityBuffer(final DensityBufferArena arena, final long capacity, final long size) {
+ 		super(capacity);
+ 		this.size = size;
+ 		this.arena = arena;
+ 	}
+ 
+-	void restore(final int size) {
++	void restore(final long size) {
+ 		if (size > this.values.length) {
+ 			throw new IllegalArgumentException("Cannot set size larger than buffer capacity");
+ 		}

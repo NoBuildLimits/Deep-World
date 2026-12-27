@@ -1,0 +1,52 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/SliceFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/SliceFunction.java
+@@ -99,7 +99,7 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.input.sampleValue(context, this.x, blockY, blockZ);
+ 		}
+ 	}
+@@ -119,11 +119,11 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+ 
+ 					for (int y = 0; y < volume.sizeY(); y++) {
+ 						float input = inputBuffer.get(inputVolume.indexUnchecked(0, y, 0));
+-						int index = volume.indexUnchecked(0, y, 0);
++						long index = volume.indexUnchecked(0, y, 0);
+ 
+ 						for (int z = 0; z < volume.sizeZ(); z++) {
+ 							for (int x = 0; x < volume.sizeX(); x++) {
+-								outputBuffer.set(index, input);
++								outputBuffer.set(Math.toIntExact(index), input);
+ 								index += volume.sizeY();
+ 							}
+ 						}
+@@ -133,7 +133,7 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.input.sampleValue(context, this.x, blockY, this.z);
+ 		}
+ 	}
+@@ -162,7 +162,7 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.input.sampleValue(context, blockX, this.y, blockZ);
+ 		}
+ 	}
+@@ -194,7 +194,7 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.input.sampleValue(context, blockX, blockY, this.z);
+ 		}
+ 	}

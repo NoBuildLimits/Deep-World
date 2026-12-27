@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/levelgen/placement/InSquarePlacement.java
++++ b/net/minecraft/world/level/levelgen/placement/InSquarePlacement.java
+@@ -15,8 +15,8 @@ public class InSquarePlacement implements PlacementModifier {
+ 
+ 	@Override
+ 	public void modify(final PlacementContext context, final RandomSource random, final BlockPos origin, final Consumer<BlockPos> output) {
+-		int x = random.nextInt(16) + origin.getX();
+-		int z = random.nextInt(16) + origin.getZ();
++		long x = random.nextInt(16) + origin.getX();
++		long z = random.nextInt(16) + origin.getZ();
+ 		output.accept(new BlockPos(x, origin.getY(), z));
+ 	}
+ 

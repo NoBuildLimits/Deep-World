@@ -1,0 +1,11 @@
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -1826,7 +1826,7 @@ public class ServerPlayer extends Player implements PacketContextProvider {
+ 		this.sendSystemMessage(message, true);
+ 	}
+ 
+-	public void sendBuildLimitMessage(final boolean isTooHigh, final int limit) {
++	public void sendBuildLimitMessage(final boolean isTooHigh, final long limit) {
+ 		this.sendOverlayMessage(Component.translatable(isTooHigh ? "build.tooHigh" : "build.tooLow", limit).withStyle(ChatFormatting.RED));
+ 	}
+ 

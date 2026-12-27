@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/phys/shapes/CubeVoxelShape.java
++++ b/net/minecraft/world/phys/shapes/CubeVoxelShape.java
+@@ -17,6 +17,6 @@ public final class CubeVoxelShape extends VoxelShape {
+ 	@Override
+ 	protected int findIndex(final Direction.Axis axis, final double coord) {
+ 		int size = this.shape.getSize(axis);
+-		return Mth.floor(Mth.clamp(coord * size, -1.0, size));
++		return Math.toIntExact(Mth.lfloor(Mth.clamp(coord * size, -1.0, size)));
+ 	}
+ }

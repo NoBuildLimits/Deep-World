@@ -1,0 +1,39 @@
+--- a/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java
+@@ -105,7 +105,7 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
+ 	}
+ 
+ 	public Component getTestName() {
+-		return this.test().map(key -> Component.literal(key.identifier().toString())).orElse(INVALID_TEST_NAME);
++		return this.test().<Component>map(key -> Component.literal(key.identifier().toString())).orElse(INVALID_TEST_NAME);
+ 	}
+ 
+ 	private Optional<Holder.Reference<GameTestInstance>> getTestHolder() {
+@@ -208,8 +208,8 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
+ 		Vec3i size = this.getSize();
+ 		Rotation rotation = this.getRotation();
+ 		boolean axesSwitched = rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90;
+-		int xSize = axesSwitched ? size.getZ() : size.getX();
+-		int zSize = axesSwitched ? size.getX() : size.getZ();
++		long xSize = axesSwitched ? size.getZ() : size.getX();
++		long zSize = axesSwitched ? size.getX() : size.getZ();
+ 		return new Vec3i(xSize, size.getY(), zSize);
+ 	}
+ 
+@@ -339,7 +339,15 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
+ 
+ 	private void forceLoadChunks() {
+ 		if (this.level instanceof ServerLevel serverLevel) {
+-			this.getStructureBoundingBox().intersectingChunks().forEach(pos -> serverLevel.setChunkForced(pos.x(), pos.z(), true));
++			// DeepWorld (everything-cubic step 21, decision 1): the cubes of the test's box, as /forceload forces cubes.
++			BoundingBox box = this.getStructureBoundingBox();
++			for (long x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
++				for (long y = box.minY() >> 4; y <= box.maxY() >> 4; y++) {
++					for (long z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
++						serverLevel.setCubeForced(x, y, z, true);
++					}
++				}
++			}
+ 		}
+ 	}
+ 

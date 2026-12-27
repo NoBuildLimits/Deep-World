@@ -1,0 +1,47 @@
+--- a/net/minecraft/util/BlockUtil.java
++++ b/net/minecraft/util/BlockUtil.java
+@@ -137,33 +137,33 @@ public class BlockUtil {
+ 		return forwardState.is(headBlock) ? Optional.of(forwardPos) : Optional.empty();
+ 	}
+ 
+-	public static int clampedPackDifferenceInPosition(final BlockPos pos, final BlockPos testPos, final int xRadius, final int yRadius, final int zRadius) {
++	public static long clampedPackDifferenceInPosition(final BlockPos pos, final BlockPos testPos, final int xRadius, final int yRadius, final int zRadius) {
+ 		int clampedXRadius = Mth.clamp(xRadius, 0, 127);
+ 		int clampedYRadius = Mth.clamp(yRadius, 0, 127);
+ 		int clampedZRadius = Mth.clamp(zRadius, 0, 127);
+-		int xDiff = Mth.clamp(testPos.getX() - pos.getX(), -127, 127);
+-		int yDiff = Mth.clamp(testPos.getY() - pos.getY(), -127, 127);
+-		int zDiff = Mth.clamp(testPos.getZ() - pos.getZ(), -127, 127);
++		long xDiff = Mth.clamp(testPos.getX() - pos.getX(), -127, 127);
++		long yDiff = Mth.clamp(testPos.getY() - pos.getY(), -127, 127);
++		long zDiff = Mth.clamp(testPos.getZ() - pos.getZ(), -127, 127);
+ 		return packDifferenceInPositionInternal(clampedXRadius, clampedYRadius, clampedZRadius, xDiff, yDiff, zDiff);
+ 	}
+ 
+-	public static int packDifferenceInPosition(final BlockPos pos, final BlockPos testPos, final int xRadius, final int yRadius, final int zRadius) {
++	public static long packDifferenceInPosition(final BlockPos pos, final BlockPos testPos, final int xRadius, final int yRadius, final int zRadius) {
+ 		if (xRadius <= 127 && yRadius <= 127 && zRadius <= 127) {
+-			int xDiff = checkDifferenceInBounds(testPos.getX(), pos.getX());
+-			int yDiff = checkDifferenceInBounds(testPos.getY(), pos.getY());
+-			int zDiff = checkDifferenceInBounds(testPos.getZ(), pos.getZ());
++			long xDiff = checkDifferenceInBounds(testPos.getX(), pos.getX());
++			long yDiff = checkDifferenceInBounds(testPos.getY(), pos.getY());
++			long zDiff = checkDifferenceInBounds(testPos.getZ(), pos.getZ());
+ 			return packDifferenceInPositionInternal(xRadius, yRadius, zRadius, xDiff, yDiff, zDiff);
+ 		} else {
+ 			throw new IllegalArgumentException("The radius cannot be larger than 127 when packing the difference between two positions");
+ 		}
+ 	}
+ 
+-	private static int packDifferenceInPositionInternal(final int xRadius, final int yRadius, final int zRadius, final int xDiff, final int yDiff, final int zDiff) {
++	private static long packDifferenceInPositionInternal(final int xRadius, final int yRadius, final int zRadius, final long xDiff, final long yDiff, final long zDiff) {
+ 		return (xDiff + xRadius & 0xFF) << 16 | (yDiff + yRadius & 0xFF) << 8 | zDiff + zRadius & 0xFF;
+ 	}
+ 
+-	private static int checkDifferenceInBounds(final int from, final int to) {
+-		int difference = from - to;
++	private static long checkDifferenceInBounds(final long from, final long to) {
++		long difference = from - to;
+ 		if (difference <= 127 && difference >= -127) {
+ 			return difference;
+ 		} else {

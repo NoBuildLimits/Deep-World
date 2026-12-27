@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/resources/model/BlockStateDefinitions.java
++++ b/net/minecraft/client/resources/model/BlockStateDefinitions.java
+@@ -23,7 +23,7 @@ public class BlockStateDefinitions {
+ 	);
+ 
+ 	private static StateDefinition<Block, BlockState> createItemFrameFakeState() {
+-		return new Builder(Blocks.AIR).add(new Property[]{BlockStateProperties.MAP}).create(Block::defaultBlockState, BlockState::new);
++		return new Builder<Block, BlockState>(Blocks.AIR).add(new Property[]{BlockStateProperties.MAP}).create(Block::defaultBlockState, BlockState::new);
+ 	}
+ 
+ 	public static BlockState getItemFrameFakeState(final boolean isGlowing, final boolean map) {

@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/TamableAnimal.java
++++ b/net/minecraft/world/entity/TamableAnimal.java
+@@ -263,7 +263,7 @@ public abstract class TamableAnimal extends Animal implements OwnableEntity {
+ 		}
+ 	}
+ 
+-	private boolean maybeTeleportTo(final int x, final int y, final int z) {
++	private boolean maybeTeleportTo(final long x, final long y, final long z) {
+ 		if (!this.canTeleportTo(new BlockPos(x, y, z))) {
+ 			return false;
+ 		}

@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/renderer/chunk/VisGraph.java
++++ b/net/minecraft/client/renderer/chunk/VisGraph.java
+@@ -49,8 +49,8 @@ public class VisGraph {
+ 		return getIndex(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
+ 	}
+ 
+-	private static int getIndex(final int x, final int y, final int z) {
+-		return x << 0 | y << 8 | z << 4;
++	private static int getIndex(final long x, final long y, final long z) {
++		return Math.toIntExact(x << 0 | y << 8 | z << 4);
+ 	}
+ 
+ 	public VisibilitySet resolve() {

@@ -1,0 +1,34 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/WoodlandMansionStructure.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/WoodlandMansionStructure.java
+@@ -29,8 +29,8 @@ public class WoodlandMansionStructure extends Structure {
+ 	@Override
+ 	public Optional<Structure.GenerationStub> findGenerationPoint(final Structure.GenerationContext context) {
+ 		ChunkPos chunkPos = context.chunkPos();
+-		int blockX = chunkPos.getBlockX(7);
+-		int blockZ = chunkPos.getBlockZ(7);
++		long blockX = chunkPos.getBlockX(7);
++		long blockZ = chunkPos.getBlockZ(7);
+ 		if (!context.couldValidBiomeExistInTerrainColumn(blockX, blockZ)) {
+ 			return Optional.empty();
+ 		}
+@@ -59,15 +59,15 @@ public class WoodlandMansionStructure extends Structure {
+ 		final PiecesContainer pieces
+ 	) {
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+-		int minY = level.getMinY();
++		long minY = level.getMinY();
+ 		BoundingBox boundingBox = pieces.calculateBoundingBox();
+-		int yStart = boundingBox.minY();
++		long yStart = boundingBox.minY();
+ 
+-		for (int x = chunkBB.minX(); x <= chunkBB.maxX(); x++) {
+-			for (int z = chunkBB.minZ(); z <= chunkBB.maxZ(); z++) {
++		for (long x = chunkBB.minX(); x <= chunkBB.maxX(); x++) {
++			for (long z = chunkBB.minZ(); z <= chunkBB.maxZ(); z++) {
+ 				pos.set(x, yStart, z);
+ 				if (!level.isEmptyBlock(pos) && boundingBox.isInside(pos) && pieces.isInsidePiece(pos)) {
+-					for (int y = yStart - 1; y > minY; y--) {
++					for (long y = yStart - 1; y > minY; y--) {
+ 						pos.setY(y);
+ 						if (!level.isEmptyBlock(pos) && !level.getBlockState(pos).liquid()) {
+ 							break;

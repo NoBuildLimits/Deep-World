@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/monster/Zoglin.java
++++ b/net/minecraft/world/entity/monster/Zoglin.java
+@@ -220,7 +220,7 @@ public class Zoglin extends Monster implements HoglinBase {
+ 
+ 	@Override
+ 	public Brain<Zoglin> getBrain() {
+-		return super.getBrain();
++		return (Brain<Zoglin>)super.getBrain();
+ 	}
+ 
+ 	protected void updateActivity() {

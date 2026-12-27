@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/item/ItemEntity.java
++++ b/net/minecraft/world/entity/item/ItemEntity.java
+@@ -159,7 +159,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
+ 				}
+ 			}
+ 
+-			boolean moved = Mth.floor(this.xo) != Mth.floor(this.getX()) || Mth.floor(this.yo) != Mth.floor(this.getY()) || Mth.floor(this.zo) != Mth.floor(this.getZ());
++			boolean moved = Mth.lfloor(this.xo) != Mth.lfloor(this.getX()) || Mth.lfloor(this.yo) != Mth.lfloor(this.getY()) || Mth.lfloor(this.zo) != Mth.lfloor(this.getZ());
+ 			int rate = moved ? 2 : 40;
+ 			if (this.tickCount % rate == 0 && !this.level().isClientSide() && this.isMergable()) {
+ 				this.mergeWithNeighbours();

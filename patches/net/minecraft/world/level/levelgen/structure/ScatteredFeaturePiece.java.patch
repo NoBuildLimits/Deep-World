@@ -1,0 +1,69 @@
+--- a/net/minecraft/world/level/levelgen/structure/ScatteredFeaturePiece.java
++++ b/net/minecraft/world/level/levelgen/structure/ScatteredFeaturePiece.java
+@@ -12,13 +12,13 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
+ 	protected final int width;
+ 	protected final int height;
+ 	protected final int depth;
+-	protected int heightPosition = -1;
++	protected long heightPosition = -1;
+ 
+ 	protected ScatteredFeaturePiece(
+ 		final StructurePieceType type,
+-		final int west,
++		final long west,
+ 		final int floor,
+-		final int north,
++		final long north,
+ 		final int width,
+ 		final int height,
+ 		final int depth,
+@@ -36,7 +36,7 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
+ 		this.width = tag.getIntOr("Width", 0);
+ 		this.height = tag.getIntOr("Height", 0);
+ 		this.depth = tag.getIntOr("Depth", 0);
+-		this.heightPosition = tag.getIntOr("HPos", 0);
++		this.heightPosition = tag.getLongOr("HPos", 0L);
+ 	}
+ 
+ 	@Override
+@@ -44,7 +44,7 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
+ 		tag.putInt("Width", this.width);
+ 		tag.putInt("Height", this.height);
+ 		tag.putInt("Depth", this.depth);
+-		tag.putInt("HPos", this.heightPosition);
++		tag.putCoordinate("HPos", this.heightPosition);
+ 	}
+ 
+ 	protected boolean updateAverageGroundHeight(final LevelAccessor level, final BoundingBox chunkBB, final int offset) {
+@@ -52,12 +52,12 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
+ 			return true;
+ 		}
+ 
+-		int total = 0;
++		long total = 0;
+ 		int count = 0;
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 
+-		for (int z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
+-			for (int x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
++		for (long z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
++			for (long x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
+ 				pos.set(x, 64, z);
+ 				if (chunkBB.isInside(pos)) {
+ 					total += level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos).getY();
+@@ -80,12 +80,12 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
+ 			return true;
+ 		}
+ 
+-		int lowestGroundHeight = level.getMaxY() + 1;
++		long lowestGroundHeight = level.getMaxY() + 1;
+ 		boolean foundPositionWithinBoundingBox = false;
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 
+-		for (int z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
+-			for (int x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
++		for (long z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
++			for (long x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
+ 				pos.set(x, 0, z);
+ 				lowestGroundHeight = Math.min(lowestGroundHeight, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos).getY());
+ 				foundPositionWithinBoundingBox = true;

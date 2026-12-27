@@ -1,0 +1,34 @@
+--- a/net/minecraft/world/level/block/AbstractBedBlock.java
++++ b/net/minecraft/world/level/block/AbstractBedBlock.java
+@@ -288,20 +288,20 @@ public abstract class AbstractBedBlock extends HorizontalDirectionalBlock {
+ 
+ 	private static int[][] bedSurroundStandUpOffsets(final Direction forward, final Direction side) {
+ 		return new int[][]{
+-			{side.getStepX(), side.getStepZ()},
+-			{side.getStepX() - forward.getStepX(), side.getStepZ() - forward.getStepZ()},
+-			{side.getStepX() - forward.getStepX() * 2, side.getStepZ() - forward.getStepZ() * 2},
+-			{-forward.getStepX() * 2, -forward.getStepZ() * 2},
+-			{-side.getStepX() - forward.getStepX() * 2, -side.getStepZ() - forward.getStepZ() * 2},
+-			{-side.getStepX() - forward.getStepX(), -side.getStepZ() - forward.getStepZ()},
+-			{-side.getStepX(), -side.getStepZ()},
+-			{-side.getStepX() + forward.getStepX(), -side.getStepZ() + forward.getStepZ()},
+-			{forward.getStepX(), forward.getStepZ()},
+-			{side.getStepX() + forward.getStepX(), side.getStepZ() + forward.getStepZ()}
++			{Math.toIntExact(side.getStepX()), Math.toIntExact(side.getStepZ())},
++			{Math.toIntExact(side.getStepX() - forward.getStepX()), Math.toIntExact(side.getStepZ() - forward.getStepZ())},
++			{Math.toIntExact(side.getStepX() - forward.getStepX() * 2), Math.toIntExact(side.getStepZ() - forward.getStepZ() * 2)},
++			{Math.toIntExact(-forward.getStepX() * 2), Math.toIntExact(-forward.getStepZ() * 2)},
++			{Math.toIntExact(-side.getStepX() - forward.getStepX() * 2), Math.toIntExact(-side.getStepZ() - forward.getStepZ() * 2)},
++			{Math.toIntExact(-side.getStepX() - forward.getStepX()), Math.toIntExact(-side.getStepZ() - forward.getStepZ())},
++			{Math.toIntExact(-side.getStepX()), Math.toIntExact(-side.getStepZ())},
++			{Math.toIntExact(-side.getStepX() + forward.getStepX()), Math.toIntExact(-side.getStepZ() + forward.getStepZ())},
++			{Math.toIntExact(forward.getStepX()), Math.toIntExact(forward.getStepZ())},
++			{Math.toIntExact(side.getStepX() + forward.getStepX()), Math.toIntExact(side.getStepZ() + forward.getStepZ())}
+ 		};
+ 	}
+ 
+ 	private static int[][] bedAboveStandUpOffsets(final Direction forward) {
+-		return new int[][]{{0, 0}, {-forward.getStepX(), -forward.getStepZ()}};
++		return new int[][]{{0, 0}, {Math.toIntExact(-forward.getStepX()), Math.toIntExact(-forward.getStepZ())}};
+ 	}
+ }

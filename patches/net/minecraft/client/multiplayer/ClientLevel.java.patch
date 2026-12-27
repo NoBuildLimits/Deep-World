@@ -1,0 +1,123 @@
+--- a/net/minecraft/client/multiplayer/ClientLevel.java
++++ b/net/minecraft/client/multiplayer/ClientLevel.java
+@@ -404,7 +404,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 			if (rainParticlePosition != null && random.nextInt(3) < this.rainSoundTime++) {
+ 				this.rainSoundTime = 0;
+ 				if (rainParticlePosition.getY() > cameraPosition.getY() + 1
+-					&& this.getHeightmapPos(Types.MOTION_BLOCKING, cameraPosition).getY() > Mth.floor(cameraPosition.getY())) {
++					&& this.getHeightmapPos(Types.MOTION_BLOCKING, cameraPosition).getY() > Mth.lfloor(cameraPosition.getY())) {
+ 					this.playLocalSound(rainParticlePosition, SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.WEATHER, 0.1F, 0.5F, false);
+ 				} else {
+ 					this.playLocalSound(rainParticlePosition, SoundEvents.WEATHER_RAIN, SoundSource.WEATHER, 0.2F, 1.0F, false);
+@@ -566,7 +566,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 		this.minecraft.getPlayerSocialManager().getPresenceHandler().tryUpdatePresence();
+ 	}
+ 
+-	public void animateTick(final int xt, final int yt, final int zt) {
++	public void animateTick(final long xt, final long yt, final long zt) {
+ 		int r = 32;
+ 		RandomSource animateRandom = RandomSource.createThreadLocalInstance();
+ 		Block markerParticleTarget = this.getMarkerParticleTarget();
+@@ -591,17 +591,17 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 	}
+ 
+ 	public void doAnimateTick(
+-		final int xt,
+-		final int yt,
+-		final int zt,
++		final long xt,
++		final long yt,
++		final long zt,
+ 		final int r,
+ 		final RandomSource animateRandom,
+ 		final @Nullable Block markerParticleTarget,
+ 		final MutableBlockPos pos
+ 	) {
+-		int x = xt + this.random.nextInt(r) - this.random.nextInt(r);
+-		int y = yt + this.random.nextInt(r) - this.random.nextInt(r);
+-		int z = zt + this.random.nextInt(r) - this.random.nextInt(r);
++		long x = xt + this.random.nextInt(r) - this.random.nextInt(r);
++		long y = yt + this.random.nextInt(r) - this.random.nextInt(r);
++		long z = zt + this.random.nextInt(r) - this.random.nextInt(r);
+ 		pos.set(x, y, z);
+ 		BlockState state = this.getBlockState(pos);
+ 		state.getBlock().animateTick(state, this, pos, animateRandom);
+@@ -621,7 +621,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 		}
+ 
+ 		if (!state.isCollisionShapeFullBlock(this, pos)) {
+-			for (AmbientParticle particle : (List)this.environmentAttributes().getValue(EnvironmentAttributes.AMBIENT_PARTICLES, pos)) {
++			for (AmbientParticle particle : this.environmentAttributes().getValue(EnvironmentAttributes.AMBIENT_PARTICLES, pos)) {
+ 				if (particle.canSpawn(this.random)) {
+ 					this.addParticle(
+ 						particle.particle(), pos.getX() + this.random.nextDouble(), pos.getY() + this.random.nextDouble(), pos.getZ() + this.random.nextDouble(), 0.0, 0.0, 0.0
+@@ -836,12 +836,12 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 		this.levelExtractor.setBlockDirty(pos, oldState, newState);
+ 	}
+ 
+-	public void setSectionDirtyWithNeighbors(final int chunkX, final int chunkY, final int chunkZ) {
++	public void setSectionDirtyWithNeighbors(final long chunkX, final long chunkY, final long chunkZ) {
+ 		this.levelExtractor.setSectionDirtyWithNeighbors(chunkX, chunkY, chunkZ);
+ 	}
+ 
+ 	public void setSectionRangeDirty(
+-		final int minSectionX, final int minSectionY, final int minSectionZ, final int maxSectionX, final int maxSectionY, final int maxSectionZ
++		final long minSectionX, final long minSectionY, final long minSectionZ, final long maxSectionX, final long maxSectionY, final long maxSectionZ
+ 	) {
+ 		this.levelExtractor.setSectionRangeDirty(minSectionX, minSectionY, minSectionZ, maxSectionX, maxSectionY, maxSectionZ);
+ 	}
+@@ -978,7 +978,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 		return this.dragonParts;
+ 	}
+ 
+-	public Holder<Biome> getUncachedNoiseBiome(final int quartX, final int quartY, final int quartZ) {
++	public Holder<Biome> getUncachedNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+ 		return this.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
+ 	}
+ 
+@@ -1070,9 +1070,9 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 					double widthX = Math.min(1.0, x2 - x1);
+ 					double widthY = Math.min(1.0, y2 - y1);
+ 					double widthZ = Math.min(1.0, z2 - z1);
+-					int countX = Math.max(2, Mth.ceil(widthX / 0.25));
+-					int countY = Math.max(2, Mth.ceil(widthY / 0.25));
+-					int countZ = Math.max(2, Mth.ceil(widthZ / 0.25));
++					long countX = Math.max(2, Mth.ceilLong(widthX / 0.25));
++					long countY = Math.max(2, Mth.ceilLong(widthY / 0.25));
++					long countZ = Math.max(2, Mth.ceilLong(widthZ / 0.25));
+ 
+ 					for (int xx = 0; xx < countX; xx++) {
+ 						for (int yy = 0; yy < countY; yy++) {
+@@ -1108,9 +1108,9 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 	}
+ 
+ 	private void addBreakingParticles(final BlockPos pos, final Direction direction, final BlockState blockState) {
+-		int x = pos.getX();
+-		int y = pos.getY();
+-		int z = pos.getZ();
++		long x = pos.getX();
++		long y = pos.getY();
++		long z = pos.getZ();
+ 		float r = 0.1F;
+ 		AABB shape = blockState.getShape(this, pos).bounds();
+ 		double xp = x + this.random.nextDouble() * (shape.maxX - shape.minX - 0.2F) + 0.1F + shape.minX;
+@@ -1245,7 +1245,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 		}
+ 
+ 		public void fillCrashReportCategory(final CrashReportCategory category, final LevelHeightAccessor levelHeightAccessor) {
+-			super.fillCrashReportCategory(category, levelHeightAccessor);
++			WritableLevelData.super.fillCrashReportCategory(category, levelHeightAccessor);
+ 		}
+ 
+ 		public void setDifficulty(final Difficulty difficulty) {
+@@ -1257,7 +1257,9 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
+ 		}
+ 
+ 		public double getHorizonHeight(final LevelHeightAccessor level) {
+-			return this.isFlat ? level.getMinY() : 63.0;
++			// DeepWorld (everything-cubic step 26): a superflat world's horizon is where its flat terrain starts, the dimension
++			// type's bottom as in vanilla; the level addresses far more, so its own getMinY would put the horizon out of reach.
++			return this.isFlat ? (level instanceof net.minecraft.world.level.LevelReader reader ? reader.dimensionType().minY() : level.getMinY()) : 63.0;
+ 		}
+ 
+ 		public float voidDarknessOnsetRange() {

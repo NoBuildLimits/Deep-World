@@ -1,0 +1,33 @@
+--- a/net/minecraft/world/level/gameevent/vibrations/VibrationSystem.java
++++ b/net/minecraft/world/level/gameevent/vibrations/VibrationSystem.java
+@@ -255,8 +255,8 @@ public interface VibrationSystem {
+ 		}
+ 
+ 		private static boolean isOccluded(final Level level, final Vec3 origin, final Vec3 dest) {
+-			Vec3 from = new Vec3(Mth.floor(origin.x) + 0.5, Mth.floor(origin.y) + 0.5, Mth.floor(origin.z) + 0.5);
+-			Vec3 to = new Vec3(Mth.floor(dest.x) + 0.5, Mth.floor(dest.y) + 0.5, Mth.floor(dest.z) + 0.5);
++			Vec3 from = new Vec3(Mth.lfloor(origin.x) + 0.5, Mth.lfloor(origin.y) + 0.5, Mth.lfloor(origin.z) + 0.5);
++			Vec3 to = new Vec3(Mth.lfloor(dest.x) + 0.5, Mth.lfloor(dest.y) + 0.5, Mth.lfloor(dest.z) + 0.5);
+ 
+ 			for (Direction direction : Direction.values()) {
+ 				Vec3 nudgedSource = from.relative(direction, 1.0E-5F);
+@@ -358,8 +358,8 @@ public interface VibrationSystem {
+ 		private static boolean areAdjacentChunksTicking(final Level level, final BlockPos listenerPos) {
+ 			ChunkPos listenerChunkPos = ChunkPos.containing(listenerPos);
+ 
+-			for (int x = listenerChunkPos.x() - 1; x <= listenerChunkPos.x() + 1; x++) {
+-				for (int z = listenerChunkPos.z() - 1; z <= listenerChunkPos.z() + 1; z++) {
++			for (long x = listenerChunkPos.x() - 1; x <= listenerChunkPos.x() + 1; x++) {
++				for (long z = listenerChunkPos.z() - 1; z <= listenerChunkPos.z() + 1; z++) {
+ 					if (!level.shouldTickBlocksAt(ChunkPos.pack(x, z)) || level.getChunkSource().getChunkNow(x, z) == null) {
+ 						return false;
+ 					}
+@@ -394,7 +394,7 @@ public interface VibrationSystem {
+ 		}
+ 
+ 		default int calculateTravelTimeInTicks(final float distanceToDestination) {
+-			return Mth.floor(distanceToDestination);
++			return Math.toIntExact(Mth.lfloor(distanceToDestination));
+ 		}
+ 
+ 		default boolean isValidVibration(final Holder<GameEvent> event, final GameEvent.Context context) {

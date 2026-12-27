@@ -1,0 +1,14 @@
+--- a/net/minecraft/util/datafix/fixes/BlendingDataFix.java
++++ b/net/minecraft/util/datafix/fixes/BlendingDataFix.java
+@@ -59,9 +59,9 @@ public class BlendingDataFix extends DataFix {
+ 			chunkTag.createMap(
+ 				Map.of(
+ 					chunkTag.createString("min_section"),
+-					chunkTag.createInt(SectionPos.blockToSectionCoord(minY)),
++					chunkTag.createInt(Math.toIntExact(SectionPos.blockToSectionCoord(minY))),
+ 					chunkTag.createString("max_section"),
+-					chunkTag.createInt(SectionPos.blockToSectionCoord(minY + height))
++					chunkTag.createInt(Math.toIntExact(SectionPos.blockToSectionCoord(minY + height)))
+ 				)
+ 			)
+ 		);

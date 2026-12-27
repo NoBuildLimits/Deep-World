@@ -1,0 +1,66 @@
+--- a/net/minecraft/world/level/blockscan/FilteredSectionCache.java
++++ b/net/minecraft/world/level/blockscan/FilteredSectionCache.java
+@@ -22,12 +22,19 @@ public class FilteredSectionCache {
+ 	}
+ 
+ 	public @Nullable BlockState getBlockState(final BlockPos pos) {
+-		int sectionX = SectionPos.blockToSectionCoord(pos.getX());
+-		int sectionY = SectionPos.blockToSectionCoord(pos.getY());
+-		int sectionZ = SectionPos.blockToSectionCoord(pos.getZ());
++		long sectionX = SectionPos.blockToSectionCoord(pos.getX());
++		long sectionY = SectionPos.blockToSectionCoord(pos.getY());
++		long sectionZ = SectionPos.blockToSectionCoord(pos.getZ());
+ 		if (sectionY >= this.level.getMinSectionY() && sectionY <= this.level.getMaxSectionY()) {
+-			LevelChunkSection section = this.getOrLoad(sectionX, sectionY, sectionZ);
++			FilteredSectionCache.CacheEntry entry = this.getOrLoad(sectionX, sectionY, sectionZ);
++			LevelChunkSection section = entry.chunkSection();
+ 			if (section == null) {
++				if (entry.absent()) {
++					// DeepWorld (Goal 3): an absent cube is all air.
++					BlockState air = Blocks.AIR.defaultBlockState();
++					return this.statePredicate.test(air) ? air : null;
++				}
++
+ 				return null;
+ 			}
+ 
+@@ -42,26 +49,29 @@ public class FilteredSectionCache {
+ 		}
+ 	}
+ 
+-	private @Nullable LevelChunkSection getOrLoad(final int sectionX, final int sectionY, final int sectionZ) {
++	private FilteredSectionCache.CacheEntry getOrLoad(final long sectionX, final long sectionY, final long sectionZ) {
+ 		int hash = this.getHash(sectionX, sectionY, sectionZ);
+ 		FilteredSectionCache.CacheEntry cacheEntry = this.sectionCache[hash];
+ 		if (cacheEntry == null || cacheEntry.sectionX != sectionX || cacheEntry.sectionY != sectionY || cacheEntry.sectionZ != sectionZ) {
+ 			ChunkAccess chunk = this.level.getChunk(sectionX, sectionZ);
+-			LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
+-			cacheEntry = new FilteredSectionCache.CacheEntry(section.maybeHas(this.statePredicate) ? section : null, sectionX, sectionY, sectionZ);
++			// DeepWorld (Goal 3): the cube by its section Y, generated range or not.
++			LevelChunkSection section = chunk.getLoadedCube(sectionY);
++			cacheEntry = new FilteredSectionCache.CacheEntry(
++				section != null && section.maybeHas(this.statePredicate) ? section : null, section == null, sectionX, sectionY, sectionZ
++			);
+ 			this.sectionCache[hash] = cacheEntry;
+ 		}
+ 
+-		return cacheEntry.chunkSection;
++		return cacheEntry;
+ 	}
+ 
+-	private int getHash(final int sectionX, final int sectionY, final int sectionZ) {
+-		int relativeX = sectionX & 1;
+-		int relativeY = sectionY & 1;
+-		int relativeZ = sectionZ & 1;
+-		return ((relativeZ << 1) + relativeY << 1) + relativeX;
++	private int getHash(final long sectionX, final long sectionY, final long sectionZ) {
++		long relativeX = sectionX & 1;
++		long relativeY = sectionY & 1;
++		long relativeZ = sectionZ & 1;
++		return Math.toIntExact(((relativeZ << 1) + relativeY << 1) + relativeX);
+ 	}
+ 
+-	private record CacheEntry(@Nullable LevelChunkSection chunkSection, int sectionX, int sectionY, int sectionZ) {
++	private record CacheEntry(@Nullable LevelChunkSection chunkSection, boolean absent, long sectionX, long sectionY, long sectionZ) {
+ 	}
+ }

@@ -1,0 +1,35 @@
+--- a/net/minecraft/server/commands/LocateCommand.java
++++ b/net/minecraft/server/commands/LocateCommand.java
+@@ -168,9 +168,9 @@ public class LocateCommand {
+ 		final Duration taskDuration
+ 	) {
+ 		BlockPos foundPos = found.getFirst();
+-		int distance = includeY
+-			? Mth.floor(Mth.sqrt((float)sourcePos.distSqr(foundPos)))
+-			: Mth.floor(dist(sourcePos.getX(), sourcePos.getZ(), foundPos.getX(), foundPos.getZ()));
++		long distance = includeY
++			? Mth.lfloor(Math.sqrt(sourcePos.distSqr(foundPos)))
++			: Mth.lfloor(dist(sourcePos.getX(), sourcePos.getZ(), foundPos.getX(), foundPos.getZ()));
+ 		String displayedY = includeY ? String.valueOf(foundPos.getY()) : "~";
+ 		Component coordinates = ComponentUtils.wrapInSquareBrackets(Component.translatable("chat.coordinates", foundPos.getX(), displayedY, foundPos.getZ()))
+ 			.withStyle(
+@@ -180,12 +180,14 @@ public class LocateCommand {
+ 			);
+ 		source.sendSuccess(() -> Component.translatable(successMessageKey, foundName, coordinates, distance), false);
+ 		LOGGER.info("Locating element {} took {} ms", foundName, taskDuration.toMillis());
+-		return distance;
++		// DeepWorld (Goal 5): a command's result is an int; a distance beyond it is the largest.
++		return (int)Math.min(distance, Integer.MAX_VALUE);
+ 	}
+ 
+-	private static float dist(final int x1, final int z1, final int x2, final int z2) {
+-		int dx = x2 - x1;
+-		int dz = z2 - z1;
+-		return Mth.sqrt(dx * dx + dz * dz);
++	// DeepWorld: in doubles; the squares pass a long beyond 3 billion blocks, and a float is hundreds of blocks off there.
++	private static double dist(final long x1, final long z1, final long x2, final long z2) {
++		double dx = x2 - x1;
++		double dz = z2 - z1;
++		return Math.sqrt(dx * dx + dz * dz);
+ 	}
+ }

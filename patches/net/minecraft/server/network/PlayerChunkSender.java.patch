@@ -1,0 +1,20 @@
+--- a/net/minecraft/server/network/PlayerChunkSender.java
++++ b/net/minecraft/server/network/PlayerChunkSender.java
+@@ -89,7 +89,7 @@ public class PlayerChunkSender {
+ 		if (!this.memoryConnection && this.pendingChunks.size() > maxBatchSize) {
+ 			chunks = this.pendingChunks
+ 				.stream()
+-				.collect(Comparators.least(maxBatchSize, Comparator.comparingInt(playerPos::distanceSquared)))
++				.collect(Comparators.least(maxBatchSize, Comparator.comparingLong(playerPos::distanceSquared)))
+ 				.stream()
+ 				.mapToLong(Long::longValue)
+ 				.mapToObj(chunkMap::getChunkToSend)
+@@ -100,7 +100,7 @@ public class PlayerChunkSender {
+ 				.longStream()
+ 				.mapToObj(chunkMap::getChunkToSend)
+ 				.filter(Objects::nonNull)
+-				.sorted(Comparator.comparingInt(chunkx -> playerPos.distanceSquared(chunkx.getPos())))
++				.sorted(Comparator.comparingLong(chunkx -> playerPos.distanceSquared(chunkx.getPos())))
+ 				.toList();
+ 		}
+ 

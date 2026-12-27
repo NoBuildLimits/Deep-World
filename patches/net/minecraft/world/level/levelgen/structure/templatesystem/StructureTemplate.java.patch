@@ -1,0 +1,128 @@
+--- a/net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate.java
++++ b/net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate.java
+@@ -155,9 +155,9 @@ public class StructureTemplate {
+ 		final List<StructureTemplate.StructureBlockInfo> blockEntitiesList,
+ 		final List<StructureTemplate.StructureBlockInfo> otherBlocksList
+ 	) {
+-		Comparator<StructureTemplate.StructureBlockInfo> comparator = Comparator.<StructureTemplate.StructureBlockInfo>comparingInt(o -> o.pos.getY())
+-			.thenComparingInt(o -> o.pos.getX())
+-			.thenComparingInt(o -> o.pos.getZ());
++		Comparator<StructureTemplate.StructureBlockInfo> comparator = Comparator.<StructureTemplate.StructureBlockInfo>comparingLong(o -> o.pos.getY())
++			.thenComparingLong(o -> o.pos.getX())
++			.thenComparingLong(o -> o.pos.getZ());
+ 		fullBlockList.sort(comparator);
+ 		otherBlocksList.sort(comparator);
+ 		blockEntitiesList.sort(comparator);
+@@ -259,12 +259,12 @@ public class StructureTemplate {
+ 			List<BlockPos> toFill = Lists.newArrayListWithCapacity(settings.shouldApplyWaterlogging() ? blockInfoList.size() : 0);
+ 			List<BlockPos> lockedFluids = Lists.newArrayListWithCapacity(settings.shouldApplyWaterlogging() ? blockInfoList.size() : 0);
+ 			List<Pair<BlockPos, CompoundTag>> placed = Lists.newArrayListWithCapacity(blockInfoList.size());
+-			int minX = Integer.MAX_VALUE;
+-			int minY = Integer.MAX_VALUE;
+-			int minZ = Integer.MAX_VALUE;
+-			int maxX = Integer.MIN_VALUE;
+-			int maxY = Integer.MIN_VALUE;
+-			int maxZ = Integer.MIN_VALUE;
++			long minX = Long.MAX_VALUE;
++			long minY = Long.MAX_VALUE;
++			long minZ = Long.MAX_VALUE;
++			long maxX = Long.MIN_VALUE;
++			long maxY = Long.MIN_VALUE;
++			long maxZ = Long.MIN_VALUE;
+ 			List<StructureTemplate.StructureBlockInfo> processedBlockInfoList = processBlockInfos(level, position, referencePos, settings, blockInfoList);
+ 
+ 			try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
+@@ -342,14 +342,14 @@ public class StructureTemplate {
+ 
+ 				if (minX <= maxX) {
+ 					if (!settings.getKnownShape()) {
+-						DiscreteVoxelShape shape = new BitSetDiscreteVoxelShape(maxX - minX + 1, maxY - minY + 1, maxZ - minZ + 1);
+-						int startX = minX;
+-						int startY = minY;
+-						int startZ = minZ;
++						DiscreteVoxelShape shape = new BitSetDiscreteVoxelShape(Math.toIntExact(maxX - minX + 1), Math.toIntExact(maxY - minY + 1), Math.toIntExact(maxZ - minZ + 1));
++						long startX = minX;
++						long startY = minY;
++						long startZ = minZ;
+ 
+ 						for (Pair<BlockPos, CompoundTag> blockInfo : placed) {
+ 							BlockPos blockPos = blockInfo.getFirst();
+-							shape.fill(blockPos.getX() - startX, blockPos.getY() - startY, blockPos.getZ() - startZ);
++							shape.fill(Math.toIntExact(blockPos.getX() - startX), Math.toIntExact(blockPos.getY() - startY), Math.toIntExact(blockPos.getZ() - startZ));
+ 						}
+ 
+ 						updateShapeAtEdge(level, updateMode, shape, startX, startY, startZ);
+@@ -394,7 +394,7 @@ public class StructureTemplate {
+ 	}
+ 
+ 	public static void updateShapeAtEdge(
+-		final LevelAccessor level, final @Block.UpdateFlags int updateMode, final DiscreteVoxelShape shape, final int startX, final int startY, final int startZ
++		final LevelAccessor level, final @Block.UpdateFlags int updateMode, final DiscreteVoxelShape shape, final long startX, final long startY, final long startZ
+ 	) {
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 		BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
+@@ -521,9 +521,9 @@ public class StructureTemplate {
+ 	}
+ 
+ 	public static BlockPos transform(final BlockPos pos, final Mirror mirror, final Rotation rotation, final BlockPos pivot) {
+-		int x = pos.getX();
+-		int y = pos.getY();
+-		int z = pos.getZ();
++		long x = pos.getX();
++		long y = pos.getY();
++		long z = pos.getZ();
+ 		boolean wasMirrored = true;
+ 		switch (mirror) {
+ 			case LEFT_RIGHT:
+@@ -536,8 +536,8 @@ public class StructureTemplate {
+ 				wasMirrored = false;
+ 		}
+ 
+-		int pivotX = pivot.getX();
+-		int pivotZ = pivot.getZ();
++		long pivotX = pivot.getX();
++		long pivotZ = pivot.getZ();
+ 
+ 		return switch (rotation) {
+ 			case COUNTERCLOCKWISE_90 -> new BlockPos(pivotX - pivotZ + z, y, pivotX + pivotZ - x);
+@@ -563,8 +563,8 @@ public class StructureTemplate {
+ 				wasMirrored = false;
+ 		}
+ 
+-		int pivotX = pivot.getX();
+-		int pivotZ = pivot.getZ();
++		long pivotX = pivot.getX();
++		long pivotZ = pivot.getZ();
+ 
+ 		return switch (rotation) {
+ 			case COUNTERCLOCKWISE_90 -> new Vec3(pivotX - pivotZ + z, y, pivotX + pivotZ + 1 - x);
+@@ -578,11 +578,11 @@ public class StructureTemplate {
+ 		return getZeroPositionWithTransform(zeroPos, mirror, rotation, this.getSize().getX(), this.getSize().getZ());
+ 	}
+ 
+-	public static BlockPos getZeroPositionWithTransform(final BlockPos zeroPos, final Mirror mirror, final Rotation rotation, int sizeX, int sizeZ) {
++	public static BlockPos getZeroPositionWithTransform(final BlockPos zeroPos, final Mirror mirror, final Rotation rotation, long sizeX, long sizeZ) {
+ 		sizeX--;
+ 		sizeZ--;
+-		int mirrorDeltaX = mirror == Mirror.FRONT_BACK ? sizeX : 0;
+-		int mirrorDeltaZ = mirror == Mirror.LEFT_RIGHT ? sizeZ : 0;
++		long mirrorDeltaX = mirror == Mirror.FRONT_BACK ? sizeX : 0;
++		long mirrorDeltaZ = mirror == Mirror.LEFT_RIGHT ? sizeZ : 0;
+ 
+ 		return switch (rotation) {
+ 			case COUNTERCLOCKWISE_90 -> zeroPos.offset(mirrorDeltaZ, 0, sizeX - mirrorDeltaX);
+@@ -732,11 +732,11 @@ public class StructureTemplate {
+ 		this.palettes.add(new StructureTemplate.Palette(blockInfoList));
+ 	}
+ 
+-	private ListTag newIntegerList(final int... values) {
++	private ListTag newIntegerList(final long... values) {
+ 		ListTag res = new ListTag();
+ 
+-		for (int value : values) {
+-			res.add(IntTag.valueOf(value));
++		for (long value : values) {
++			res.add(IntTag.valueOf(Math.toIntExact(value)));
+ 		}
+ 
+ 		return res;

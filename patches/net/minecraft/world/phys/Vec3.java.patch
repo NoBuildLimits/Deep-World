@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/phys/Vec3.java
++++ b/net/minecraft/world/phys/Vec3.java
+@@ -283,9 +283,9 @@ public class Vec3 implements Position {
+ 	}
+ 
+ 	public Vec3 align(final EnumSet<Direction.Axis> axes) {
+-		double x = axes.contains(Direction.Axis.X) ? Mth.floor(this.x) : this.x;
+-		double y = axes.contains(Direction.Axis.Y) ? Mth.floor(this.y) : this.y;
+-		double z = axes.contains(Direction.Axis.Z) ? Mth.floor(this.z) : this.z;
++		double x = axes.contains(Direction.Axis.X) ? Mth.lfloor(this.x) : this.x;
++		double y = axes.contains(Direction.Axis.Y) ? Mth.lfloor(this.y) : this.y;
++		double z = axes.contains(Direction.Axis.Z) ? Mth.lfloor(this.z) : this.z;
+ 		return new Vec3(x, y, z);
+ 	}
+ 

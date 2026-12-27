@@ -1,0 +1,18 @@
+--- a/net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket.java
+@@ -11,12 +11,12 @@ import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.level.lighting.LevelLightEngine;
+ import org.jspecify.annotations.Nullable;
+ 
+-public record ClientboundLevelChunkWithLightPacket(int x, int z, ClientboundLevelChunkPacketData chunkData, ClientboundLightUpdatePacketData lightData)
++public record ClientboundLevelChunkWithLightPacket(long x, long z, ClientboundLevelChunkPacketData chunkData, ClientboundLightUpdatePacketData lightData)
+ 	implements Packet<ClientGamePacketListener> {
+ 	public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundLevelChunkWithLightPacket> STREAM_CODEC = StreamCodec.composite(
+-		ByteBufCodecs.INT,
++		ByteBufCodecs.VAR_LONG,
+ 		ClientboundLevelChunkWithLightPacket::x,
+-		ByteBufCodecs.INT,
++		ByteBufCodecs.VAR_LONG,
+ 		ClientboundLevelChunkWithLightPacket::z,
+ 		ClientboundLevelChunkPacketData.STREAM_CODEC,
+ 		ClientboundLevelChunkWithLightPacket::chunkData,

@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingFlamingPhase.java
++++ b/net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingFlamingPhase.java
+@@ -77,7 +77,7 @@ public class DragonSittingFlamingPhase extends AbstractDragonSittingPhase {
+ 				pos.set(x, y, z);
+ 			}
+ 
+-			y = Mth.floor(y) + 1;
++			y = Mth.lfloor(y) + 1;
+ 			this.flame = new AreaEffectCloud(level, x, y, z);
+ 			this.flame.setOwner(this.dragon);
+ 			this.flame.setRadius(5.0F);

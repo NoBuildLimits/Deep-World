@@ -1,0 +1,110 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/BinaryFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/BinaryFunction.java
+@@ -161,7 +161,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.left.sampleValue(context, blockX, blockY, blockZ) + this.right.sampleValue(context, blockX, blockY, blockZ);
+ 		}
+ 	}
+@@ -177,7 +177,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.left.sampleValue(context, blockX, blockY, blockZ) + this.right;
+ 		}
+ 	}
+@@ -193,7 +193,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.left / this.right.sampleValue(context, blockX, blockY, blockZ);
+ 		}
+ 	}
+@@ -211,7 +211,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return Math.max(this.left.sampleValue(context, blockX, blockY, blockZ), this.right);
+ 		}
+ 	}
+@@ -229,7 +229,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return Math.min(this.left.sampleValue(context, blockX, blockY, blockZ), this.right);
+ 		}
+ 	}
+@@ -245,7 +245,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.left.sampleValue(context, blockX, blockY, blockZ) * this.right;
+ 		}
+ 	}
+@@ -261,7 +261,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.left - this.right.sampleValue(context, blockX, blockY, blockZ);
+ 		}
+ 	}
+@@ -281,7 +281,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float left = this.left.sampleValue(context, blockX, blockY, blockZ);
+ 			return left == 0.0F ? 0.0F : left / this.right.sampleValue(context, blockX, blockY, blockZ);
+ 		}
+@@ -305,7 +305,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float left = this.left.sampleValue(context, blockX, blockY, blockZ);
+ 			return left >= this.rightMaxValue ? left : Math.max(left, this.right.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+@@ -329,7 +329,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float left = this.left.sampleValue(context, blockX, blockY, blockZ);
+ 			return left <= this.rightMinValue ? left : Math.min(left, this.right.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+@@ -350,7 +350,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float left = this.left.sampleValue(context, blockX, blockY, blockZ);
+ 			return left == 0.0F ? 0.0F : left * this.right.sampleValue(context, blockX, blockY, blockZ);
+ 		}
+@@ -371,7 +371,7 @@ public record BinaryFunction(BinaryFunction.Type type, DensityFunction left, Den
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.left.sampleValue(context, blockX, blockY, blockZ) - this.right.sampleValue(context, blockX, blockY, blockZ);
+ 		}
+ 	}

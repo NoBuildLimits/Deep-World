@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/CachingDensitySampler.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/CachingDensitySampler.java
+@@ -7,7 +7,7 @@ public record CachingDensitySampler(int id, DensitySampler input) implements Den
+ 	}
+ 
+ 	@Override
+-	public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++	public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 		return context.sampleValueCached(this.id, this.input, blockX, blockY, blockZ);
+ 	}
+ }

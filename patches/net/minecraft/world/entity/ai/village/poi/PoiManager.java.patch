@@ -1,0 +1,57 @@
+--- a/net/minecraft/world/entity/ai/village/poi/PoiManager.java
++++ b/net/minecraft/world/entity/ai/village/poi/PoiManager.java
+@@ -99,7 +99,8 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
+ 
+ 	@VisibleForDebug
+ 	public Stream<PoiRecord> getInChunk(final Predicate<Holder<PoiType>> predicate, final ChunkPos chunkPos, final PoiManager.Occupancy occupancy) {
+-		return IntStream.rangeClosed(this.levelHeightAccessor.getMinSectionY(), this.levelHeightAccessor.getMaxSectionY())
++		// DeepWorld (Step 1.5): the column's sections that hold points of interest, not every section of the level's range.
++		return java.util.stream.LongStream.of(this.sectionYsWithData(chunkPos))
+ 			.boxed()
+ 			.map(sectionY -> this.getOrLoad(SectionPos.of(chunkPos, sectionY).asLong()))
+ 			.filter(Optional::isPresent)
+@@ -184,11 +185,18 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
+ 	}
+ 
+ 	public boolean exists(final BlockPos pos, final Predicate<Holder<PoiType>> predicate) {
+-		return this.getOrLoad(SectionPos.asLong(pos)).map(s -> s.exists(pos, predicate)).orElse(false);
++		// DeepWorld: a read-only lookup (lodestone compasses ask at any target), so it numbers no new section region.
++		return this.getIfStored(pos).map(s -> s.exists(pos, predicate)).orElse(false);
+ 	}
+ 
+ 	public Optional<Holder<PoiType>> getType(final BlockPos pos) {
+-		return this.getOrLoad(SectionPos.asLong(pos)).flatMap(section -> section.getType(pos));
++		return this.getIfStored(pos).flatMap(section -> section.getType(pos));
++	}
++
++	private Optional<PoiSection> getIfStored(final BlockPos pos) {
++		return this.getIfStored(
++			SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ())
++		);
+ 	}
+ 
+ 	@VisibleForDebug
+@@ -255,14 +263,15 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
+ 	}
+ 
+ 	public void ensureLoadedAndValid(final LevelReader reader, final BlockPos center, final int radius) {
+-		SectionPos.aroundChunk(
+-				ChunkPos.containing(center), Math.floorDiv(radius, 16), this.levelHeightAccessor.getMinSectionY(), this.levelHeightAccessor.getMaxSectionY()
+-			)
+-			.map(pos -> Pair.of(pos, this.getOrLoad(pos.asLong())))
+-			.filter(poiSection -> !poiSection.getSecond().map(PoiSection::isValid).orElse(false))
+-			.map(p -> p.getFirst().chunk())
+-			.filter(pos -> this.loadedChunks.add(pos.pack()))
+-			.forEach(pos -> reader.getChunk(pos.x(), pos.z(), ChunkStatus.EMPTY));
++		// DeepWorld (Step 1.5; everything-cubic step 18): vanilla walks every section of the level's range in each column
++		// around and asks for the column, once, if any of them is missing or not valid. At the extent's height a column
++		// always has such a section, so each column is asked for once, without the walk and without reading its cubes;
++		// they are read one by one when a search asks for them (getOrLoad per cube).
++		ChunkPos.rangeClosed(ChunkPos.containing(center), Math.floorDiv(radius, 16)).forEach(pos -> {
++			if (this.loadedChunks.add(pos.pack())) {
++				reader.getChunk(pos.x(), pos.z(), ChunkStatus.EMPTY);
++			}
++		});
+ 	}
+ 
+ 	private final class DistanceTracker extends SectionTracker {

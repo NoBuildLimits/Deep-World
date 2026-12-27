@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/feature/HugeFungusFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/HugeFungusFeature.java
+@@ -57,7 +57,7 @@ public record HugeFungusFeature(
+ 		}
+ 
+ 		if (!this.planted()) {
+-			int maxHeight = chunkGenerator.getGenDepth();
++			long maxHeight = chunkGenerator.getGenDepth();
+ 			if (newOrigin.getY() + totalHeight + 1 >= maxHeight) {
+ 				return false;
+ 			}

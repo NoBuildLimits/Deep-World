@@ -1,0 +1,39 @@
+--- a/com/mojang/blaze3d/audio/Channel.java
++++ b/com/mojang/blaze3d/audio/Channel.java
+@@ -19,6 +19,9 @@ public class Channel {
+ 	private final AtomicBoolean initialized = new AtomicBoolean(true);
+ 	private int streamingBufferSize = 16384;
+ 	private @Nullable AudioStream stream;
++	// DeepWorld: kept to be given to OpenAL again when the listener's origin moves (see Listener). Sound thread.
++	private Vec3 position = Vec3.ZERO;
++	private boolean relative;
+ 
+ 	static @Nullable Channel create() {
+ 		int[] newId = new int[1];
+@@ -86,7 +89,14 @@ public class Channel {
+ 	}
+ 
+ 	public void setSelfPosition(final Vec3 newPosition) {
+-		AL10.alSourcefv(this.source, 4100, new float[]{(float)newPosition.x, (float)newPosition.y, (float)newPosition.z});
++		this.position = newPosition;
++		this.updateSelfPosition();
++	}
++
++	/** DeepWorld: gives OpenAL the position, relative to the listener's origin unless it already is relative to the listener. */
++	public void updateSelfPosition() {
++		Vec3 sent = this.relative ? this.position : this.position.subtract(Listener.origin());
++		AL10.alSourcefv(this.source, 4100, new float[]{(float)sent.x, (float)sent.y, (float)sent.z});
+ 	}
+ 
+ 	public void setPitch(final float pitch) {
+@@ -114,6 +124,10 @@ public class Channel {
+ 
+ 	public void setRelative(final boolean relative) {
+ 		AL10.alSourcei(this.source, 514, relative ? 1 : 0);
++		if (this.relative != relative) {
++			this.relative = relative;
++			this.updateSelfPosition();
++		}
+ 	}
+ 
+ 	public void attachStaticBuffer(final SoundBuffer buffer) {

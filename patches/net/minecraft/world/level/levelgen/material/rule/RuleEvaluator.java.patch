@@ -1,0 +1,9 @@
+--- a/net/minecraft/world/level/levelgen/material/rule/RuleEvaluator.java
++++ b/net/minecraft/world/level/levelgen/material/rule/RuleEvaluator.java
+@@ -5,5 +5,5 @@ import org.jspecify.annotations.Nullable;
+ 
+ @FunctionalInterface
+ public interface RuleEvaluator {
+-	@Nullable BlockState tryApply(int blockX, int blockY, int blockZ);
++	@Nullable BlockState tryApply(long blockX, long blockY, long blockZ);
+ }

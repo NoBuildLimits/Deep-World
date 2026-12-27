@@ -1,0 +1,109 @@
+--- a/net/minecraft/client/renderer/Octree.java
++++ b/net/minecraft/client/renderer/Octree.java
+@@ -13,18 +13,18 @@ public class Octree {
+ 	private final Octree.Branch root;
+ 	private final BlockPos cameraSectionCenter;
+ 
+-	public Octree(final SectionPos cameraSection, final int renderDistance, final int sectionsPerChunk, final int minBlockY) {
++	public Octree(final SectionPos cameraSection, final int renderDistance, final long sectionsPerChunk, final long minBlockY) {
+ 		int visibleAreaDiameterInSections = renderDistance * 2 + 1;
+ 		int boundingBoxSizeInSections = Mth.smallestEncompassingPowerOfTwo(visibleAreaDiameterInSections);
+ 		int distanceToBBEdgeInBlocks = renderDistance * 16;
+ 		BlockPos cameraSectionOrigin = cameraSection.origin();
+ 		this.cameraSectionCenter = cameraSection.center();
+-		int minX = cameraSectionOrigin.getX() - distanceToBBEdgeInBlocks;
+-		int maxX = minX + boundingBoxSizeInSections * 16 - 1;
+-		int minY = boundingBoxSizeInSections >= sectionsPerChunk ? minBlockY : cameraSectionOrigin.getY() - distanceToBBEdgeInBlocks;
+-		int maxY = minY + boundingBoxSizeInSections * 16 - 1;
+-		int minZ = cameraSectionOrigin.getZ() - distanceToBBEdgeInBlocks;
+-		int maxZ = minZ + boundingBoxSizeInSections * 16 - 1;
++		long minX = cameraSectionOrigin.getX() - distanceToBBEdgeInBlocks;
++		long maxX = minX + boundingBoxSizeInSections * 16 - 1;
++		long minY = boundingBoxSizeInSections >= sectionsPerChunk ? minBlockY : cameraSectionOrigin.getY() - distanceToBBEdgeInBlocks;
++		long maxY = minY + boundingBoxSizeInSections * 16 - 1;
++		long minZ = cameraSectionOrigin.getZ() - distanceToBBEdgeInBlocks;
++		long maxZ = minZ + boundingBoxSizeInSections * 16 - 1;
+ 		this.root = new Octree.Branch(new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ));
+ 	}
+ 
+@@ -39,9 +39,9 @@ public class Octree {
+ 	private boolean isClose(
+ 		final double minX, final double minY, final double minZ, final double maxX, final double maxY, final double maxZ, final int closeDistance
+ 	) {
+-		int cameraX = this.cameraSectionCenter.getX();
+-		int cameraY = this.cameraSectionCenter.getY();
+-		int cameraZ = this.cameraSectionCenter.getZ();
++		long cameraX = this.cameraSectionCenter.getX();
++		long cameraY = this.cameraSectionCenter.getY();
++		long cameraZ = this.cameraSectionCenter.getZ();
+ 		return cameraX > minX - closeDistance
+ 			&& cameraX < maxX + closeDistance
+ 			&& cameraY > minY - closeDistance
+@@ -68,7 +68,7 @@ public class Octree {
+ 			this.zShift = zShift;
+ 		}
+ 
+-		public static Octree.AxisSorting getAxisSorting(final int absXDiff, final int absYDiff, final int absZDiff) {
++		public static Octree.AxisSorting getAxisSorting(final long absXDiff, final long absYDiff, final long absZDiff) {
+ 			if (absXDiff > absYDiff && absXDiff > absZDiff) {
+ 				return absYDiff > absZDiff ? XYZ : XZY;
+ 			} else if (absYDiff > absXDiff && absYDiff > absZDiff) {
+@@ -82,9 +82,9 @@ public class Octree {
+ 	private class Branch implements Octree.Node {
+ 		private final Octree.@Nullable Node[] nodes = new Octree.Node[8];
+ 		private final BoundingBox boundingBox;
+-		private final int bbCenterX;
+-		private final int bbCenterY;
+-		private final int bbCenterZ;
++		private final long bbCenterX;
++		private final long bbCenterY;
++		private final long bbCenterZ;
+ 		private final Octree.AxisSorting sorting;
+ 		private final boolean cameraXDiffNegative;
+ 		private final boolean cameraYDiffNegative;
+@@ -95,9 +95,9 @@ public class Octree {
+ 			this.bbCenterX = this.boundingBox.minX() + this.boundingBox.getXSpan() / 2;
+ 			this.bbCenterY = this.boundingBox.minY() + this.boundingBox.getYSpan() / 2;
+ 			this.bbCenterZ = this.boundingBox.minZ() + this.boundingBox.getZSpan() / 2;
+-			int cameraXDiff = Octree.this.cameraSectionCenter.getX() - this.bbCenterX;
+-			int cameraYDiff = Octree.this.cameraSectionCenter.getY() - this.bbCenterY;
+-			int cameraZDiff = Octree.this.cameraSectionCenter.getZ() - this.bbCenterZ;
++			long cameraXDiff = Octree.this.cameraSectionCenter.getX() - this.bbCenterX;
++			long cameraYDiff = Octree.this.cameraSectionCenter.getY() - this.bbCenterY;
++			long cameraZDiff = Octree.this.cameraSectionCenter.getZ() - this.bbCenterZ;
+ 			this.sorting = Octree.AxisSorting.getAxisSorting(Math.abs(cameraXDiff), Math.abs(cameraYDiff), Math.abs(cameraZDiff));
+ 			this.cameraXDiffNegative = cameraXDiff < 0;
+ 			this.cameraYDiffNegative = cameraYDiff < 0;
+@@ -152,8 +152,8 @@ public class Octree {
+ 		}
+ 
+ 		private BoundingBox createChildBoundingBox(final boolean sectionXDiffNegative, final boolean sectionYDiffNegative, final boolean sectionZDiffNegative) {
+-			int minX;
+-			int maxX;
++			long minX;
++			long maxX;
+ 			if (sectionXDiffNegative) {
+ 				minX = this.boundingBox.minX();
+ 				maxX = this.bbCenterX - 1;
+@@ -162,8 +162,8 @@ public class Octree {
+ 				maxX = this.boundingBox.maxX();
+ 			}
+ 
+-			int minY;
+-			int maxY;
++			long minY;
++			long maxY;
+ 			if (sectionYDiffNegative) {
+ 				minY = this.boundingBox.minY();
+ 				maxY = this.bbCenterY - 1;
+@@ -172,8 +172,8 @@ public class Octree {
+ 				maxY = this.boundingBox.maxY();
+ 			}
+ 
+-			int minZ;
+-			int maxZ;
++			long minZ;
++			long maxZ;
+ 			if (sectionZDiffNegative) {
+ 				minZ = this.boundingBox.minZ();
+ 				maxZ = this.bbCenterZ - 1;

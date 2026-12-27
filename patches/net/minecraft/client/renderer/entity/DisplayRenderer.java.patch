@@ -1,0 +1,29 @@
+--- a/net/minecraft/client/renderer/entity/DisplayRenderer.java
++++ b/net/minecraft/client/renderer/entity/DisplayRenderer.java
+@@ -148,7 +148,7 @@ public abstract class DisplayRenderer<T extends Display, S, ST extends DisplayEn
+ 		}
+ 
+ 		public void extractRenderState(final BlockDisplay entity, final BlockDisplayEntityRenderState state, final float partialTicks) {
+-			super.extractRenderState((T)entity, state, partialTicks);
++			super.extractRenderState(entity, state, partialTicks);
+ 			BlockRenderState blockRenderState = entity.blockRenderState();
+ 			if (blockRenderState != null) {
+ 				this.blockModelResolver.update(state.blockModel, blockRenderState.blockState(), BLOCK_DISPLAY_CONTEXT);
+@@ -181,7 +181,7 @@ public abstract class DisplayRenderer<T extends Display, S, ST extends DisplayEn
+ 		}
+ 
+ 		public void extractRenderState(final ItemDisplay entity, final ItemDisplayEntityRenderState state, final float partialTicks) {
+-			super.extractRenderState((T)entity, state, partialTicks);
++			super.extractRenderState(entity, state, partialTicks);
+ 			ItemRenderState itemRenderState = entity.itemRenderState();
+ 			if (itemRenderState != null) {
+ 				this.itemModelResolver.updateForNonLiving(state.item, itemRenderState.itemStack(), itemRenderState.itemTransform(), entity);
+@@ -217,7 +217,7 @@ public abstract class DisplayRenderer<T extends Display, S, ST extends DisplayEn
+ 		}
+ 
+ 		public void extractRenderState(final TextDisplay entity, final TextDisplayEntityRenderState state, final float partialTicks) {
+-			super.extractRenderState((T)entity, state, partialTicks);
++			super.extractRenderState(entity, state, partialTicks);
+ 			state.textRenderState = entity.textRenderState();
+ 			state.cachedInfo = entity.cacheDisplay(this::splitLines);
+ 		}

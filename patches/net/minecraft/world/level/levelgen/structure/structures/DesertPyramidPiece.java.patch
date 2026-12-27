@@ -1,0 +1,99 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/DesertPyramidPiece.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/DesertPyramidPiece.java
+@@ -27,7 +27,7 @@ public class DesertPyramidPiece extends ScatteredFeaturePiece {
+ 	private final List<BlockPos> potentialSuspiciousSandWorldPositions = new ArrayList<>();
+ 	private BlockPos randomCollapsedRoofPos = BlockPos.ZERO;
+ 
+-	public DesertPyramidPiece(final RandomSource random, final int west, final int north) {
++	public DesertPyramidPiece(final RandomSource random, final long west, final long north) {
+ 		super(StructurePieceType.DESERT_PYRAMID_PIECE, west, 64, north, 21, 15, 21, getRandomHorizontalDirection(random));
+ 	}
+ 
+@@ -280,8 +280,8 @@ public class DesertPyramidPiece extends ScatteredFeaturePiece {
+ 
+ 			for (Direction direction : Direction.Plane.HORIZONTAL) {
+ 				if (!this.hasPlacedChest[direction.get2DDataValue()]) {
+-					int xo = direction.getStepX() * 2;
+-					int zo = direction.getStepZ() * 2;
++					long xo = direction.getStepX() * 2;
++					long zo = direction.getStepZ() * 2;
+ 					this.hasPlacedChest[direction.get2DDataValue()] = this.createChest(level, chunkBB, random, 10 + xo, -11, 10 + zo, BuiltInLootTables.DESERT_PYRAMID);
+ 				}
+ 			}
+@@ -297,9 +297,9 @@ public class DesertPyramidPiece extends ScatteredFeaturePiece {
+ 	}
+ 
+ 	private void addCellarStairs(final BlockPos roomCenter, final WorldGenLevel level, final BoundingBox chunkBB) {
+-		int x = roomCenter.getX();
+-		int y = roomCenter.getY();
+-		int z = roomCenter.getZ();
++		long x = roomCenter.getX();
++		long y = roomCenter.getY();
++		long z = roomCenter.getZ();
+ 		BlockState sandStoneStairs = Blocks.SANDSTONE_STAIRS.defaultBlockState();
+ 		this.placeBlock(level, sandStoneStairs.rotate(Rotation.COUNTERCLOCKWISE_90), 13, -1, 17, chunkBB);
+ 		this.placeBlock(level, sandStoneStairs.rotate(Rotation.COUNTERCLOCKWISE_90), 14, -2, 17, chunkBB);
+@@ -321,9 +321,9 @@ public class DesertPyramidPiece extends ScatteredFeaturePiece {
+ 	}
+ 
+ 	private void addCellarRoom(final BlockPos roomCenter, final WorldGenLevel level, final BoundingBox chunkBB) {
+-		int x = roomCenter.getX();
+-		int y = roomCenter.getY();
+-		int z = roomCenter.getZ();
++		long x = roomCenter.getX();
++		long y = roomCenter.getY();
++		long z = roomCenter.getZ();
+ 		BlockState cutSandStone = Blocks.CUT_SANDSTONE.defaultBlockState();
+ 		BlockState hieroglyphsSandStone = Blocks.CHISELED_SANDSTONE.defaultBlockState();
+ 		this.generateBox(level, chunkBB, x - 3, y + 1, z - 3, x - 3, y + 1, z + 2, cutSandStone, cutSandStone, true);
+@@ -371,22 +371,22 @@ public class DesertPyramidPiece extends ScatteredFeaturePiece {
+ 		this.placeBlock(level, hieroglyphsSandStone, x, -2, z - 4, chunkBB);
+ 	}
+ 
+-	private void placeSand(final int x, final int y, final int z) {
++	private void placeSand(final long x, final long y, final long z) {
+ 		BlockPos worldPos = this.getWorldPos(x, y, z);
+ 		this.potentialSuspiciousSandWorldPositions.add(worldPos);
+ 	}
+ 
+-	private void placeSandBox(final int x0, final int y0, final int z0, final int x1, final int y1, final int z1) {
+-		for (int y = y0; y <= y1; y++) {
+-			for (int x = x0; x <= x1; x++) {
+-				for (int z = z0; z <= z1; z++) {
++	private void placeSandBox(final long x0, final long y0, final long z0, final long x1, final long y1, final long z1) {
++		for (long y = y0; y <= y1; y++) {
++			for (long x = x0; x <= x1; x++) {
++				for (long z = z0; z <= z1; z++) {
+ 					this.placeSand(x, y, z);
+ 				}
+ 			}
+ 		}
+ 	}
+ 
+-	private void placeCollapsedRoofPiece(final WorldGenLevel level, final int x, final int y, final int z, final BoundingBox chunkBB) {
++	private void placeCollapsedRoofPiece(final WorldGenLevel level, final long x, final long y, final long z, final BoundingBox chunkBB) {
+ 		if (level.getRandom().nextFloat() < 0.33F) {
+ 			BlockState blockState = Blocks.SANDSTONE.defaultBlockState();
+ 			this.placeBlock(level, blockState, x, y, z, chunkBB);
+@@ -396,16 +396,16 @@ public class DesertPyramidPiece extends ScatteredFeaturePiece {
+ 		}
+ 	}
+ 
+-	private void placeCollapsedRoof(final WorldGenLevel level, final BoundingBox chunkBB, final int x0, final int y0, final int z0, final int x1, final int z1) {
+-		for (int x = x0; x <= x1; x++) {
+-			for (int z = z0; z <= z1; z++) {
++	private void placeCollapsedRoof(final WorldGenLevel level, final BoundingBox chunkBB, final long x0, final long y0, final long z0, final long x1, final long z1) {
++		for (long x = x0; x <= x1; x++) {
++			for (long z = z0; z <= z1; z++) {
+ 				this.placeCollapsedRoofPiece(level, x, y0, z, chunkBB);
+ 			}
+ 		}
+ 
+ 		RandomSource random = RandomSource.createThreadLocalInstance(level.getSeed()).forkPositional().at(this.getWorldPos(x0, y0, z0));
+-		int roofPosX = random.nextIntBetweenInclusive(x0, x1);
+-		int roofPosZ = random.nextIntBetweenInclusive(z0, z1);
++		int roofPosX = random.nextIntBetweenInclusive(Math.toIntExact(x0), Math.toIntExact(x1));
++		int roofPosZ = random.nextIntBetweenInclusive(Math.toIntExact(z0), Math.toIntExact(z1));
+ 		this.randomCollapsedRoofPos = new BlockPos(this.getWorldX(roofPosX, roofPosZ), this.getWorldY(y0), this.getWorldZ(roofPosX, roofPosZ));
+ 	}
+ 

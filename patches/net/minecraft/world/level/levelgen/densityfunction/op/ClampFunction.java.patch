@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/ClampFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/ClampFunction.java
+@@ -67,7 +67,7 @@ public record ClampFunction(DensityFunction input, float min, float max) impleme
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return Mth.clamp(this.input.sampleValue(context, blockX, blockY, blockZ), this.min, this.max);
+ 		}
+ 	}

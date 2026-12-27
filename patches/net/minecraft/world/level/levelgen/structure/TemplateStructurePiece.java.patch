@@ -1,0 +1,33 @@
+--- a/net/minecraft/world/level/levelgen/structure/TemplateStructurePiece.java
++++ b/net/minecraft/world/level/levelgen/structure/TemplateStructurePiece.java
+@@ -59,7 +59,7 @@ public abstract class TemplateStructurePiece extends StructurePiece {
+ 		super(type, tag);
+ 		this.setOrientation(Direction.NORTH);
+ 		this.templateName = tag.getStringOr("Template", "");
+-		this.templatePosition = new BlockPos(tag.getIntOr("TPX", 0), tag.getIntOr("TPY", 0), tag.getIntOr("TPZ", 0));
++		this.templatePosition = new BlockPos(tag.getLongOr("TPX", 0L), tag.getLongOr("TPY", 0L), tag.getLongOr("TPZ", 0L));
+ 		Identifier templateLocation = this.makeTemplateLocation();
+ 		this.template = structureTemplateManager.getOrCreate(templateLocation);
+ 		this.placeSettings = structurePlaceSettingsSupplier.apply(templateLocation);
+@@ -72,9 +72,9 @@ public abstract class TemplateStructurePiece extends StructurePiece {
+ 
+ 	@Override
+ 	protected void addAdditionalSaveData(final StructurePieceSerializationContext context, final CompoundTag tag) {
+-		tag.putInt("TPX", this.templatePosition.getX());
+-		tag.putInt("TPY", this.templatePosition.getY());
+-		tag.putInt("TPZ", this.templatePosition.getZ());
++		tag.putCoordinate("TPX", this.templatePosition.getX());
++		tag.putCoordinate("TPY", this.templatePosition.getY());
++		tag.putCoordinate("TPZ", this.templatePosition.getZ());
+ 		tag.putString("Template", this.templateName);
+ 	}
+ 
+@@ -121,7 +121,7 @@ public abstract class TemplateStructurePiece extends StructurePiece {
+ 
+ 	@Deprecated
+ 	@Override
+-	public void move(final int dx, final int dy, final int dz) {
++	public void move(final long dx, final long dy, final long dz) {
+ 		super.move(dx, dy, dz);
+ 		this.templatePosition = this.templatePosition.offset(dx, dy, dz);
+ 	}

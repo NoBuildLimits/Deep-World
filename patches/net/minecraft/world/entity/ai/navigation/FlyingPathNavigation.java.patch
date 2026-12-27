@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java
++++ b/net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java
+@@ -53,7 +53,7 @@ public class FlyingPathNavigation extends PathNavigation {
+ 				this.followThePath();
+ 			} else if (this.path != null && !this.path.isDone()) {
+ 				Vec3 pos = this.path.getNextEntityPos(this.mob);
+-				if (this.mob.getBlockX() == Mth.floor(pos.x) && this.mob.getBlockY() == Mth.floor(pos.y) && this.mob.getBlockZ() == Mth.floor(pos.z)) {
++				if (this.mob.getBlockX() == Mth.lfloor(pos.x) && this.mob.getBlockY() == Mth.lfloor(pos.y) && this.mob.getBlockZ() == Mth.lfloor(pos.z)) {
+ 					this.path.advance();
+ 				}
+ 			}

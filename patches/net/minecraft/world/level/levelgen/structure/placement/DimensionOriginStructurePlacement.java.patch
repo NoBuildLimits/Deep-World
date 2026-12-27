@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/structure/placement/DimensionOriginStructurePlacement.java
++++ b/net/minecraft/world/level/levelgen/structure/placement/DimensionOriginStructurePlacement.java
+@@ -12,7 +12,7 @@ public class DimensionOriginStructurePlacement implements StructurePlacement {
+ 	}
+ 
+ 	@Override
+-	public boolean isStructureChunk(final ChunkGeneratorStructureState state, final int sourceX, final int sourceZ) {
++	public boolean isStructureChunk(final ChunkGeneratorStructureState state, final long sourceX, final long sourceZ) {
+ 		ChunkPos origin = state.getDimensionOrigin();
+ 		return origin.x() == sourceX && origin.z() == sourceZ;
+ 	}

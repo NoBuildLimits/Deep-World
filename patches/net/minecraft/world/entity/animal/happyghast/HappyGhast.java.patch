@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
++++ b/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
+@@ -387,7 +387,7 @@ public class HappyGhast extends Animal {
+ 
+ 	@Override
+ 	public Brain<HappyGhast> getBrain() {
+-		return super.getBrain();
++		return (Brain<HappyGhast>)super.getBrain();
+ 	}
+ 
+ 	@Override

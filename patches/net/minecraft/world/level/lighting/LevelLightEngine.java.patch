@@ -1,0 +1,49 @@
+--- a/net/minecraft/world/level/lighting/LevelLightEngine.java
++++ b/net/minecraft/world/level/lighting/LevelLightEngine.java
+@@ -154,15 +154,43 @@ public class LevelLightEngine implements LightEventListener {
+ 			|| this.blockEngine.storage.lightOnInColumn(sectionZeroNode) && (this.skyEngine == null || this.skyEngine.storage.lightOnInColumn(sectionZeroNode));
+ 	}
+ 
+-	public int getLightSectionCount() {
++	// DeepWorld (Goal 5): the light range is the level's, longs.
++	public long getLightSectionCount() {
+ 		return this.levelHeightAccessor.getSectionsCount() + 2;
+ 	}
+ 
+-	public int getMinLightSection() {
++	public long getMinLightSection() {
+ 		return this.levelHeightAccessor.getMinSectionY() - 1;
+ 	}
+ 
+-	public int getMaxLightSection() {
++	public long getMaxLightSection() {
+ 		return this.getMinLightSection() + this.getLightSectionCount();
+ 	}
++
++	/**
++	 * DeepWorld (Step 1.2): the section Ys of column {@code pos} that block or sky light may hold anything for (a state,
++	 * data or queued data), lowest first: what a column's light is cleared and saved over, instead of the whole light range.
++	 * Any thread.
++	 */
++	public long[] getLightSectionYsInColumn(final ChunkPos pos) {
++		long[] block = this.blockEngine == null ? new long[0] : this.blockEngine.sectionYsInColumn(pos.x(), pos.z());
++		long[] sky = this.skyEngine == null ? new long[0] : this.skyEngine.sectionYsInColumn(pos.x(), pos.z());
++		return java.util.stream.LongStream.concat(java.util.Arrays.stream(block), java.util.Arrays.stream(sky)).distinct().sorted().toArray();
++	}
++
++	/** DeepWorld (Goal 4): pins or lets go a section of one layer (a client, for the sections the server holds light for). */
++	public void pinSection(final LightLayer layer, final SectionPos pos, final boolean pinned) {
++		LightEngine<?, ?> engine = layer == LightLayer.BLOCK ? this.blockEngine : this.skyEngine;
++		if (engine != null) {
++			engine.pinSection(pos, pinned);
++		}
++	}
++
++	/**
++	 * DeepWorld (Goal 4): the lowest section above {@code sectionY} in column {@code pos} that holds a sky light layer, or
++	 * {@code Long.MIN_VALUE} (none, or no sky light here). Any thread.
++	 */
++	public long nextSkySectionAbove(final ChunkPos pos, final long sectionY) {
++		return this.skyEngine instanceof SkyLightEngine sky ? sky.nextStoringSectionAbove(pos.x(), sectionY, pos.z()) : Long.MIN_VALUE;
++	}
+ }

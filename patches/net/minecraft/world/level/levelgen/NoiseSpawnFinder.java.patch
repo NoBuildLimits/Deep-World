@@ -1,0 +1,27 @@
+--- a/net/minecraft/world/level/levelgen/NoiseSpawnFinder.java
++++ b/net/minecraft/world/level/levelgen/NoiseSpawnFinder.java
+@@ -26,8 +26,8 @@ public class NoiseSpawnFinder {
+ 		BlockPos searchOrigin = this.result.location();
+ 
+ 		while (radius <= maxRadius) {
+-			int x = searchOrigin.getX() + (int)(Math.sin(angle) * radius);
+-			int z = searchOrigin.getZ() + (int)(Math.cos(angle) * radius);
++			long x = searchOrigin.getX() + (int)(Math.sin(angle) * radius);
++			long z = searchOrigin.getZ() + (int)(Math.cos(angle) * radius);
+ 			NoiseSpawnFinder.Result candidate = getSpawnPositionAndFitness(samplers, targetPoints, x, z);
+ 			if (candidate.fitness() < this.result.fitness()) {
+ 				this.result = candidate;
+@@ -42,10 +42,10 @@ public class NoiseSpawnFinder {
+ 	}
+ 
+ 	private static NoiseSpawnFinder.Result getSpawnPositionAndFitness(
+-		final DensitySamplerSet samplers, final List<SpawnTargetPoint> targetPoints, final int blockX, final int blockZ
++		final DensitySamplerSet samplers, final List<SpawnTargetPoint> targetPoints, final long blockX, final long blockZ
+ 	) {
+-		int quartBlockX = QuartPos.toBlock(QuartPos.fromBlock(blockX));
+-		int quartBlockZ = QuartPos.toBlock(QuartPos.fromBlock(blockZ));
++		long quartBlockX = QuartPos.toBlock(QuartPos.fromBlock(blockX));
++		long quartBlockZ = QuartPos.toBlock(QuartPos.fromBlock(blockZ));
+ 		long minFitness = Long.MAX_VALUE;
+ 
+ 		for (SpawnTargetPoint point : targetPoints) {

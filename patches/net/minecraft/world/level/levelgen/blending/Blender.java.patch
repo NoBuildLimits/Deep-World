@@ -1,0 +1,236 @@
+--- a/net/minecraft/world/level/levelgen/blending/Blender.java
++++ b/net/minecraft/world/level/levelgen/blending/Blender.java
+@@ -43,12 +43,12 @@ public class Blender {
+ 	public static final ContextKey<DensitySampler> OFFSET_KEY = ContextKey.vanilla("blender/offset");
+ 	private static final Blender EMPTY = new Blender(new Long2ObjectOpenHashMap(), new Long2ObjectOpenHashMap(), null) {
+ 		@Override
+-		protected Blender.BlendingOutput blendOffsetAndFactor(final int blockX, final int blockZ) {
++		protected Blender.BlendingOutput blendOffsetAndFactor(final long blockX, final long blockZ) {
+ 			return new Blender.BlendingOutput(1.0F, 0.0F);
+ 		}
+ 
+ 		@Override
+-		public float blendDensity(final int blockX, final int blockY, final int blockZ, final float noiseValue) {
++		public float blendDensity(final long blockX, final long blockY, final long blockZ, final float noiseValue) {
+ 			return noiseValue;
+ 		}
+ 
+@@ -58,10 +58,10 @@ public class Blender {
+ 		}
+ 	};
+ 	private static final Noise SHIFT_NOISE = NoiseData.DEFAULT_SHIFT.create(new XoroshiroRandomSource(42L));
+-	private static final int HEIGHT_BLENDING_RANGE_CELLS = QuartPos.fromSection(7) - 1;
+-	private static final int HEIGHT_BLENDING_RANGE_CHUNKS = QuartPos.toSection(HEIGHT_BLENDING_RANGE_CELLS + 3);
++	private static final long HEIGHT_BLENDING_RANGE_CELLS = QuartPos.fromSection(7) - 1;
++	private static final long HEIGHT_BLENDING_RANGE_CHUNKS = QuartPos.toSection(HEIGHT_BLENDING_RANGE_CELLS + 3);
+ 	private static final int DENSITY_BLENDING_RANGE_CELLS = 2;
+-	private static final int DENSITY_BLENDING_RANGE_CHUNKS = QuartPos.toSection(5);
++	private static final long DENSITY_BLENDING_RANGE_CHUNKS = QuartPos.toSection(5);
+ 	private static final double OLD_CHUNK_XZ_RADIUS = 8.0;
+ 	private final Long2ObjectOpenHashMap<BlendingData> heightAndBiomeBlendingData;
+ 	private final Long2ObjectOpenHashMap<BlendingData> densityBlendingData;
+@@ -80,13 +80,13 @@ public class Blender {
+ 
+ 			Long2ObjectOpenHashMap<BlendingData> heightAndBiomeData = new Long2ObjectOpenHashMap<>();
+ 			Long2ObjectOpenHashMap<BlendingData> densityData = new Long2ObjectOpenHashMap<>();
+-			int maxDistSq = Mth.square(HEIGHT_BLENDING_RANGE_CHUNKS + 1);
++			long maxDistSq = Mth.square(HEIGHT_BLENDING_RANGE_CHUNKS + 1);
+ 
+-			for (int dx = -HEIGHT_BLENDING_RANGE_CHUNKS; dx <= HEIGHT_BLENDING_RANGE_CHUNKS; dx++) {
+-				for (int dz = -HEIGHT_BLENDING_RANGE_CHUNKS; dz <= HEIGHT_BLENDING_RANGE_CHUNKS; dz++) {
++			for (long dx = -HEIGHT_BLENDING_RANGE_CHUNKS; dx <= HEIGHT_BLENDING_RANGE_CHUNKS; dx++) {
++				for (long dz = -HEIGHT_BLENDING_RANGE_CHUNKS; dz <= HEIGHT_BLENDING_RANGE_CHUNKS; dz++) {
+ 					if (dx * dx + dz * dz <= maxDistSq) {
+-						int chunkX = centerPos.x() + dx;
+-						int chunkZ = centerPos.z() + dz;
++						long chunkX = centerPos.x() + dx;
++						long chunkZ = centerPos.z() + dz;
+ 						BlendingData blendingData = BlendingData.getOrUpdateBlendingData(region, chunkX, chunkZ);
+ 						if (blendingData != null) {
+ 							heightAndBiomeData.put(ChunkPos.pack(chunkX, chunkZ), blendingData);
+@@ -124,30 +124,30 @@ public class Blender {
+ 	}
+ 
+ 	public Blender.OutputBuffer blendOffsetAndFactor(final DensityVolume volume) {
+-		int minCellX = QuartPos.fromBlock(volume.minBlockX());
+-		int minCellZ = QuartPos.fromBlock(volume.minBlockZ());
+-		int maxCellX = QuartPos.fromBlock(volume.maxBlockX()) + 1;
+-		int maxCellZ = QuartPos.fromBlock(volume.maxBlockZ()) + 1;
+-		int cellCountX = maxCellX - minCellX + 1;
+-		int cellCountZ = maxCellZ - minCellZ + 1;
+-		float[] alphas = new float[cellCountX * cellCountZ];
+-		float[] offsets = new float[cellCountX * cellCountZ];
++		long minCellX = QuartPos.fromBlock(volume.minBlockX());
++		long minCellZ = QuartPos.fromBlock(volume.minBlockZ());
++		long maxCellX = QuartPos.fromBlock(volume.maxBlockX()) + 1;
++		long maxCellZ = QuartPos.fromBlock(volume.maxBlockZ()) + 1;
++		long cellCountX = maxCellX - minCellX + 1;
++		long cellCountZ = maxCellZ - minCellZ + 1;
++		float[] alphas = new float[Math.toIntExact(cellCountX * cellCountZ)];
++		float[] offsets = new float[Math.toIntExact(cellCountX * cellCountZ)];
+ 
+ 		for (int cellZ = 0; cellZ < cellCountZ; cellZ++) {
+ 			for (int cellX = 0; cellX < cellCountX; cellX++) {
+-				int index = cellX + cellZ * cellCountX;
++				long index = cellX + cellZ * cellCountX;
+ 				Blender.BlendingOutput output = this.blendOffsetAndFactor(QuartPos.toBlock(minCellX + cellX), QuartPos.toBlock(minCellZ + cellZ));
+-				alphas[index] = output.alpha;
+-				offsets[index] = output.blendingOffset;
++				alphas[Math.toIntExact(index)] = output.alpha;
++				offsets[Math.toIntExact(index)] = output.blendingOffset;
+ 			}
+ 		}
+ 
+-		return new Blender.OutputBuffer(this, minCellX, minCellZ, cellCountX, cellCountZ, alphas, offsets);
++		return new Blender.OutputBuffer(this, minCellX, minCellZ, Math.toIntExact(cellCountX), Math.toIntExact(cellCountZ), alphas, offsets);
+ 	}
+ 
+-	protected Blender.BlendingOutput blendOffsetAndFactor(final int blockX, final int blockZ) {
+-		int cellX = QuartPos.fromBlock(blockX);
+-		int cellZ = QuartPos.fromBlock(blockZ);
++	protected Blender.BlendingOutput blendOffsetAndFactor(final long blockX, final long blockZ) {
++		long cellX = QuartPos.fromBlock(blockX);
++		long cellZ = QuartPos.fromBlock(blockZ);
+ 		float fixedHeight = this.getBlendingDataValue(cellX, 0, cellZ, BlendingData::getHeight);
+ 		if (fixedHeight != Float.MAX_VALUE) {
+ 			return new Blender.BlendingOutput(0.0F, (float)heightToOffset(fixedHeight));
+@@ -190,10 +190,10 @@ public class Blender {
+ 		return 1.0 * (32.0 * (targetY - 128.0) - 3.0 * (targetY - 120.0) * targetYMod + 3.0 * targetYMod * targetYMod) / (128.0 * (32.0 - 3.0 * targetYMod));
+ 	}
+ 
+-	public float blendDensity(final int blockX, final int blockY, final int blockZ, final float noiseValue) {
+-		int cellX = QuartPos.fromBlock(blockX);
+-		int cellY = blockY / 8;
+-		int cellZ = QuartPos.fromBlock(blockZ);
++	public float blendDensity(final long blockX, final long blockY, final long blockZ, final float noiseValue) {
++		long cellX = QuartPos.fromBlock(blockX);
++		long cellY = blockY / 8;
++		long cellZ = QuartPos.fromBlock(blockZ);
+ 		float fixedDensity = this.getBlendingDataValue(cellX, cellY, cellZ, BlendingData::getDensity);
+ 		if (fixedDensity != Float.MAX_VALUE) {
+ 			return fixedDensity;
+@@ -232,9 +232,9 @@ public class Blender {
+ 		return (float)Mth.lerp(alpha, averageDensity, noiseValue);
+ 	}
+ 
+-	private float getBlendingDataValue(final int cellX, final int cellY, final int cellZ, final Blender.CellValueGetter cellValueGetter) {
+-		int chunkX = QuartPos.toSection(cellX);
+-		int chunkZ = QuartPos.toSection(cellZ);
++	private float getBlendingDataValue(final long cellX, final long cellY, final long cellZ, final Blender.CellValueGetter cellValueGetter) {
++		long chunkX = QuartPos.toSection(cellX);
++		long chunkZ = QuartPos.toSection(cellZ);
+ 		boolean minX = (cellX & 3) == 0;
+ 		boolean minZ = (cellZ & 3) == 0;
+ 		float value = this.getBlendingDataValue(cellValueGetter, chunkX, chunkZ, cellX, cellY, cellZ);
+@@ -258,7 +258,7 @@ public class Blender {
+ 	}
+ 
+ 	private float getBlendingDataValue(
+-		final Blender.CellValueGetter cellValueGetter, final int chunkX, final int chunkZ, final int cellX, final int cellY, final int cellZ
++		final Blender.CellValueGetter cellValueGetter, final long chunkX, final long chunkZ, final long cellX, final long cellY, final long cellZ
+ 	) {
+ 		BlendingData blendingData = this.heightAndBiomeBlendingData.get(ChunkPos.pack(chunkX, chunkZ));
+ 		return blendingData != null
+@@ -273,7 +273,7 @@ public class Blender {
+ 		};
+ 	}
+ 
+-	private Holder<Biome> blendBiome(final int quartX, final int quartY, final int quartZ) {
++	private Holder<Biome> blendBiome(final long quartX, final long quartY, final long quartZ) {
+ 		MutableFloat closestDistance = new MutableFloat(Float.POSITIVE_INFINITY);
+ 		MutableObject<Holder<Biome>> closestBiome = new MutableObject<>();
+ 		this.heightAndBiomeBlendingData
+@@ -307,8 +307,8 @@ public class Blender {
+ 			BlockPos chunkOrigin = new BlockPos(chunkPos.getMinBlockX(), 0, chunkPos.getMinBlockZ());
+ 			BlendingData blendingData = chunk.getBlendingData();
+ 			if (blendingData != null) {
+-				int oldMinY = blendingData.getAreaWithOldGeneration().getMinY();
+-				int oldMaxY = blendingData.getAreaWithOldGeneration().getMaxY();
++				long oldMinY = blendingData.getAreaWithOldGeneration().getMinY();
++				long oldMaxY = blendingData.getAreaWithOldGeneration().getMaxY();
+ 				if (oldNoiseGeneration) {
+ 					for (int x = 0; x < 16; x++) {
+ 						for (int z = 0; z < 16; z++) {
+@@ -329,9 +329,9 @@ public class Blender {
+ 
+ 						for (int x = minX; x <= maxX; x++) {
+ 							for (int z = minZ; z <= maxZ; z++) {
+-								int maxY = Math.min(oldMaxY, chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)) + 1;
++								long maxY = Math.min(oldMaxY, chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)) + 1;
+ 
+-								for (int y = oldMinY; y < maxY; y++) {
++								for (long y = oldMinY; y < maxY; y++) {
+ 									generateBorderTick(chunk, pos.setWithOffset(chunkOrigin, x, y, z));
+ 								}
+ 							}
+@@ -363,8 +363,8 @@ public class Blender {
+ 		Builder<CompositeDirection.Direction8, BlendingData> builder = ImmutableMap.builder();
+ 
+ 		for (CompositeDirection.Direction8 direction8 : CompositeDirection.Direction8.values()) {
+-			int testChunkX = chunkPos.x() + direction8.getStepX();
+-			int testChunkZ = chunkPos.z() + direction8.getStepZ();
++			long testChunkX = chunkPos.x() + direction8.getStepX();
++			long testChunkZ = chunkPos.z() + direction8.getStepZ();
+ 			BlendingData blendingData = region.getChunk(testChunkX, testChunkZ).getBlendingData();
+ 			if (blendingData != null) {
+ 				builder.put(direction8, blendingData);
+@@ -437,14 +437,14 @@ public class Blender {
+ 	}
+ 
+ 	private interface CellValueGetter {
+-		float get(BlendingData data, int cellX, int cellY, int cellZ);
++		float get(BlendingData data, long cellX, long cellY, long cellZ);
+ 	}
+ 
+ 	public interface DistanceGetter {
+ 		double getDistance(double x, double y, double z);
+ 	}
+ 
+-	public record OutputBuffer(Blender blender, int minCellX, int minCellZ, int cellCountX, int cellCountZ, float[] alphas, float[] offsets) {
++	public record OutputBuffer(Blender blender, long minCellX, long minCellZ, int cellCountX, int cellCountZ, float[] alphas, float[] offsets) {
+ 		private static final int NO_VALUE = -1;
+ 
+ 		public DensitySampler createAlphaSampler() {
+@@ -455,7 +455,7 @@ public class Blender {
+ 				}
+ 
+ 				@Override
+-				public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++				public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 					return OutputBuffer.this.getAlpha(blockX, blockZ);
+ 				}
+ 			};
+@@ -469,26 +469,26 @@ public class Blender {
+ 				}
+ 
+ 				@Override
+-				public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++				public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 					return OutputBuffer.this.getOffset(blockX, blockZ);
+ 				}
+ 			};
+ 		}
+ 
+-		public float getAlpha(final int blockX, final int blockZ) {
++		public float getAlpha(final long blockX, final long blockZ) {
+ 			int index = this.getIndex(blockX, blockZ);
+ 			return index == -1 ? this.blender.blendOffsetAndFactor(blockX, blockZ).alpha() : this.alphas[index];
+ 		}
+ 
+-		public float getOffset(final int blockX, final int blockZ) {
++		public float getOffset(final long blockX, final long blockZ) {
+ 			int index = this.getIndex(blockX, blockZ);
+ 			return index == -1 ? this.blender.blendOffsetAndFactor(blockX, blockZ).blendingOffset() : this.offsets[index];
+ 		}
+ 
+-		private int getIndex(final int blockX, final int blockZ) {
+-			int relativeX = QuartPos.fromBlock(blockX) - this.minCellX;
+-			int relativeZ = QuartPos.fromBlock(blockZ) - this.minCellZ;
+-			return relativeX >= 0 && relativeZ >= 0 && relativeX < this.cellCountX && relativeZ < this.cellCountZ ? relativeX + relativeZ * this.cellCountX : -1;
++		private int getIndex(final long blockX, final long blockZ) {
++			long relativeX = QuartPos.fromBlock(blockX) - this.minCellX;
++			long relativeZ = QuartPos.fromBlock(blockZ) - this.minCellZ;
++			return Math.toIntExact(relativeX >= 0 && relativeZ >= 0 && relativeX < this.cellCountX && relativeZ < this.cellCountZ ? relativeX + relativeZ * this.cellCountX : -1);
+ 		}
+ 	}
+ }

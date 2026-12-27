@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/renderer/block/MovingBlockRenderState.java
++++ b/net/minecraft/client/renderer/block/MovingBlockRenderState.java
+@@ -47,11 +47,11 @@ public class MovingBlockRenderState implements BlockAndTintGetter, FabricRenderS
+ 		return this.getBlockState(pos).getFluidState();
+ 	}
+ 
+-	public int getHeight() {
++	public long getHeight() {
+ 		return 1;
+ 	}
+ 
+-	public int getMinY() {
++	public long getMinY() {
+ 		return this.blockPos.getY();
+ 	}
+ }

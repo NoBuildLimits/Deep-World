@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/levelgen/blockpredicates/VolumeMatchPredicate.java
++++ b/net/minecraft/world/level/levelgen/blockpredicates/VolumeMatchPredicate.java
+@@ -30,9 +30,9 @@ public record VolumeMatchPredicate(Vec3i min, Vec3i max, BlockPredicate match) i
+ 	public boolean test(final LevelAccessor level, final BlockPos blockPos) {
+ 		BlockPos.MutableBlockPos pos = blockPos.mutable();
+ 
+-		for (int ox = this.min.getX(); ox <= this.max.getX(); ox++) {
+-			for (int oz = this.min.getZ(); oz <= this.max.getZ(); oz++) {
+-				for (int oy = this.min.getY(); oy <= this.max.getY(); oy++) {
++		for (long ox = this.min.getX(); ox <= this.max.getX(); ox++) {
++			for (long oz = this.min.getZ(); oz <= this.max.getZ(); oz++) {
++				for (long oy = this.min.getY(); oy <= this.max.getY(); oy++) {
+ 					if (!this.match.test(level, pos.setWithOffset(blockPos, ox, oy, oz))) {
+ 						return false;
+ 					}

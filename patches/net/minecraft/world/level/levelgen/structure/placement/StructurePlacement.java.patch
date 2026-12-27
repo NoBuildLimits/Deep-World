@@ -1,0 +1,14 @@
+--- a/net/minecraft/world/level/levelgen/structure/placement/StructurePlacement.java
++++ b/net/minecraft/world/level/levelgen/structure/placement/StructurePlacement.java
+@@ -11,9 +11,9 @@ import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+ public interface StructurePlacement {
+ 	Codec<StructurePlacement> CODEC = BuiltInRegistries.STRUCTURE_PLACEMENT.byNameCodec().dispatch(StructurePlacement::codec, c -> c);
+ 
+-	boolean isStructureChunk(ChunkGeneratorStructureState state, int sourceX, int sourceZ);
++	boolean isStructureChunk(ChunkGeneratorStructureState state, long sourceX, long sourceZ);
+ 
+-	default boolean applyAdditionalChunkRestrictions(final int sourceX, final int sourceZ, final long levelSeed) {
++	default boolean applyAdditionalChunkRestrictions(final long sourceX, final long sourceZ, final long levelSeed) {
+ 		return true;
+ 	}
+ 

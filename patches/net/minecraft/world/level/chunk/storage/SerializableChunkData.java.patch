@@ -1,0 +1,601 @@
+--- a/net/minecraft/world/level/chunk/storage/SerializableChunkData.java
++++ b/net/minecraft/world/level/chunk/storage/SerializableChunkData.java
+@@ -27,7 +27,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
+ import net.minecraft.core.registries.Registries;
+ import net.minecraft.nbt.CompoundTag;
+ import net.minecraft.nbt.ListTag;
+-import net.minecraft.nbt.LongArrayTag;
+ import net.minecraft.nbt.NbtException;
+ import net.minecraft.nbt.NbtOps;
+ import net.minecraft.nbt.NbtUtils;
+@@ -67,7 +66,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
+ import net.minecraft.world.level.lighting.LevelLightEngine;
+ import net.minecraft.world.level.material.Fluid;
+ import net.minecraft.world.level.storage.TagValueInput;
+-import net.minecraft.world.ticks.LevelChunkTicks;
++import net.minecraft.world.ticks.LevelTicks.CubeTicks;
+ import net.minecraft.world.ticks.ProtoChunkTicks;
+ import net.minecraft.world.ticks.SavedTick;
+ import org.jspecify.annotations.Nullable;
+@@ -76,22 +75,57 @@ import org.slf4j.Logger;
+ public record SerializableChunkData(
+ 	PalettedContainerFactory containerFactory,
+ 	ChunkPos chunkPos,
+-	int minSectionY,
++	long minSectionY,
+ 	long lastUpdateTime,
+ 	long inhabitedTime,
+ 	ChunkStatus chunkStatus,
+ 	BlendingData.@Nullable Packed blendingData,
+ 	@Nullable BelowZeroRetrogen belowZeroRetrogen,
+ 	UpgradeData upgradeData,
+-	Map<Heightmap.Types, long[]> heightmaps,
++	// DeepWorld (Goal 3; everything-cubic step 15): the X/Z's surface index by kind, the chunk's own copies, not vanilla's
++	// packed tops. The erased type is still Map, so the canonical constructor's descriptor is unchanged.
++	Map<Heightmap.Types, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> heightmaps,
+ 	ChunkAccess.PackedTicks packedTicks,
+ 	@Nullable ShortList[] postProcessingSections,
+ 	boolean lightCorrect,
+ 	List<SerializableChunkData.SectionData> sectionData,
+ 	List<CompoundTag> entities,
+ 	List<CompoundTag> blockEntities,
+-	CompoundTag structureData
++	CompoundTag structureData,
++	// DeepWorld (everything-cubic step 16, Q5): the X/Z's index for the sky light sources' kinds, by name, the chunk's own
++	// copies (ChunkSkyLightSources#copyIndex); empty where it is not known.
++	Map<String, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> skySourceIndex,
++	// DeepWorld (everything-cubic step 16): the cubes stored at the X/Z that were not read with it (the tag's
++	// STORED_ONLY_CUBES_TAG), ascending; they stay in storage until they belong in memory.
++	long[] storedOnlyCubes
+ ) {
++	/** DeepWorld (everything-cubic step 16): vanilla's constructor, kept for callers that know no sky source index. */
++	public SerializableChunkData(
++		final PalettedContainerFactory containerFactory,
++		final ChunkPos chunkPos,
++		final long minSectionY,
++		final long lastUpdateTime,
++		final long inhabitedTime,
++		final ChunkStatus chunkStatus,
++		final BlendingData.@Nullable Packed blendingData,
++		final @Nullable BelowZeroRetrogen belowZeroRetrogen,
++		final UpgradeData upgradeData,
++		final Map<Heightmap.Types, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> heightmaps,
++		final ChunkAccess.PackedTicks packedTicks,
++		final @Nullable ShortList[] postProcessingSections,
++		final boolean lightCorrect,
++		final List<SerializableChunkData.SectionData> sectionData,
++		final List<CompoundTag> entities,
++		final List<CompoundTag> blockEntities,
++		final CompoundTag structureData
++	) {
++		this(
++			containerFactory, chunkPos, minSectionY, lastUpdateTime, inhabitedTime, chunkStatus, blendingData, belowZeroRetrogen, upgradeData,
++			heightmaps, packedTicks, postProcessingSections, lightCorrect, sectionData, entities, blockEntities, structureData, Map.of(),
++			new long[0]
++		);
++	}
++
+ 	private static final Codec<List<SavedTick<Block>>> BLOCK_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.BLOCK.byNameCodec()).listOf();
+ 	private static final Codec<List<SavedTick<Fluid>>> FLUID_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.FLUID.byNameCodec()).listOf();
+ 	private static final Logger LOGGER = LogUtils.getLogger();
+@@ -101,6 +135,22 @@ public record SerializableChunkData(
+ 	public static final String X_POS_TAG = "xPos";
+ 	public static final String Z_POS_TAG = "zPos";
+ 	public static final String HEIGHTMAPS_TAG = "Heightmaps";
++	/**
++	 * DeepWorld (everything-cubic step 15): where a chunk tag keeps the X/Z's surface index, every kind in one
++	 * ({@link Heightmap#encodeIndex}); DeepWorld's storage moves it to the surface part of the X/Z's 2D data. SAVE: storage format 7.
++	 */
++	public static final String SURFACE_INDEX_TAG = "deepworld:surface_index";
++	/**
++	 * DeepWorld (everything-cubic step 15): where a {@code sections} entry keeps its cube's surface contributions
++	 * ({@link Heightmap#encodeContributions}); DeepWorld's storage moves it to the surface part of the cube's payload. SAVE:
++	 * storage format 7.
++	 */
++	public static final String SECTION_SURFACE_TAG = "deepworld:surface";
++	/**
++	 * DeepWorld (everything-cubic step 16): where a chunk tag read from DeepWorld's storage lists the cubes stored at the X/Z
++	 * but not read with it (ChunkTagSplitter#splice); never written.
++	 */
++	public static final String STORED_ONLY_CUBES_TAG = "deepworld:stored_only_cubes";
+ 	public static final String IS_LIGHT_ON_TAG = "isLightOn";
+ 	public static final String SECTIONS_TAG = "sections";
+ 	public static final String BLOCK_LIGHT_TAG = "BlockLight";
+@@ -111,7 +161,7 @@ public record SerializableChunkData(
+ 			return null;
+ 		}
+ 
+-		ChunkPos chunkPos = new ChunkPos(chunkData.getIntOr("xPos", 0), chunkData.getIntOr("zPos", 0));
++		ChunkPos chunkPos = new ChunkPos(chunkData.getLongOr("xPos", 0L), chunkData.getLongOr("zPos", 0L));
+ 		long lastUpdateTime = chunkData.getLongOr("LastUpdate", 0L);
+ 		long inhabitedTime = chunkData.getLongOr("InhabitedTime", 0L);
+ 		ChunkStatus status = chunkData.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
+@@ -119,12 +169,30 @@ public record SerializableChunkData(
+ 		boolean lightCorrect = chunkData.getBooleanOr("isLightOn", false);
+ 		BlendingData.Packed blendingData = chunkData.read("blending_data", BlendingData.Packed.CODEC).orElse(null);
+ 		BelowZeroRetrogen belowZeroRetrogen = chunkData.read("below_zero_retrogen", BelowZeroRetrogen.CODEC).orElse(null);
+-		Map<Heightmap.Types, long[]> heightmaps = new EnumMap<>(Heightmap.Types.class);
+-		chunkData.getCompound("Heightmaps").ifPresent(heightmapsTag -> {
+-			for (Heightmap.Types type : Heightmap.Types.values()) {
+-				heightmapsTag.getLongArray(type.getSerializationKey()).ifPresent(longs -> heightmaps.put(type, longs));
++		Map<Heightmap.Types, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> heightmaps = new EnumMap<>(Heightmap.Types.class);
++		Map<String, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> skySourceIndex = new java.util.TreeMap<>();
++		byte[] surfaceIndex = chunkData.getByteArray(SURFACE_INDEX_TAG).orElse(null);
++		if (surfaceIndex != null) {
++			try {
++				// The extent a chunk of this level has (ChunkAccess): the level's.
++				// everything-cubic step 16: decoded once; the sky light sources' kinds go to their own map.
++				Map<String, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> decoded = io.github.leanderk007.deepworld.core.chunk.SurfaceTracker.decodeIndex(
++					surfaceIndex,
++					io.github.leanderk007.deepworld.core.world.VerticalExtent.ofSections(levelHeight.getMinSectionY(), levelHeight.getMaxSectionY())
++				);
++				heightmaps.putAll(Heightmap.heightmapKinds(decoded));
++				decoded.forEach((kind, surface) -> {
++					if (net.minecraft.world.level.lighting.ChunkSkyLightSources.isIndexKind(kind)) {
++						skySourceIndex.put(kind, surface);
++					}
++				});
++			} catch (java.io.IOException e) {
++				// An Error, so vanilla stops instead of generating a new chunk over the stored one.
++				throw new io.github.leanderk007.deepworld.core.storage.DeepWorldStorageError(
++					"The stored surface index of chunk " + chunkPos + " cannot be read: " + e.getMessage(), e
++				);
+ 			}
+-		});
++		}
+ 		List<SavedTick<Block>> blockTicks = SavedTick.filterTickListForChunk(chunkData.read("block_ticks", BLOCK_TICKS_CODEC).orElse(List.of()), chunkPos);
+ 		List<SavedTick<Fluid>> fluidTicks = SavedTick.filterTickListForChunk(chunkData.read("fluid_ticks", FLUID_TICKS_CODEC).orElse(List.of()), chunkPos);
+ 		ChunkAccess.PackedTicks packedTicks = new ChunkAccess.PackedTicks(blockTicks, fluidTicks);
+@@ -156,9 +224,12 @@ public record SerializableChunkData(
+ 			Optional<CompoundTag> maybeSectionTag = sectionTags.getCompound(i);
+ 			if (!maybeSectionTag.isEmpty()) {
+ 				CompoundTag sectionTag = maybeSectionTag.get();
+-				int y = sectionTag.getByteOr("Y", (byte)0);
++				// DeepWorld (Goal 5): a byte as in vanilla where the section Y fits one, a long beyond.
++				long y = sectionTag.getLongOr("Y", 0L);
+ 				LevelChunkSection section;
+-				if (y >= levelHeight.getMinSectionY() && y <= levelHeight.getMaxSectionY()) {
++				// DeepWorld (Goal 3, everything-cubic step 10): a cube exists only with blocks of its own; light alone is no cube.
++				// Every cube is saved with its blocks; a level chunk fills its generated range with empty cubes on its own.
++				if (y >= levelHeight.getMinSectionY() && y <= levelHeight.getMaxSectionY() && sectionTag.contains("block_states")) {
+ 					PalettedContainer<BlockState> blocks = sectionTag.getCompound("block_states")
+ 						.map(
+ 							container -> blockStatesCodec.parse(NbtOps.INSTANCE, container)
+@@ -201,7 +272,9 @@ public record SerializableChunkData(
+ 			sectionData,
+ 			entities,
+ 			blockEntities,
+-			structureData
++			structureData,
++			skySourceIndex,
++			chunkData.getLongArray(STORED_ONLY_CUBES_TAG).orElse(new long[0])
+ 		);
+ 	}
+ 
+@@ -211,8 +284,9 @@ public record SerializableChunkData(
+ 			level.getServer().reportMisplacedChunk(this.chunkPos, pos, regionInfo);
+ 		}
+ 
+-		int sectionCount = level.getSectionsCount();
+-		LevelChunkSection[] sections = new LevelChunkSection[sectionCount];
++		// DeepWorld (Goal 3; everything-cubic step 13): no array of the generated range; every cube read goes into the chunk's shape once
++		// it exists. The chunk fills its generated range with empty cubes on its own, and a cube read replaces its empty one.
++		List<SerializableChunkData.SectionData> cubes = new ArrayList<>();
+ 		boolean skyLight = level.dimensionType().hasSkyLight();
+ 		ChunkSource chunkSource = level.getChunkSource();
+ 		LevelLightEngine lightEngine = chunkSource.getLightEngine();
+@@ -222,7 +296,7 @@ public record SerializableChunkData(
+ 		for (SerializableChunkData.SectionData section : this.sectionData) {
+ 			SectionPos sectionPos = SectionPos.of(pos, section.y);
+ 			if (section.chunkSection != null) {
+-				sections[level.getSectionIndexFromSectionY(section.y)] = section.chunkSection;
++				cubes.add(section);
+ 				poiManager.checkConsistencyWithBlocks(sectionPos, section.chunkSection);
+ 			}
+ 
+@@ -240,6 +314,12 @@ public record SerializableChunkData(
+ 
+ 				if (hasSkyLight) {
+ 					lightEngine.queueSectionData(LightLayer.SKY, sectionPos, section.skyLight);
++					// DeepWorld (everything-cubic step 16): the sky light of a cube left in storage is the shade of what lies below
++					// it (ChunkTagSplitter#splice); it is pinned, as LevelChunk#dropCubesMarkedForDrop pins one, until the cube
++					// comes in (CubeLoading).
++					if (java.util.Arrays.binarySearch(this.storedOnlyCubes, section.y) >= 0) {
++						lightEngine.pinSection(LightLayer.SKY, sectionPos, true);
++					}
+ 				}
+ 			}
+ 		}
+@@ -247,8 +327,8 @@ public record SerializableChunkData(
+ 		ChunkType chunkType = this.chunkStatus.getChunkType();
+ 		ChunkAccess chunk;
+ 		if (chunkType == ChunkType.LEVELCHUNK) {
+-			LevelChunkTicks<Block> blockTicks = new LevelChunkTicks<>(this.packedTicks.blocks());
+-			LevelChunkTicks<Fluid> fluidTicks = new LevelChunkTicks<>(this.packedTicks.fluids());
++			CubeTicks<Block> blockTicks = new CubeTicks<>(this.packedTicks.blocks());
++			CubeTicks<Fluid> fluidTicks = new CubeTicks<>(this.packedTicks.fluids());
+ 			chunk = new LevelChunk(
+ 				level.getLevel(),
+ 				pos,
+@@ -256,7 +336,7 @@ public record SerializableChunkData(
+ 				blockTicks,
+ 				fluidTicks,
+ 				this.inhabitedTime,
+-				sections,
++				null,
+ 				postLoadChunk(level, this.entities, this.blockEntities),
+ 				BlendingData.unpack(this.blendingData)
+ 			);
+@@ -264,7 +344,7 @@ public record SerializableChunkData(
+ 			ProtoChunkTicks<Block> blockTicks = ProtoChunkTicks.load(this.packedTicks.blocks());
+ 			ProtoChunkTicks<Fluid> fluidTicks = ProtoChunkTicks.load(this.packedTicks.fluids());
+ 			ProtoChunk protoChunk = new ProtoChunk(
+-				pos, this.upgradeData, sections, blockTicks, fluidTicks, level, containerFactory, BlendingData.unpack(this.blendingData)
++				pos, this.upgradeData, null, blockTicks, fluidTicks, level, containerFactory, BlendingData.unpack(this.blendingData)
+ 			);
+ 			chunk = protoChunk;
+ 			chunk.setInhabitedTime(this.inhabitedTime);
+@@ -278,14 +358,44 @@ public record SerializableChunkData(
+ 			}
+ 		}
+ 
++		for (SerializableChunkData.SectionData cube : cubes) {
++			chunk.getShape().put(cube.y, cube.chunkSection);
++		}
++
++		// DeepWorld (everything-cubic step 16): the cubes not read stay in storage; the chunk knows them as stored, so a save
++		// leaves them as they are and a ticket brings them in (CubeLoading#attach). In the generated range the chunk has filled
++		// the cube with an empty one, which markStored would keep: it is taken out first, or the stored cube is never read.
++		if (chunkType == ChunkType.LEVELCHUNK) {
++			for (long sectionY : this.storedOnlyCubes) {
++				if (chunk.getShape().extent().containsSection(sectionY)) {
++					chunk.getShape().unload(sectionY);
++					chunk.getShape().markStored(sectionY);
++				}
++			}
++		}
++
+ 		chunk.setLightCorrect(this.lightCorrect);
+ 		Set<Heightmap.Types> toPrime = EnumSet.copyOf(chunk.getPersistedStatus().heightmapsAfter());
+ 
+-		for (Entry<Heightmap.Types, long[]> entry : this.heightmaps.entrySet()) {
+-			chunk.setHeightmap(entry.getKey(), entry.getValue());
++		for (Entry<Heightmap.Types, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> entry : this.heightmaps.entrySet()) {
++			chunk.getOrCreateHeightmapUnprimed(entry.getKey()).setSurface(entry.getValue().copy());
+ 			toPrime.remove(entry.getKey());
+ 		}
+ 
++		// DeepWorld (everything-cubic step 16, Q5): the sky light sources' part of the index, fed by the cubes read below as the
++		// heightmaps are; without it (an X/Z stored before step 16) the sources are built from the cubes in memory.
++		Map<String, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> skySourceCopies = new java.util.TreeMap<>();
++		this.skySourceIndex.forEach((kind, surface) -> skySourceCopies.put(kind, surface.copy()));
++		chunk.getSkyLightSources().setIndex(skySourceCopies);
++
++		// DeepWorld (everything-cubic step 15, Q4): every cube read feeds the stored index, lowest first, so the walk down from a
++		// top that leaves a cube meets only cubes already fed. Nothing changes where the index and the cubes agree; where they
++		// do not (a crash between a save's cubes and its 2D data), the cubes win.
++		cubes.sort(java.util.Comparator.comparingLong(SerializableChunkData.SectionData::y));
++		for (SerializableChunkData.SectionData cube : cubes) {
++			Heightmap.putCubeContributions(chunk, cube.y, cube.chunkSection);
++		}
++
+ 		Heightmap.primeHeightmaps(chunk, toPrime);
+ 		chunk.setAllStarts(unpackStructureStart(StructurePieceSerializationContext.fromLevel(level), this.structureData, level.getSeed()));
+ 		chunk.setAllReferences(unpackStructureReferences(level.registryAccess(), pos, this.structureData));
+@@ -297,6 +407,8 @@ public record SerializableChunkData(
+ 			}
+ 		}
+ 
++		// DeepWorld (Step 1.3): just read, the chunk is as stored; only what changes from now on is written again.
++		chunk.forgetCubeChanges();
+ 		if (chunkType == ChunkType.LEVELCHUNK) {
+ 			return new ImposterProtoChunk((LevelChunk)chunk, false);
+ 		}
+@@ -311,10 +423,11 @@ public record SerializableChunkData(
+ 			protoChunk.setBlockEntityNbt(blockEntity);
+ 		}
+ 
++		protoChunk.forgetCubeChanges();
+ 		return protoChunk;
+ 	}
+ 
+-	private static void logErrors(final ChunkPos pos, final int sectionY, final String message) {
++	private static void logErrors(final ChunkPos pos, final long sectionY, final String message) {
+ 		LOGGER.error("Recoverable errors when loading section [{}, {}, {}]: {}", pos.x(), sectionY, pos.z(), message);
+ 	}
+ 
+@@ -324,20 +437,48 @@ public record SerializableChunkData(
+ 		}
+ 
+ 		ChunkPos pos = chunk.getPos();
++		// DeepWorld (Goal 3 step 8d): a cube that is only stored but has block entities or ticks in memory comes in first,
++		// so that it is saved whole and never as a part written over the stored cube.
++		it.unimi.dsi.fastutil.longs.LongSet withContent = bringInStoredCubesWithContent(level, chunk);
+ 		List<SerializableChunkData.SectionData> sectionData = new ArrayList<>();
+-		LevelChunkSection[] chunkSections = chunk.getSections();
+ 		LevelLightEngine lightEngine = level.getChunkSource().getLightEngine();
++		// DeepWorld (Step 1.3, everything-cubic step 10): only what changed since the last save is copied; every other cube
++		// stays as stored (getCubesLeftAsStored), never written over. A cube with block entities or ticks counts as changed
++		// (their data changes without a mark), and so does a section that is light only (never left as stored). Every cube
++		// counts as changed when the chunk says so (null). The sections looked at are the cubes present, in memory or only
++		// stored, and the column's light sections, not the whole extent.
++		it.unimi.dsi.fastutil.longs.LongSet changed = chunk.takeChangedCubes();
++		io.github.leanderk007.deepworld.core.chunk.ChunkShape<LevelChunkSection> shape = chunk.getShape();
++		it.unimi.dsi.fastutil.longs.LongSortedSet candidates = new it.unimi.dsi.fastutil.longs.LongRBTreeSet(
++			shape.presentIn(shape.extent().minSectionY(), shape.extent().maxSectionY())
++		);
++		for (long lightY : lightEngine.getLightSectionYsInColumn(pos)) {
++			candidates.add(lightY);
++		}
+ 
+-		for (int sectionY = lightEngine.getMinLightSection(); sectionY < lightEngine.getMaxLightSection(); sectionY++) {
+-			int sectionIndex = chunk.getSectionIndexFromSectionY(sectionY);
+-			boolean hasSection = sectionIndex >= 0 && sectionIndex < chunkSections.length;
++		it.unimi.dsi.fastutil.longs.LongSortedSet leftAsStored = new it.unimi.dsi.fastutil.longs.LongRBTreeSet();
++		for (long candidate : candidates) {
++			long sectionY = candidate;
+ 			DataLayer sourceBlockLight = lightEngine.getLayerListener(LightLayer.BLOCK).getDataLayerData(SectionPos.of(pos, sectionY));
+ 			DataLayer sourceSkyLight = lightEngine.getLayerListener(LightLayer.SKY).getDataLayerData(SectionPos.of(pos, sectionY));
+ 			DataLayer blockLight = sourceBlockLight != null && !sourceBlockLight.isEmpty() ? sourceBlockLight.copy() : null;
+ 			DataLayer skyLight = sourceSkyLight != null && !sourceSkyLight.isEmpty() ? sourceSkyLight.copy() : null;
+-			if (hasSection || blockLight != null || skyLight != null) {
+-				LevelChunkSection section = hasSection ? chunkSections[sectionIndex].copy() : null;
+-				sectionData.add(new SerializableChunkData.SectionData(sectionY, section, blockLight, skyLight));
++			// DeepWorld (Goal 3): the cube if it is in memory. A cube that is only stored is left as stored, whatever light
++			// the light engine still holds for it (step 8d).
++			if (shape.extent().containsSection(sectionY)
++				&& shape.state(sectionY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED) {
++				leftAsStored.add(sectionY);
++				continue;
++			}
++
++			LevelChunkSection cube = chunk.getLoadedCube(sectionY);
++			if (cube != null && changed != null && !changed.contains(sectionY) && !withContent.contains(sectionY)) {
++				leftAsStored.add(sectionY);
++				continue;
++			}
++
++			if (cube != null || blockLight != null || skyLight != null) {
++				sectionData.add(new SerializableChunkData.SectionData(sectionY, cube != null ? cube.copy() : null, blockLight, skyLight));
+ 			}
+ 		}
+ 
+@@ -356,17 +497,25 @@ public record SerializableChunkData(
+ 			entities.addAll(protoChunk.getEntities());
+ 		}
+ 
+-		Map<Heightmap.Types, long[]> heightmaps = new EnumMap<>(Heightmap.Types.class);
++		Map<Heightmap.Types, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> heightmaps = new EnumMap<>(Heightmap.Types.class);
+ 
+ 		for (Entry<Heightmap.Types, Heightmap> entry : chunk.getHeightmaps()) {
+-			long[] data = entry.getValue().getRawData();
+-			heightmaps.put(entry.getKey(), (long[])data.clone());
++			// DeepWorld (everything-cubic step 15): copies, so write() may encode them on another thread.
++			heightmaps.put(entry.getKey(), entry.getValue().copySurface());
+ 		}
+ 
+ 		ChunkAccess.PackedTicks ticksForSerialization = chunk.getTicksForSerialization(level.getGameTime());
+ 		ShortList[] postProcessingSections = Arrays.stream(chunk.getPostProcessing())
+ 			.map(shorts -> shorts != null && !shorts.isEmpty() ? new ShortArrayList(shorts) : null)
+ 			.toArray(ShortList[]::new);
++		// DeepWorld (Step 1.3): a cube left as stored keeps its stored post-processing list.
++		for (int sectionIndex = 0; sectionIndex < postProcessingSections.length; sectionIndex++) {
++			if (leftAsStored.contains(chunk.getSectionYFromSectionIndex(sectionIndex))) {
++				postProcessingSections[sectionIndex] = null;
++			}
++		}
++
++		chunk.setCubesLeftAsStored(leftAsStored.toLongArray());
+ 		CompoundTag structureData = packStructureData(StructurePieceSerializationContext.fromLevel(level), pos, chunk.getAllStarts(), chunk.getAllReferences());
+ 		return new SerializableChunkData(
+ 			level.palettedContainerFactory(),
+@@ -385,15 +534,41 @@ public record SerializableChunkData(
+ 			sectionData,
+ 			entities,
+ 			blockEntities,
+-			structureData
++			structureData,
++			chunk.getSkyLightSources().copyIndex(),
++			new long[0]
+ 		);
+ 	}
+ 
++	/**
++	 * DeepWorld (Goal 3 step 8d): brings in each stored-only cube outside the generated range that a block entity or tick of the chunk
++	 * lies in. Returns the Ys of the cubes block entities and ticks lie in (Step 1.3).
++	 */
++	private static it.unimi.dsi.fastutil.longs.LongSet bringInStoredCubesWithContent(final ServerLevel level, final ChunkAccess chunk) {
++		io.github.leanderk007.deepworld.core.chunk.ChunkShape<LevelChunkSection> shape = chunk.getShape();
++		it.unimi.dsi.fastutil.longs.LongSet cubeYs = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
++		for (BlockPos blockPos : chunk.getBlockEntitiesPos()) {
++			cubeYs.add(SectionPos.blockToSectionCoord(blockPos.getY()));
++		}
++
++		ChunkAccess.PackedTicks ticks = chunk.getTicksForSerialization(level.getGameTime());
++		ticks.blocks().forEach(tick -> cubeYs.add(SectionPos.blockToSectionCoord(tick.pos().getY())));
++		ticks.fluids().forEach(tick -> cubeYs.add(SectionPos.blockToSectionCoord(tick.pos().getY())));
++		for (long sectionY : cubeYs) {
++			if (shape.extent().containsSection(sectionY)
++				&& shape.state(sectionY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED
++				&& chunk.loadCube(sectionY) == null) {
++				throw new IllegalStateException("cube " + sectionY + " of chunk " + chunk.getPos() + " is only stored, holds block entities or ticks, and cannot be brought in");
++			}
++		}
++		return cubeYs;
++	}
++
+ 	public CompoundTag write() {
+ 		CompoundTag tag = NbtUtils.addCurrentDataVersion(new CompoundTag());
+-		tag.putInt("xPos", this.chunkPos.x());
+-		tag.putInt("yPos", this.minSectionY);
+-		tag.putInt("zPos", this.chunkPos.z());
++		tag.putCoordinate("xPos", this.chunkPos.x());
++		tag.putInt("yPos", Math.toIntExact(this.minSectionY));
++		tag.putCoordinate("zPos", this.chunkPos.z());
+ 		tag.putLong("LastUpdate", this.lastUpdateTime);
+ 		tag.putLong("InhabitedTime", this.inhabitedTime);
+ 		tag.putString("Status", BuiltInRegistries.CHUNK_STATUS.getKey(this.chunkStatus).toString());
+@@ -413,6 +588,12 @@ public record SerializableChunkData(
+ 			if (chunkSection != null) {
+ 				sectionTag.store("block_states", blockStatesCodec, chunkSection.getStates());
+ 				sectionTag.store("biomes", biomeCodec, chunkSection.getBiomes());
++				// DeepWorld (everything-cubic step 15, Q3): the cube's surface contributions for the index's kinds, read from the
++				// section, which is this record's own copy, so on whichever thread writes the tag.
++				byte[] surface = Heightmap.encodeContributions(chunkSection, this.heightmaps.keySet());
++				if (surface != null) {
++					sectionTag.putByteArray(SECTION_SURFACE_TAG, surface);
++				}
+ 			}
+ 
+ 			if (section.blockLight != null) {
+@@ -424,7 +605,11 @@ public record SerializableChunkData(
+ 			}
+ 
+ 			if (!sectionTag.isEmpty()) {
+-				sectionTag.putByte("Y", (byte)section.y);
++				if (section.y == (byte)section.y) {
++					sectionTag.putByte("Y", (byte)section.y);
++				} else {
++					sectionTag.putLong("Y", section.y);
++				}
+ 				sectionTags.add(sectionTag);
+ 			}
+ 		}
+@@ -445,9 +630,8 @@ public record SerializableChunkData(
+ 
+ 		saveTicks(tag, this.packedTicks);
+ 		tag.put("PostProcessing", packOffsets(this.postProcessingSections));
+-		CompoundTag heightmapsTag = new CompoundTag();
+-		this.heightmaps.forEach((type, data) -> heightmapsTag.put(type.getSerializationKey(), new LongArrayTag(data)));
+-		tag.put("Heightmaps", heightmapsTag);
++		// DeepWorld (everything-cubic step 15): the X/Z's surface index, every kind in one; the trackers are this record's copies.
++		tag.putByteArray(SURFACE_INDEX_TAG, Heightmap.encodeIndex(this.heightmaps, this.skySourceIndex));
+ 		tag.put("structures", this.structureData);
+ 		return tag;
+ 	}
+@@ -490,7 +674,8 @@ public record SerializableChunkData(
+ 			};
+ 	}
+ 
+-	private static CompoundTag packStructureData(
++	// DeepWorld (everything-cubic step 13): public, for the structure data a generation job keeps in the 2D store.
++	public static CompoundTag packStructureData(
+ 		final StructurePieceSerializationContext context, final ChunkPos pos, final Map<Structure, StructureStart> starts, final Map<Structure, LongSet> references
+ 	) {
+ 		CompoundTag outTag = new CompoundTag();
+@@ -504,19 +689,47 @@ public record SerializableChunkData(
+ 
+ 		outTag.put("starts", startsTag);
+ 		CompoundTag referencesTag = new CompoundTag();
++		CompoundTag farReferencesTag = new CompoundTag();
+ 
+ 		for (Entry<Structure, LongSet> entry : references.entrySet()) {
+ 			if (!entry.getValue().isEmpty()) {
+ 				Identifier key = structuresRegistry.getKey(entry.getKey());
+-				referencesTag.putLongArray(key.toString(), entry.getValue().toLongArray());
++				// DeepWorld (Goal 5): in memory the chunks a structure reaches are chunk nodes, which mean nothing outside this
++				// process. Saved, each is vanilla's packed chunk position where both coordinates fit in ints; the others
++				// follow as pairs of X and Z under deepworld:far_references.
++				it.unimi.dsi.fastutil.longs.LongArrayList near = new it.unimi.dsi.fastutil.longs.LongArrayList();
++				it.unimi.dsi.fastutil.longs.LongArrayList far = new it.unimi.dsi.fastutil.longs.LongArrayList();
++				for (long node : entry.getValue()) {
++					long refX = ChunkPos.getX(node);
++					long refZ = ChunkPos.getZ(node);
++					if (ChunkPos.fitsVanillaLong(refX, refZ)) {
++						near.add(ChunkPos.asVanillaLong(refX, refZ));
++					} else {
++						far.add(refX);
++						far.add(refZ);
++					}
++				}
++
++				if (!near.isEmpty()) {
++					referencesTag.putLongArray(key.toString(), near.toLongArray());
++				}
++
++				if (!far.isEmpty()) {
++					farReferencesTag.putLongArray(key.toString(), far.toLongArray());
++				}
+ 			}
+ 		}
+ 
+ 		outTag.put("References", referencesTag);
++		if (!farReferencesTag.isEmpty()) {
++			outTag.put("deepworld:far_references", farReferencesTag);
++		}
++
+ 		return outTag;
+ 	}
+ 
+-	private static Map<Structure, StructureStart> unpackStructureStart(final StructurePieceSerializationContext context, final CompoundTag tag, final long seed) {
++	// DeepWorld (everything-cubic step 13): public, as packStructureData.
++	public static Map<Structure, StructureStart> unpackStructureStart(final StructurePieceSerializationContext context, final CompoundTag tag, final long seed) {
+ 		Map<Structure, StructureStart> outmap = Maps.newHashMap();
+ 		Registry<Structure> structuresRegistry = context.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+ 		CompoundTag startsTag = tag.getCompoundOrEmpty("starts");
+@@ -537,30 +750,38 @@ public record SerializableChunkData(
+ 		return outmap;
+ 	}
+ 
+-	private static Map<Structure, LongSet> unpackStructureReferences(final RegistryAccess registryAccess, final ChunkPos pos, final CompoundTag tag) {
++	// DeepWorld (everything-cubic step 13): public, as packStructureData.
++	public static Map<Structure, LongSet> unpackStructureReferences(final RegistryAccess registryAccess, final ChunkPos pos, final CompoundTag tag) {
+ 		Map<Structure, LongSet> outmap = Maps.newHashMap();
+ 		Registry<Structure> structuresRegistry = registryAccess.lookupOrThrow(Registries.STRUCTURE);
+ 		CompoundTag referencesTag = tag.getCompoundOrEmpty("References");
+-		referencesTag.forEach((key, entry) -> {
+-			Identifier structureId = Identifier.tryParse(key);
+-			Structure structureType = structuresRegistry.getValue(structureId);
+-			if (structureType == null) {
+-				LOGGER.warn("Found reference to unknown structure '{}' in chunk {}, discarding", structureId, pos);
+-			} else {
+-				Optional<long[]> longArray = entry.asLongArray();
+-				if (!longArray.isEmpty()) {
+-					outmap.put(structureType, new LongOpenHashSet(Arrays.stream(longArray.get()).filter(chunkLongPos -> {
+-						ChunkPos refPos = ChunkPos.unpack(chunkLongPos);
+-						if (refPos.getChessboardDistance(pos) > 8) {
+-							LOGGER.warn("Found invalid structure reference [ {} @ {} ] for chunk {}.", structureId, refPos, pos);
+-							return false;
+-						} else {
+-							return true;
++		// DeepWorld (Goal 5): vanilla's packed chunk positions under References, pairs of X and Z under
++		// deepworld:far_references; in memory, chunk nodes (see packStructureData).
++		for (String tagName : new String[]{"References", "deepworld:far_references"}) {
++			boolean pairs = !tagName.equals("References");
++			tag.getCompoundOrEmpty(tagName).forEach((key, entry) -> {
++				Identifier structureId = Identifier.tryParse(key);
++				Structure structureType = structuresRegistry.getValue(structureId);
++				if (structureType == null) {
++					LOGGER.warn("Found reference to unknown structure '{}' in chunk {}, discarding", structureId, pos);
++				} else {
++					Optional<long[]> longArray = entry.asLongArray();
++					if (!longArray.isEmpty()) {
++						long[] saved = longArray.get();
++						LongSet nodes = outmap.computeIfAbsent(structureType, structure -> new LongOpenHashSet());
++						for (int i = 0; i + (pairs ? 1 : 0) < saved.length; i += pairs ? 2 : 1) {
++							ChunkPos refPos = pairs ? new ChunkPos(saved[i], saved[i + 1]) : ChunkPos.ofVanillaLong(saved[i]);
++							if (refPos.getChessboardDistance(pos) > 8) {
++								LOGGER.warn("Found invalid structure reference [ {} @ {} ] for chunk {}.", structureId, refPos, pos);
++							} else {
++								nodes.add(refPos.pack());
++							}
+ 						}
+-					}).toArray()));
++					}
+ 				}
+-			}
+-		});
++			});
++		}
++
+ 		return outmap;
+ 	}
+ 
+@@ -587,6 +808,6 @@ public record SerializableChunkData(
+ 		}
+ 	}
+ 
+-	public record SectionData(int y, @Nullable LevelChunkSection chunkSection, @Nullable DataLayer blockLight, @Nullable DataLayer skyLight) {
++	public record SectionData(long y, @Nullable LevelChunkSection chunkSection, @Nullable DataLayer blockLight, @Nullable DataLayer skyLight) {
+ 	}
+ }

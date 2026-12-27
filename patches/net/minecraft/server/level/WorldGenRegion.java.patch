@@ -1,0 +1,239 @@
+--- a/net/minecraft/server/level/WorldGenRegion.java
++++ b/net/minecraft/server/level/WorldGenRegion.java
+@@ -67,7 +67,10 @@ import org.slf4j.Logger;
+ public class WorldGenRegion implements WorldGenLevel {
+ 	private static final Logger LOGGER = LogUtils.getLogger();
+ 	private static final Identifier WORLDGEN_REGION_RANDOM = Identifier.withDefaultNamespace("worldgen_region_random");
+-	private final StaticCache2D<@Nullable ChunkAccess> cache;
++	// DeepWorld (everything-cubic step 13): the holders, each asked for its chunk only when the region needs it; a
++	// generation job's temporary chunks are made when first asked for.
++	private final StaticCache2D<GenerationChunkHolder> cache;
++	private final net.minecraft.world.level.lighting.@Nullable LevelLightEngine jobLightEngine;
+ 	private final ChunkAccess center;
+ 	private final ServerLevel level;
+ 	private final long seed;
+@@ -82,17 +85,14 @@ public class WorldGenRegion implements WorldGenLevel {
+ 	private final AtomicLong subTickCount = new AtomicLong();
+ 	private final EnvironmentAttributeSystem environmentAttributes;
+ 	private final BiomeResolver uncachedBiomeResolver;
+-	private final int centerChunkX;
+-	private final int centerChunkZ;
++	private final long centerChunkX;
++	private final long centerChunkZ;
+ 	private final int writeRadius;
+ 
+ 	public WorldGenRegion(final ServerLevel level, final StaticCache2D<GenerationChunkHolder> cache, final ChunkStep generatingStep, final ChunkAccess center) {
+ 		this.generatingStep = generatingStep;
+-		this.cache = cache.map((holder, x, z) -> {
+-			int distance = center.getPos().getChessboardDistance(x, z);
+-			ChunkStatus maxAllowedStatus = distance >= generatingStep.directDependencies().size() ? null : generatingStep.directDependencies().get(distance);
+-			return maxAllowedStatus == null ? null : holder.getChunkIfPresentUnchecked(maxAllowedStatus);
+-		});
++		this.cache = cache;
++		this.jobLightEngine = cache.get(center.getPos().x(), center.getPos().z()).getGenerationLightEngine();
+ 		this.center = center;
+ 		this.level = level;
+ 		this.seed = level.getSeed();
+@@ -109,7 +109,7 @@ public class WorldGenRegion implements WorldGenLevel {
+ 		this.environmentAttributes = EnvironmentAttributeSystem.builder().addStaticLayers(this).build();
+ 	}
+ 
+-	public boolean isOldChunkAround(final ChunkPos pos, final int range) {
++	public boolean isOldChunkAround(final ChunkPos pos, final long range) {
+ 		return this.level.getChunkSource().chunkMap.isOldChunkAround(pos, range);
+ 	}
+ 
+@@ -123,17 +123,17 @@ public class WorldGenRegion implements WorldGenLevel {
+ 	}
+ 
+ 	@Override
+-	public ChunkAccess getChunk(final int chunkX, final int chunkZ) {
++	public ChunkAccess getChunk(final long chunkX, final long chunkZ) {
+ 		return this.getChunk(chunkX, chunkZ, ChunkStatus.EMPTY);
+ 	}
+ 
+ 	@Override
+-	public @Nullable ChunkAccess getChunk(final int chunkX, final int chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
+-		int distance = this.center.getPos().getChessboardDistance(chunkX, chunkZ);
++	public @Nullable ChunkAccess getChunk(final long chunkX, final long chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
++		long distance = this.center.getPos().getChessboardDistance(chunkX, chunkZ);
+ 		ChunkStatus maxAllowedStatus = distance >= this.generatingStep.directDependencies().size() ? null : this.generatingStep.directDependencies().get(distance);
+ 		ChunkAccess chunk;
+ 		if (maxAllowedStatus != null) {
+-			chunk = this.cache.get(chunkX, chunkZ);
++			chunk = this.cache.get(chunkX, chunkZ).getChunkIfPresentUnchecked(maxAllowedStatus);
+ 			if (chunk != null && targetStatus.isOrBefore(maxAllowedStatus)) {
+ 				return chunk;
+ 			}
+@@ -157,23 +157,23 @@ public class WorldGenRegion implements WorldGenLevel {
+ 	}
+ 
+ 	@Override
+-	public boolean hasChunk(final int chunkX, final int chunkZ) {
+-		int distance = this.center.getPos().getChessboardDistance(chunkX, chunkZ);
++	public boolean hasChunk(final long chunkX, final long chunkZ) {
++		long distance = this.center.getPos().getChessboardDistance(chunkX, chunkZ);
+ 		return distance < this.generatingStep.directDependencies().size();
+ 	}
+ 
+ 	@Override
+ 	public BlockState getBlockState(final BlockPos pos) {
+-		int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+-		int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
++		long chunkX = SectionPos.blockToSectionCoord(pos.getX());
++		long chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+ 		this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
+ 		return this.getChunk(chunkX, chunkZ).getBlockState(pos);
+ 	}
+ 
+ 	@Override
+ 	public FluidState getFluidState(final BlockPos pos) {
+-		int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+-		int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
++		long chunkX = SectionPos.blockToSectionCoord(pos.getX());
++		long chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+ 		this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
+ 		return this.getChunk(chunkX, chunkZ).getFluidState(pos);
+ 	}
+@@ -194,13 +194,14 @@ public class WorldGenRegion implements WorldGenLevel {
+ 	}
+ 
+ 	@Override
+-	public Holder<Biome> getUncachedNoiseBiome(final int quartX, final int quartY, final int quartZ) {
++	public Holder<Biome> getUncachedNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+ 		return this.uncachedBiomeResolver.getNoiseBiome(quartX, quartY, quartZ);
+ 	}
+ 
+ 	@Override
+ 	public LevelLightEngine getLightEngine() {
+-		return this.level.getLightEngine();
++		// DeepWorld (everything-cubic step 13): a generation job's own light (GenerationChunkHolder#getGenerationLightEngine).
++		return this.jobLightEngine != null ? this.jobLightEngine : this.level.getLightEngine();
+ 	}
+ 
+ 	@Override
+@@ -243,10 +244,10 @@ public class WorldGenRegion implements WorldGenLevel {
+ 		return null;
+ 	}
+ 
+-	private void warnIfReadOutsideWriteZone(final int chunkX, final int chunkZ) {
++	private void warnIfReadOutsideWriteZone(final long chunkX, final long chunkZ) {
+ 		if (this.centerChunkX != chunkX || this.centerChunkZ != chunkZ) {
+ 			if (!this.isWithinWriteZone(chunkX, chunkZ)) {
+-				int readDistance = Math.max(Math.abs(this.centerChunkX - chunkX), Math.abs(this.centerChunkZ - chunkZ));
++				long readDistance = Math.max(Math.abs(this.centerChunkX - chunkX), Math.abs(this.centerChunkZ - chunkZ));
+ 				String warning = "Detected unsafe terrain read during worldgen: reading from chunk ["
+ 					+ chunkX
+ 					+ ", "
+@@ -269,13 +270,13 @@ public class WorldGenRegion implements WorldGenLevel {
+ 
+ 	@Override
+ 	public BlockMatcher findBlocksIn(final BlockPos from, final BlockPos to) {
+-		int fromChunkX = SectionPos.blockToSectionCoord(from.getX());
+-		int fromChunkZ = SectionPos.blockToSectionCoord(from.getZ());
+-		int toChunkX = SectionPos.blockToSectionCoord(to.getX());
+-		int toChunkZ = SectionPos.blockToSectionCoord(to.getZ());
++		long fromChunkX = SectionPos.blockToSectionCoord(from.getX());
++		long fromChunkZ = SectionPos.blockToSectionCoord(from.getZ());
++		long toChunkX = SectionPos.blockToSectionCoord(to.getX());
++		long toChunkZ = SectionPos.blockToSectionCoord(to.getZ());
+ 
+-		for (int chunkZ = fromChunkZ; chunkZ <= toChunkZ; chunkZ++) {
+-			for (int chunkX = fromChunkX; chunkX <= toChunkX; chunkX++) {
++		for (long chunkZ = fromChunkZ; chunkZ <= toChunkZ; chunkZ++) {
++			for (long chunkX = fromChunkX; chunkX <= toChunkX; chunkX++) {
+ 				this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
+ 			}
+ 		}
+@@ -284,20 +285,20 @@ public class WorldGenRegion implements WorldGenLevel {
+ 	}
+ 
+ 	public boolean isWithinWriteZone(final BlockPos pos) {
+-		int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+-		int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
++		long chunkX = SectionPos.blockToSectionCoord(pos.getX());
++		long chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+ 		return this.isWithinWriteZone(chunkX, chunkZ);
+ 	}
+ 
+-	private boolean isWithinWriteZone(final int chunkX, final int chunkZ) {
++	private boolean isWithinWriteZone(final long chunkX, final long chunkZ) {
+ 		return Math.abs(this.centerChunkX - chunkX) <= this.writeRadius && Math.abs(this.centerChunkZ - chunkZ) <= this.writeRadius;
+ 	}
+ 
+ 	@Override
+ 	public boolean ensureCanWrite(final BlockPos pos) {
+ 		if (!this.isWithinWriteZone(pos)) {
+-			int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+-			int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
++			long chunkX = SectionPos.blockToSectionCoord(pos.getX());
++			long chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+ 			Util.logAndPauseIfInIde(
+ 				"Detected setBlock in a far chunk ["
+ 					+ chunkX
+@@ -326,7 +327,8 @@ public class WorldGenRegion implements WorldGenLevel {
+ 
+ 		ChunkAccess chunk = this.getChunk(pos);
+ 		BlockState oldState = chunk.setBlockState(pos, blockState, updateFlags);
+-		if (oldState != null) {
++		// DeepWorld (everything-cubic step 13): not for a generation job's temporary chunks; it registers its own chunk's.
++		if (oldState != null && this.jobLightEngine == null) {
+ 			this.level.updatePOIOnBlockStateChange(pos, oldState, blockState);
+ 		}
+ 
+@@ -340,9 +342,9 @@ public class WorldGenRegion implements WorldGenLevel {
+ 				}
+ 			} else {
+ 				CompoundTag tag = new CompoundTag();
+-				tag.putInt("x", pos.getX());
+-				tag.putInt("y", pos.getY());
+-				tag.putInt("z", pos.getZ());
++				tag.putCoordinate("x", pos.getX());
++				tag.putCoordinate("y", pos.getY());
++				tag.putCoordinate("z", pos.getZ());
+ 				tag.putString("id", "DUMMY");
+ 				chunk.setBlockEntityNbt(tag);
+ 			}
+@@ -366,8 +368,8 @@ public class WorldGenRegion implements WorldGenLevel {
+ 
+ 	@Override
+ 	public boolean addFreshEntity(final Entity entity) {
+-		int xc = SectionPos.blockToSectionCoord(entity.getBlockX());
+-		int zc = SectionPos.blockToSectionCoord(entity.getBlockZ());
++		long xc = SectionPos.blockToSectionCoord(entity.getBlockX());
++		long zc = SectionPos.blockToSectionCoord(entity.getBlockZ());
+ 		this.getChunk(xc, zc).addEntity(entity);
+ 		return true;
+ 	}
+@@ -453,9 +455,9 @@ public class WorldGenRegion implements WorldGenLevel {
+ 	}
+ 
+ 	@Override
+-	public int getHeight(final Heightmap.Types type, final int x, final int z) {
+-		int chunkX = SectionPos.blockToSectionCoord(x);
+-		int chunkZ = SectionPos.blockToSectionCoord(z);
++	public long getHeight(final Heightmap.Types type, final long x, final long z) {
++		long chunkX = SectionPos.blockToSectionCoord(x);
++		long chunkZ = SectionPos.blockToSectionCoord(z);
+ 		this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
+ 		return this.getChunk(chunkX, chunkZ).getHeight(type, x & 15, z & 15) + 1;
+ 	}
+@@ -509,13 +511,14 @@ public class WorldGenRegion implements WorldGenLevel {
+ 	}
+ 
+ 	@Override
+-	public int getMinY() {
+-		return this.level.getMinY();
++	public long getMinY() {
++		// DeepWorld (Goal 5): generation sees the generated range as its world, as in vanilla; nothing is generated outside it.
++		return this.level.getGeneratedMinY();
+ 	}
+ 
+ 	@Override
+-	public int getHeight() {
+-		return this.level.getHeight();
++	public long getHeight() {
++		return this.level.getGeneratedMaxY() - this.level.getGeneratedMinY() + 1L;
+ 	}
+ 
+ 	@Override

@@ -1,0 +1,17 @@
+--- a/net/minecraft/world/level/EmptyBlockGetter.java
++++ b/net/minecraft/world/level/EmptyBlockGetter.java
+@@ -27,12 +27,12 @@ public enum EmptyBlockGetter implements BlockGetter {
+ 	}
+ 
+ 	@Override
+-	public int getMinY() {
++	public long getMinY() {
+ 		return 0;
+ 	}
+ 
+ 	@Override
+-	public int getHeight() {
++	public long getHeight() {
+ 		return 0;
+ 	}
+ }

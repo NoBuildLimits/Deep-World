@@ -1,0 +1,123 @@
+--- a/net/minecraft/world/level/border/WorldBorder.java
++++ b/net/minecraft/world/level/border/WorldBorder.java
+@@ -19,8 +19,12 @@ import net.minecraft.world.phys.shapes.Shapes;
+ import net.minecraft.world.phys.shapes.VoxelShape;
+ 
+ public class WorldBorder extends SavedData {
+-	public static final double MAX_SIZE = 5.999997E7F;
+-	public static final double MAX_CENTER_COORDINATE = 2.9999984E7;
++	// DeepWorld (Goal 5): the border reaches the key's horizontal range (2^38 blocks either way, less a chunk), where
++	// vanilla's stops at 29 999 984. A saved border of exactly vanilla's greatest size is no border and becomes this one.
++	public static final double VANILLA_MAX_SIZE = 5.999997E7F;
++	public static final long ABSOLUTE_MAX_SIZE = net.minecraft.world.level.Level.MAX_LEVEL_SIZE - 16L;
++	public static final double MAX_SIZE = 2.0 * ABSOLUTE_MAX_SIZE;
++	public static final double MAX_CENTER_COORDINATE = ABSOLUTE_MAX_SIZE;
+ 	public static final Codec<WorldBorder> CODEC = WorldBorder.Settings.CODEC.xmap(WorldBorder::new, WorldBorder.Settings::new);
+ 	public static final SavedDataType<WorldBorder> TYPE = new SavedDataType<>(
+ 		Identifier.withDefaultNamespace("world_border"), WorldBorder::new, CODEC, DataFixTypes.SAVED_DATA_WORLD_BORDER
+@@ -34,8 +38,8 @@ public class WorldBorder extends SavedData {
+ 	private int warningBlocks = 5;
+ 	private double centerX;
+ 	private double centerZ;
+-	private int absoluteMaxSize = 29999984;
+-	private WorldBorder.BorderExtent extent = new WorldBorder.StaticBorderExtent(5.999997E7F);
++	private long absoluteMaxSize = ABSOLUTE_MAX_SIZE;
++	private WorldBorder.BorderExtent extent = new WorldBorder.StaticBorderExtent(MAX_SIZE);
+ 
+ 	public WorldBorder() {
+ 		this(WorldBorder.Settings.DEFAULT);
+@@ -213,12 +217,12 @@ public class WorldBorder extends SavedData {
+ 		this.listeners.remove(listener);
+ 	}
+ 
+-	public void setAbsoluteMaxSize(final int absoluteMaxSize) {
++	public void setAbsoluteMaxSize(final long absoluteMaxSize) {
+ 		this.absoluteMaxSize = absoluteMaxSize;
+ 		this.extent.onAbsoluteMaxSizeChange();
+ 	}
+ 
+-	public int getAbsoluteMaxSize() {
++	public long getAbsoluteMaxSize() {
+ 		return this.absoluteMaxSize;
+ 	}
+ 
+@@ -353,8 +357,8 @@ public class WorldBorder extends SavedData {
+ 		public double getMinX(final float deltaPartialTick) {
+ 			return Mth.clamp(
+ 				WorldBorder.this.getCenterX() - Mth.lerp(deltaPartialTick, this.getPreviousSize(), this.getSize()) / 2.0,
+-				-WorldBorder.this.absoluteMaxSize,
+-				WorldBorder.this.absoluteMaxSize
++				(double)-WorldBorder.this.absoluteMaxSize,
++				(double)WorldBorder.this.absoluteMaxSize
+ 			);
+ 		}
+ 
+@@ -362,8 +366,8 @@ public class WorldBorder extends SavedData {
+ 		public double getMinZ(final float deltaPartialTick) {
+ 			return Mth.clamp(
+ 				WorldBorder.this.getCenterZ() - Mth.lerp(deltaPartialTick, this.getPreviousSize(), this.getSize()) / 2.0,
+-				-WorldBorder.this.absoluteMaxSize,
+-				WorldBorder.this.absoluteMaxSize
++				(double)-WorldBorder.this.absoluteMaxSize,
++				(double)WorldBorder.this.absoluteMaxSize
+ 			);
+ 		}
+ 
+@@ -371,8 +375,8 @@ public class WorldBorder extends SavedData {
+ 		public double getMaxX(final float deltaPartialTick) {
+ 			return Mth.clamp(
+ 				WorldBorder.this.getCenterX() + Mth.lerp(deltaPartialTick, this.getPreviousSize(), this.getSize()) / 2.0,
+-				-WorldBorder.this.absoluteMaxSize,
+-				WorldBorder.this.absoluteMaxSize
++				(double)-WorldBorder.this.absoluteMaxSize,
++				(double)WorldBorder.this.absoluteMaxSize
+ 			);
+ 		}
+ 
+@@ -380,8 +384,8 @@ public class WorldBorder extends SavedData {
+ 		public double getMaxZ(final float deltaPartialTick) {
+ 			return Mth.clamp(
+ 				WorldBorder.this.getCenterZ() + Mth.lerp(deltaPartialTick, this.getPreviousSize(), this.getSize()) / 2.0,
+-				-WorldBorder.this.absoluteMaxSize,
+-				WorldBorder.this.absoluteMaxSize
++				(double)-WorldBorder.this.absoluteMaxSize,
++				(double)WorldBorder.this.absoluteMaxSize
+ 			);
+ 		}
+ 
+@@ -456,16 +460,16 @@ public class WorldBorder extends SavedData {
+ 	public record Settings(
+ 		double centerX, double centerZ, double damagePerBlock, double safeZone, int warningBlocks, int warningTime, double size, long lerpTime, double lerpTarget
+ 	) {
+-		public static final WorldBorder.Settings DEFAULT = new WorldBorder.Settings(0.0, 0.0, 0.2, 5.0, 5, 300, 5.999997E7F, 0L, 0.0);
++		public static final WorldBorder.Settings DEFAULT = new WorldBorder.Settings(0.0, 0.0, 0.2, 5.0, 5, 300, MAX_SIZE, 0L, 0.0);
+ 		public static final Codec<WorldBorder.Settings> CODEC = RecordCodecBuilder.create(
+ 			i -> i.group(
+-					Codec.doubleRange(-2.9999984E7, 2.9999984E7).fieldOf("center_x").forGetter(WorldBorder.Settings::centerX),
+-					Codec.doubleRange(-2.9999984E7, 2.9999984E7).fieldOf("center_z").forGetter(WorldBorder.Settings::centerZ),
++					Codec.doubleRange(-MAX_CENTER_COORDINATE, MAX_CENTER_COORDINATE).fieldOf("center_x").forGetter(WorldBorder.Settings::centerX),
++					Codec.doubleRange(-MAX_CENTER_COORDINATE, MAX_CENTER_COORDINATE).fieldOf("center_z").forGetter(WorldBorder.Settings::centerZ),
+ 					Codec.DOUBLE.fieldOf("damage_per_block").forGetter(WorldBorder.Settings::damagePerBlock),
+ 					Codec.DOUBLE.fieldOf("safe_zone").forGetter(WorldBorder.Settings::safeZone),
+ 					Codec.INT.fieldOf("warning_blocks").forGetter(WorldBorder.Settings::warningBlocks),
+ 					Codec.INT.fieldOf("warning_time").forGetter(WorldBorder.Settings::warningTime),
+-					Codec.DOUBLE.fieldOf("size").forGetter(WorldBorder.Settings::size),
++					Codec.DOUBLE.xmap(size -> size == VANILLA_MAX_SIZE ? MAX_SIZE : size, size -> size).fieldOf("size").forGetter(WorldBorder.Settings::size),
+ 					Codec.LONG.fieldOf("lerp_time").forGetter(WorldBorder.Settings::lerpTime),
+ 					Codec.DOUBLE.fieldOf("lerp_target").forGetter(WorldBorder.Settings::lerpTarget)
+ 				)
+@@ -546,10 +550,10 @@ public class WorldBorder extends SavedData {
+ 		}
+ 
+ 		private void updateBox() {
+-			this.minX = Mth.clamp(WorldBorder.this.getCenterX() - this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
+-			this.minZ = Mth.clamp(WorldBorder.this.getCenterZ() - this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
+-			this.maxX = Mth.clamp(WorldBorder.this.getCenterX() + this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
+-			this.maxZ = Mth.clamp(WorldBorder.this.getCenterZ() + this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
++			this.minX = Mth.clamp(WorldBorder.this.getCenterX() - this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
++			this.minZ = Mth.clamp(WorldBorder.this.getCenterZ() - this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
++			this.maxX = Mth.clamp(WorldBorder.this.getCenterX() + this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
++			this.maxZ = Mth.clamp(WorldBorder.this.getCenterZ() + this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
+ 			this.shape = Shapes.join(
+ 				Shapes.INFINITY,
+ 				Shapes.box(

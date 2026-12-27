@@ -1,0 +1,21 @@
+--- a/net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight.java
++++ b/net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight.java
+@@ -34,14 +34,14 @@ public class BiasedToBottomHeight extends HeightProvider {
+ 	}
+ 
+ 	@Override
+-	public int sample(final RandomSource random, final WorldGenerationContext context) {
+-		int min = this.minInclusive.resolveY(context);
+-		int max = this.maxInclusive.resolveY(context);
++	public long sample(final RandomSource random, final WorldGenerationContext context) {
++		long min = this.minInclusive.resolveY(context);
++		long max = this.maxInclusive.resolveY(context);
+ 		if (max - min - this.inner + 1 <= 0) {
+ 			LOGGER.warn("Empty height range: {}", this);
+ 			return min;
+ 		} else {
+-			int limit = random.nextInt(max - min - this.inner + 1);
++			int limit = random.nextInt(Math.toIntExact(max - min - this.inner + 1));
+ 			return random.nextInt(limit + this.inner) + min;
+ 		}
+ 	}

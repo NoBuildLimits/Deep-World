@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool.java
++++ b/net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool.java
+@@ -85,7 +85,7 @@ public class StructureTemplatePool {
+ 			this.maxSize = this.templates
+ 				.stream()
+ 				.filter(t -> t != EmptyPoolElement.INSTANCE)
+-				.mapToInt(t -> t.getBoundingBox(manager, BlockPos.ZERO, Rotation.NONE).getYSpan())
++				.mapToInt(t -> Math.toIntExact(t.getBoundingBox(manager, BlockPos.ZERO, Rotation.NONE).getYSpan()))
+ 				.max()
+ 				.orElse(0);
+ 		}

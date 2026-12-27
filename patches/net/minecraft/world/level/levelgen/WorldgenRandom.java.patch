@@ -1,0 +1,38 @@
+--- a/net/minecraft/world/level/levelgen/WorldgenRandom.java
++++ b/net/minecraft/world/level/levelgen/WorldgenRandom.java
+@@ -39,7 +39,7 @@ public class WorldgenRandom extends LegacyRandomSource {
+ 		}
+ 	}
+ 
+-	public long setDecorationSeed(final long seed, final int chunkX, final int chunkZ) {
++	public long setDecorationSeed(final long seed, final long chunkX, final long chunkZ) {
+ 		this.setSeed(seed);
+ 		long xScale = this.nextLong() | 1L;
+ 		long zScale = this.nextLong() | 1L;
+@@ -53,7 +53,7 @@ public class WorldgenRandom extends LegacyRandomSource {
+ 		this.setSeed(result);
+ 	}
+ 
+-	public void setLargeFeatureSeed(final long seed, final int chunkX, final int chunkZ) {
++	public void setLargeFeatureSeed(final long seed, final long chunkX, final long chunkZ) {
+ 		this.setSeed(seed);
+ 		long xScale = this.nextLong();
+ 		long zScale = this.nextLong();
+@@ -61,13 +61,14 @@ public class WorldgenRandom extends LegacyRandomSource {
+ 		this.setSeed(result);
+ 	}
+ 
+-	public void setLargeFeatureWithSalt(final long seed, final int x, final int z, final int blend) {
++	public void setLargeFeatureWithSalt(final long seed, final long x, final long z, final long blend) {
+ 		long result = x * 341873128712L + z * 132897987541L + seed + blend;
+ 		this.setSeed(result);
+ 	}
+ 
+-	public static RandomSource seedSlimeChunk(final int x, final int z, final long seed, final long salt) {
+-		return RandomSource.createThreadLocalInstance(seed + x * x * 4987142 + x * 5947611 + z * z * 4392871L + z * 389711 ^ salt);
++	public static RandomSource seedSlimeChunk(final long x, final long z, final long seed, final long salt) {
++		// DeepWorld (Goal 5): vanilla multiplies ints here and lets them overflow; the casts keep its value.
++		return RandomSource.createThreadLocalInstance(seed + (int)(x * x * 4987142) + (int)(x * 5947611) + (int)(z * z) * 4392871L + (int)(z * 389711) ^ salt);
+ 	}
+ 
+ 	public enum Algorithm {

@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/attribute/EnvironmentAttributeSystem.java
++++ b/net/minecraft/world/attribute/EnvironmentAttributeSystem.java
+@@ -95,7 +95,7 @@ public class EnvironmentAttributeSystem implements EnvironmentAttributeReader {
+ 				}
+ 
+ 				Holder<Biome> biome = attribute.isFullResolutionBiomes()
+-					? biomeManager.getBiome(Mth.floor(pos.x), Mth.floor(pos.y), Mth.floor(pos.z))
++					? biomeManager.getBiome(Mth.lfloor(pos.x), Mth.lfloor(pos.y), Mth.lfloor(pos.z))
+ 					: biomeManager.getNoiseBiomeAtPosition(pos.x, pos.y, pos.z);
+ 				return biome.value().getAttributes().applyModifier(attribute, baseValue);
+ 			}

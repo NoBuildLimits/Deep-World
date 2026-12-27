@@ -1,0 +1,33 @@
+--- a/net/minecraft/world/level/levelgen/feature/treedecorators/PlaceOnGroundDecorator.java
++++ b/net/minecraft/world/level/levelgen/feature/treedecorators/PlaceOnGroundDecorator.java
+@@ -46,11 +46,11 @@ public class PlaceOnGroundDecorator extends TreeDecorator {
+ 		List<BlockPos> blockPositions = TreeFeature.getLowestTrunkOrRootOfTree(context);
+ 		if (!blockPositions.isEmpty()) {
+ 			BlockPos origin = blockPositions.getFirst();
+-			int minY = origin.getY();
+-			int minX = origin.getX();
+-			int maxX = origin.getX();
+-			int minZ = origin.getZ();
+-			int maxZ = origin.getZ();
++			long minY = origin.getY();
++			long minX = origin.getX();
++			long maxX = origin.getX();
++			long minZ = origin.getZ();
++			long maxZ = origin.getZ();
+ 
+ 			for (BlockPos position : blockPositions) {
+ 				if (position.getY() == minY) {
+@@ -67,9 +67,10 @@ public class PlaceOnGroundDecorator extends TreeDecorator {
+ 
+ 			for (int i = 0; i < this.tries; i++) {
+ 				pos.set(
+-					random.nextIntBetweenInclusive(bb.minX(), bb.maxX()),
+-					random.nextIntBetweenInclusive(bb.minY(), bb.maxY()),
+-					random.nextIntBetweenInclusive(bb.minZ(), bb.maxZ())
++					// DeepWorld (Goal 5): the same draws as vanilla's, taken from the box's corner: a coordinate may be beyond an int.
++					bb.minX() + random.nextInt(Math.toIntExact(bb.maxX() - bb.minX() + 1)),
++					bb.minY() + random.nextInt(Math.toIntExact(bb.maxY() - bb.minY() + 1)),
++					bb.minZ() + random.nextInt(Math.toIntExact(bb.maxZ() - bb.minZ() + 1))
+ 				);
+ 				this.attemptToPlaceBlockAbove(context, pos);
+ 			}

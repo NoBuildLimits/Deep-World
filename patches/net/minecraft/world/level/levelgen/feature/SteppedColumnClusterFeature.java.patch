@@ -1,0 +1,24 @@
+--- a/net/minecraft/world/level/levelgen/feature/SteppedColumnClusterFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/SteppedColumnClusterFeature.java
+@@ -118,7 +118,9 @@ public record SteppedColumnClusterFeature(
+ 	}
+ 
+ 	private @Nullable BlockPos findSurface(final WorldGenLevel level, final int lavaSeaLevel, final BlockPos.MutableBlockPos cursor, int limit) {
+-		while (cursor.getY() > level.getMinY() + 1 && limit > 0) {
++		long scanFloor = level.scanFloor(cursor.getY());
++
++		while (cursor.getY() > scanFloor + 1 && limit > 0) {
+ 			limit--;
+ 			if (this.canPlaceAt(level, cursor)) {
+ 				return cursor;
+@@ -141,7 +143,9 @@ public record SteppedColumnClusterFeature(
+ 	}
+ 
+ 	private @Nullable BlockPos findAir(final LevelAccessor level, final BlockPos.MutableBlockPos cursor, int limit) {
+-		while (cursor.getY() <= level.getMaxY() && limit > 0) {
++		long scanCeiling = level.scanCeiling(cursor.getY());
++
++		while (cursor.getY() <= scanCeiling && limit > 0) {
+ 			limit--;
+ 			BlockState blockState = level.getBlockState(cursor);
+ 			if (blockState.is(this.cannotPlaceOn)) {

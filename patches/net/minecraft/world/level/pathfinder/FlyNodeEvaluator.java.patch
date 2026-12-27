@@ -1,0 +1,63 @@
+--- a/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java
+@@ -34,7 +34,7 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
+ 
+ 	@Override
+ 	public Node getStart() {
+-		int startY;
++		long startY;
+ 		if (this.canFloat() && this.mob.isInWater()) {
+ 			startY = this.mob.getBlockY();
+ 			BlockPos.MutableBlockPos reusableBlockPos = new BlockPos.MutableBlockPos(this.mob.getX(), startY, this.mob.getZ());
+@@ -46,7 +46,7 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
+ 				reusableBlockPos.set(this.mob.getX(), ++startY, this.mob.getZ());
+ 			}
+ 		} else {
+-			startY = Mth.floor(this.mob.getY() + 0.5);
++			startY = Mth.lfloor(this.mob.getY() + 0.5);
+ 		}
+ 
+ 		BlockPos startPos = BlockPos.containing(this.mob.getX(), startY, this.mob.getZ());
+@@ -264,7 +264,7 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
+ 		return node != null && !node.closed;
+ 	}
+ 
+-	protected @Nullable Node findAcceptedNode(final int x, final int y, final int z) {
++	protected @Nullable Node findAcceptedNode(final long x, final long y, final long z) {
+ 		Node best = null;
+ 		PathType pathType = this.getCachedPathType(x, y, z);
+ 		float pathCost = this.mob.getPathfindingMalus(pathType);
+@@ -281,12 +281,12 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
+ 	}
+ 
+ 	@Override
+-	protected PathType getCachedPathType(final int x, final int y, final int z) {
++	protected PathType getCachedPathType(final long x, final long y, final long z) {
+ 		return this.pathTypeByPosCache.computeIfAbsent(BlockPos.asLong(x, y, z), key -> this.getPathTypeOfMob(this.currentContext, x, y, z, this.mob));
+ 	}
+ 
+ 	@Override
+-	public PathType getPathType(final PathfindingContext context, final int x, final int y, final int z) {
++	public PathType getPathType(final PathfindingContext context, final long x, final long y, final long z) {
+ 		PathType blockPathType = context.getPathTypeFromState(x, y, z);
+ 		if (blockPathType == PathType.OPEN && y >= context.level().getMinY() + 1) {
+ 			BlockPos belowPos = new BlockPos(x, y - 1, z);
+@@ -332,12 +332,12 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
+ 		return BlockPos.randomBetweenClosed(
+ 			mob.getRandom(),
+ 			10,
+-			Mth.floor(inflatedBoundingBox.minX),
+-			Mth.floor(inflatedBoundingBox.minY),
+-			Mth.floor(inflatedBoundingBox.minZ),
+-			Mth.floor(inflatedBoundingBox.maxX),
+-			Mth.floor(inflatedBoundingBox.maxY),
+-			Mth.floor(inflatedBoundingBox.maxZ)
++			Mth.lfloor(inflatedBoundingBox.minX),
++			Mth.lfloor(inflatedBoundingBox.minY),
++			Mth.lfloor(inflatedBoundingBox.minZ),
++			Mth.lfloor(inflatedBoundingBox.maxX),
++			Mth.lfloor(inflatedBoundingBox.maxY),
++			Mth.lfloor(inflatedBoundingBox.maxZ)
+ 		);
+ 	}
+ }

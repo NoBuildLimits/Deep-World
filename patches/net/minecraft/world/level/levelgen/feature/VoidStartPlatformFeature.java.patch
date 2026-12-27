@@ -1,0 +1,22 @@
+--- a/net/minecraft/world/level/levelgen/feature/VoidStartPlatformFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/VoidStartPlatformFeature.java
+@@ -20,7 +20,7 @@ public record VoidStartPlatformFeature() implements Feature {
+ 		return CODEC;
+ 	}
+ 
+-	private static int checkerboardDistance(final int xa, final int za, final int xb, final int zb) {
++	private static long checkerboardDistance(final long xa, final long za, final long xb, final long zb) {
+ 		return Math.max(Math.abs(xa - xb), Math.abs(za - zb));
+ 	}
+ 
+@@ -34,8 +34,8 @@ public record VoidStartPlatformFeature() implements Feature {
+ 		BlockPos platformOrigin = PLATFORM_OFFSET.atY(origin.getY() + PLATFORM_OFFSET.getY());
+ 		BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+ 
+-		for (int z = currentChunkPos.getMinBlockZ(); z <= currentChunkPos.getMaxBlockZ(); z++) {
+-			for (int x = currentChunkPos.getMinBlockX(); x <= currentChunkPos.getMaxBlockX(); x++) {
++		for (long z = currentChunkPos.getMinBlockZ(); z <= currentChunkPos.getMaxBlockZ(); z++) {
++			for (long x = currentChunkPos.getMinBlockX(); x <= currentChunkPos.getMaxBlockX(); x++) {
+ 				if (checkerboardDistance(platformOrigin.getX(), platformOrigin.getZ(), x, z) <= 16) {
+ 					blockPos.set(x, platformOrigin.getY(), z);
+ 					if (blockPos.equals(platformOrigin)) {

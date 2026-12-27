@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/data/models/blockstates/PropertyValueList.java
++++ b/net/minecraft/client/data/models/blockstates/PropertyValueList.java
+@@ -29,6 +29,6 @@ public record PropertyValueList(List<Value<?>> values) {
+ 
+ 	@Override
+ 	public String toString() {
+-		return (R)this.getKey();
++		return this.getKey();
+ 	}
+ }

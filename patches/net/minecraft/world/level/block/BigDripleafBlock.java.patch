@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/level/block/BigDripleafBlock.java
++++ b/net/minecraft/world/level/block/BigDripleafBlock.java
+@@ -95,7 +95,7 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Simp
+ 			pos.move(Direction.UP);
+ 		}
+ 
+-		int leafY = stemBottomPos.getY() + height - 1;
++		long leafY = stemBottomPos.getY() + height - 1;
+ 		pos.setY(stemBottomPos.getY());
+ 
+ 		while (pos.getY() < leafY) {
+@@ -227,7 +227,7 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Simp
+ 	}
+ 
+ 	private static boolean canEntityTilt(final BlockPos pos, final Entity entity) {
+-		return entity.onGround() && entity.position().y > pos.getY() + 0.6875F;
++		return entity.onGround() && entity.position().y > (double)pos.getY() + 0.6875F;
+ 	}
+ 
+ 	private void setTiltAndScheduleTick(final BlockState state, final Level level, final BlockPos pos, final Tilt tilt, final @Nullable SoundEvent sound) {

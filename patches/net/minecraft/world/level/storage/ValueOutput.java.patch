@@ -1,0 +1,18 @@
+--- a/net/minecraft/world/level/storage/ValueOutput.java
++++ b/net/minecraft/world/level/storage/ValueOutput.java
+@@ -23,6 +23,15 @@ public interface ValueOutput extends FabricValueOutput {
+ 
+ 	void putLong(String name, long value);
+ 
++	/** DeepWorld (Goal 5): a coordinate: vanilla's int where it fits, a long beyond; read with {@code getLongOr}. */
++	default void putCoordinate(final String name, final long value) {
++		if (value == (int)value) {
++			this.putInt(name, (int)value);
++		} else {
++			this.putLong(name, value);
++		}
++	}
++
+ 	void putFloat(String name, float value);
+ 
+ 	void putDouble(String name, double value);

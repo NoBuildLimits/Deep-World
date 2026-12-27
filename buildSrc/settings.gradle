@@ -1,0 +1,5 @@
+// Copyright (c) 2026 Leander Kioutsoukis
+// SPDX-License-Identifier: MPL-2.0
+// Build logic for the patched game (Goal 3): Loom is on this classpath so the root build can
+// register a Minecraft jar processor. Its version comes from the root gradle.properties.
+rootProject.name = 'buildSrc'

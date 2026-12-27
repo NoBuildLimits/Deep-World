@@ -1,0 +1,130 @@
+--- a/net/minecraft/world/item/MapItem.java
++++ b/net/minecraft/world/item/MapItem.java
+@@ -41,7 +41,7 @@ public class MapItem extends Item {
+ 	}
+ 
+ 	public static ItemStack create(
+-		final ServerLevel level, final int originX, final int originZ, final byte scale, final boolean trackPosition, final boolean unlimitedTracking
++		final ServerLevel level, final long originX, final long originZ, final byte scale, final boolean trackPosition, final boolean unlimitedTracking
+ 	) {
+ 		ItemStack map = new ItemStack(Items.FILLED_MAP);
+ 		applyNewSavedData(level, map, originX, originZ, scale, trackPosition, unlimitedTracking);
+@@ -51,8 +51,8 @@ public class MapItem extends Item {
+ 	public static void applyNewSavedData(
+ 		final ServerLevel level,
+ 		final ItemStack map,
+-		final int originX,
+-		final int originZ,
++		final long originX,
++		final long originZ,
+ 		final byte scale,
+ 		final boolean trackPosition,
+ 		final boolean unlimitedTracking
+@@ -72,8 +72,8 @@ public class MapItem extends Item {
+ 
+ 	private static MapId createNewSavedData(
+ 		final ServerLevel level,
+-		final int xSpawn,
+-		final int zSpawn,
++		final long xSpawn,
++		final long zSpawn,
+ 		final int scale,
+ 		final boolean trackingPosition,
+ 		final boolean unlimitedTracking,
+@@ -88,10 +88,10 @@ public class MapItem extends Item {
+ 	public void update(final Level level, final Entity player, final MapItemSavedData data) {
+ 		if (level.dimension() == data.dimension && player instanceof Player player2) {
+ 			int scale = 1 << data.scale;
+-			int centerX = data.centerX;
+-			int centerZ = data.centerZ;
+-			int playerImgX = Mth.floor(player.getX() - centerX) / scale + 64;
+-			int playerImgY = Mth.floor(player.getZ() - centerZ) / scale + 64;
++			long centerX = data.centerX;
++			long centerZ = data.centerZ;
++			long playerImgX = Mth.lfloor(player.getX() - centerX) / scale + 64;
++			long playerImgY = Mth.lfloor(player.getZ() - centerZ) / scale + 64;
+ 			int radius = 128 / scale;
+ 			if (level.dimensionType().hasCeiling()) {
+ 				radius /= 2;
+@@ -103,24 +103,24 @@ public class MapItem extends Item {
+ 			BlockPos.MutableBlockPos belowPos = new BlockPos.MutableBlockPos();
+ 			boolean foundConsecutiveChanges = false;
+ 
+-			for (int imgX = playerImgX - radius + 1; imgX < playerImgX + radius; imgX++) {
++			for (long imgX = playerImgX - radius + 1; imgX < playerImgX + radius; imgX++) {
+ 				if ((imgX & 15) == (holdingPlayer.step & 15) || foundConsecutiveChanges) {
+ 					foundConsecutiveChanges = false;
+ 					double previousAverageAreaHeight = 0.0;
+ 
+-					for (int imgY = playerImgY - radius - 1; imgY < playerImgY + radius; imgY++) {
++					for (long imgY = playerImgY - radius - 1; imgY < playerImgY + radius; imgY++) {
+ 						if (imgX >= 0 && imgY >= -1 && imgX < 128 && imgY < 128) {
+-							int distanceToPlayerSqr = Mth.square(imgX - playerImgX) + Mth.square(imgY - playerImgY);
++							long distanceToPlayerSqr = Mth.square(imgX - playerImgX) + Mth.square(imgY - playerImgY);
+ 							boolean ditherBlack = distanceToPlayerSqr > (radius - 2) * (radius - 2);
+-							int averagingAreaMinX = (centerX / scale + imgX - 64) * scale;
+-							int averagingAreaMinZ = (centerZ / scale + imgY - 64) * scale;
++							long averagingAreaMinX = (centerX / scale + imgX - 64) * scale;
++							long averagingAreaMinZ = (centerZ / scale + imgY - 64) * scale;
+ 							Multiset<MapColor> colorCount = LinkedHashMultiset.create();
+ 							LevelChunk chunk = level.getChunk(SectionPos.blockToSectionCoord(averagingAreaMinX), SectionPos.blockToSectionCoord(averagingAreaMinZ));
+ 							if (!chunk.isEmpty()) {
+ 								int waterDepth = 0;
+ 								double averageAreaHeight = 0.0;
+ 								if (level.dimensionType().hasCeiling()) {
+-									int ceilingNoise = averagingAreaMinX + averagingAreaMinZ * 231871;
++									long ceilingNoise = averagingAreaMinX + averagingAreaMinZ * 231871;
+ 									ceilingNoise = ceilingNoise * ceilingNoise * 31287121 + ceilingNoise * 11;
+ 									if ((ceilingNoise >> 20 & 1) == 0) {
+ 										colorCount.add(Blocks.DIRT.defaultBlockState().getMapColor(level, BlockPos.ZERO), 10);
+@@ -133,18 +133,20 @@ public class MapItem extends Item {
+ 									for (int averagingAreaDeltaX = 0; averagingAreaDeltaX < scale; averagingAreaDeltaX++) {
+ 										for (int averagingAreaDeltaZ = 0; averagingAreaDeltaZ < scale; averagingAreaDeltaZ++) {
+ 											blockPos.set(averagingAreaMinX + averagingAreaDeltaX, 0, averagingAreaMinZ + averagingAreaDeltaZ);
+-											int columnY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, blockPos.getX(), blockPos.getZ()) + 1;
++											long columnY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, blockPos.getX(), blockPos.getZ()) + 1;
+ 											BlockState state;
+-											if (columnY <= level.getMinY()) {
++											// DeepWorld (Goal 5): the map looks down to the generated range's bottom, not the extent's.
++											long mapFloor = level.scanFloor(columnY);
++											if (columnY <= mapFloor) {
+ 												state = Blocks.BEDROCK.defaultBlockState();
+ 											} else {
+ 												do {
+ 													blockPos.setY(--columnY);
+ 													state = chunk.getBlockState(blockPos);
+-												} while (state.getMapColor(level, blockPos) == MapColor.NONE && columnY > level.getMinY());
++												} while (state.getMapColor(level, blockPos) == MapColor.NONE && columnY > mapFloor);
+ 
+-												if (columnY > level.getMinY() && !state.getFluidState().isEmpty()) {
+-													int solidY = columnY - 1;
++												if (columnY > mapFloor && !state.getFluidState().isEmpty()) {
++													long solidY = columnY - 1;
+ 													belowPos.set(blockPos);
+ 
+ 													BlockState belowBlock;
+@@ -152,7 +154,7 @@ public class MapItem extends Item {
+ 														belowPos.setY(solidY--);
+ 														belowBlock = chunk.getBlockState(belowPos);
+ 														waterDepth++;
+-													} while (solidY > level.getMinY() && !belowBlock.getFluidState().isEmpty());
++													} while (solidY > mapFloor && !belowBlock.getFluidState().isEmpty());
+ 
+ 													state = this.getCorrectStateForFluidBlock(level, state, blockPos);
+ 												}
+@@ -214,11 +216,11 @@ public class MapItem extends Item {
+ 		if (data != null) {
+ 			if (level.dimension() == data.dimension) {
+ 				int scale = 1 << data.scale;
+-				int centerX = data.centerX;
+-				int centerZ = data.centerZ;
++				long centerX = data.centerX;
++				long centerZ = data.centerZ;
+ 				boolean[] isBiomeWatery = new boolean[16384];
+-				int unscaledStartX = centerX / scale - 64;
+-				int unscaledStartZ = centerZ / scale - 64;
++				long unscaledStartX = centerX / scale - 64;
++				long unscaledStartZ = centerZ / scale - 64;
+ 				int biomeSampleY = level.getSeaLevel();
+ 				BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 

@@ -1,0 +1,99 @@
+--- a/net/minecraft/world/level/block/entity/StructureBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/StructureBlockEntity.java
+@@ -83,12 +83,12 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
+ 		output.putString("name", this.getStructureName());
+ 		output.putString("author", this.author);
+ 		output.putString("metadata", this.metaData);
+-		output.putInt("posX", this.structurePos.getX());
+-		output.putInt("posY", this.structurePos.getY());
+-		output.putInt("posZ", this.structurePos.getZ());
+-		output.putInt("sizeX", this.structureSize.getX());
+-		output.putInt("sizeY", this.structureSize.getY());
+-		output.putInt("sizeZ", this.structureSize.getZ());
++		output.putInt("posX", Math.toIntExact(this.structurePos.getX()));
++		output.putInt("posY", Math.toIntExact(this.structurePos.getY()));
++		output.putInt("posZ", Math.toIntExact(this.structurePos.getZ()));
++		output.putInt("sizeX", Math.toIntExact(this.structureSize.getX()));
++		output.putInt("sizeY", Math.toIntExact(this.structureSize.getY()));
++		output.putInt("sizeZ", Math.toIntExact(this.structureSize.getZ()));
+ 		output.store("rotation", Rotation.LEGACY_CODEC, this.rotation);
+ 		output.store("mirror", Mirror.LEGACY_CODEC, this.mirror);
+ 		output.store("mode", StructureMode.LEGACY_CODEC, this.mode);
+@@ -107,13 +107,13 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
+ 		this.setStructureName(input.getStringOr("name", ""));
+ 		this.author = input.getStringOr("author", "");
+ 		this.metaData = input.getStringOr("metadata", "");
+-		int xOffset = Mth.clamp(input.getIntOr("posX", DEFAULT_POS.getX()), -48, 48);
+-		int yOffset = Mth.clamp(input.getIntOr("posY", DEFAULT_POS.getY()), -48, 48);
+-		int zOffset = Mth.clamp(input.getIntOr("posZ", DEFAULT_POS.getZ()), -48, 48);
++		int xOffset = Mth.clamp(input.getIntOr("posX", Math.toIntExact(DEFAULT_POS.getX())), -48, 48);
++		int yOffset = Mth.clamp(input.getIntOr("posY", Math.toIntExact(DEFAULT_POS.getY())), -48, 48);
++		int zOffset = Mth.clamp(input.getIntOr("posZ", Math.toIntExact(DEFAULT_POS.getZ())), -48, 48);
+ 		this.structurePos = new BlockPos(xOffset, yOffset, zOffset);
+-		int width = Mth.clamp(input.getIntOr("sizeX", DEFAULT_SIZE.getX()), 0, 48);
+-		int height = Mth.clamp(input.getIntOr("sizeY", DEFAULT_SIZE.getY()), 0, 48);
+-		int depth = Mth.clamp(input.getIntOr("sizeZ", DEFAULT_SIZE.getZ()), 0, 48);
++		int width = Mth.clamp(input.getIntOr("sizeX", Math.toIntExact(DEFAULT_SIZE.getX())), 0, 48);
++		int height = Mth.clamp(input.getIntOr("sizeY", Math.toIntExact(DEFAULT_SIZE.getY())), 0, 48);
++		int depth = Mth.clamp(input.getIntOr("sizeZ", Math.toIntExact(DEFAULT_SIZE.getZ())), 0, 48);
+ 		this.structureSize = new Vec3i(width, height, depth);
+ 		this.rotation = input.read("rotation", Rotation.LEGACY_CODEC).orElse(DEFAULT_ROTATION);
+ 		this.mirror = input.read("mirror", Mirror.LEGACY_CODEC).orElse(DEFAULT_MIRROR);
+@@ -270,9 +270,9 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
+ 
+ 		BlockPos pos = this.getBlockPos();
+ 		return getEnclosingBoundingBox(this.level, pos, this.structureName).filter(bb -> {
+-			int deltaX = bb.maxX() - bb.minX();
+-			int deltaY = bb.maxY() - bb.minY();
+-			int deltaZ = bb.maxZ() - bb.minZ();
++			long deltaX = bb.maxX() - bb.minX();
++			long deltaY = bb.maxY() - bb.minY();
++			long deltaZ = bb.maxZ() - bb.minZ();
+ 			if (deltaX > 1 && deltaY > 1 && deltaZ > 1) {
+ 				this.structurePos = new BlockPos(bb.minX() - pos.getX() + 1, bb.minY() - pos.getY() + 1, bb.minZ() - pos.getZ() + 1);
+ 				this.structureSize = new Vec3i(deltaX - 1, deltaY - 1, deltaZ - 1);
+@@ -289,8 +289,8 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
+ 	private static Optional<BoundingBox> getEnclosingBoundingBox(final Level level, final BlockPos selfPos, final Identifier structureName) {
+ 		MutableInt cornerCount = new MutableInt();
+ 		MutableObject<BoundingBox> result = new MutableObject<>();
+-		BlockPos corner1 = new BlockPos(selfPos.getX() - 80, level.getMinY(), selfPos.getZ() - 80);
+-		BlockPos corner2 = new BlockPos(selfPos.getX() + 80, level.getMaxY(), selfPos.getZ() + 80);
++		BlockPos corner1 = new BlockPos(selfPos.getX() - 80, level.scanFloor(selfPos.getY()), selfPos.getZ() - 80);
++		BlockPos corner2 = new BlockPos(selfPos.getX() + 80, level.scanCeiling(selfPos.getY()), selfPos.getZ() + 80);
+ 		level.findBlocksIn(corner1, corner2)
+ 			.filterState(state -> state.is(Blocks.STRUCTURE_BLOCK))
+ 			.forEach((pos, var5x) -> level.getBlockEntity(pos, BlockEntityTypes.STRUCTURE_BLOCK).ifPresent(blockEntity -> {
+@@ -486,12 +486,12 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
+ 	public BoundingBoxRenderable.RenderableBox getRenderableBox() {
+ 		BlockPos pos = this.getStructurePos();
+ 		Vec3i size = this.getStructureSize();
+-		int xOrigin = pos.getX();
+-		int zOrigin = pos.getZ();
+-		int y0 = pos.getY();
+-		int y1 = y0 + size.getY();
+-		int xDiff;
+-		int zDiff;
++		long xOrigin = pos.getX();
++		long zOrigin = pos.getZ();
++		long y0 = pos.getY();
++		long y1 = y0 + size.getY();
++		long xDiff;
++		long zDiff;
+ 		switch (this.mirror) {
+ 			case LEFT_RIGHT:
+ 				xDiff = size.getX();
+@@ -506,10 +506,10 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
+ 				zDiff = size.getZ();
+ 		}
+ 
+-		int x0;
+-		int z0;
+-		int x1;
+-		int z1;
++		long x0;
++		long z0;
++		long x1;
++		long z1;
+ 		switch (this.rotation) {
+ 			case CLOCKWISE_90:
+ 				x0 = zDiff < 0 ? xOrigin : xOrigin + 1;

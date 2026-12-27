@@ -1,0 +1,48 @@
+--- a/net/minecraft/world/level/BlockGetter.java
++++ b/net/minecraft/world/level/BlockGetter.java
+@@ -123,9 +123,9 @@ public interface BlockGetter extends LevelHeightAccessor, FabricBlockGetter {
+ 		double fromX = Mth.lerp(-1.0E-7, from.x, to.x);
+ 		double fromY = Mth.lerp(-1.0E-7, from.y, to.y);
+ 		double fromZ = Mth.lerp(-1.0E-7, from.z, to.z);
+-		int currentBlockX = Mth.floor(fromX);
+-		int currentBlockY = Mth.floor(fromY);
+-		int currentBlockZ = Mth.floor(fromZ);
++		long currentBlockX = Mth.lfloor(fromX);
++		long currentBlockY = Mth.lfloor(fromY);
++		long currentBlockZ = Mth.lfloor(fromZ);
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(currentBlockX, currentBlockY, currentBlockZ);
+ 		T first = consumer.apply(context, pos);
+ 		if (first != null) {
+@@ -219,9 +219,9 @@ public interface BlockGetter extends LevelHeightAccessor, FabricBlockGetter {
+ 			toCenter.x() + boxSizeX * 0.5 * cornerDir.getX(), toCenter.y() + boxSizeY * 0.5 * cornerDir.getY(), toCenter.z() + boxSizeZ * 0.5 * cornerDir.getZ()
+ 		);
+ 		Vec3 fromCorner = toCorner.subtract(deltaMove);
+-		int cornerVisitedBlockX = Mth.floor(fromCorner.x);
+-		int cornerVisitedBlockY = Mth.floor(fromCorner.y);
+-		int cornerVisitedBlockZ = Mth.floor(fromCorner.z);
++		long cornerVisitedBlockX = Mth.lfloor(fromCorner.x);
++		long cornerVisitedBlockY = Mth.lfloor(fromCorner.y);
++		long cornerVisitedBlockZ = Mth.lfloor(fromCorner.z);
+ 		int signX = Mth.sign(deltaMove.x);
+ 		int signY = Mth.sign(deltaMove.y);
+ 		int signZ = Mth.sign(deltaMove.z);
+@@ -263,12 +263,13 @@ public interface BlockGetter extends LevelHeightAccessor, FabricBlockGetter {
+ 			if (!hitPointOpt.isEmpty()) {
+ 				iterations++;
+ 				Vec3 hitPoint = hitPointOpt.get();
+-				double cornerHitX = Mth.clamp(hitPoint.x, cornerVisitedBlockX + 1.0E-5F, cornerVisitedBlockX + 1.0 - 1.0E-5F);
+-				double cornerHitY = Mth.clamp(hitPoint.y, cornerVisitedBlockY + 1.0E-5F, cornerVisitedBlockY + 1.0 - 1.0E-5F);
+-				double cornerHitZ = Mth.clamp(hitPoint.z, cornerVisitedBlockZ + 1.0E-5F, cornerVisitedBlockZ + 1.0 - 1.0E-5F);
+-				int oppositeCornerX = Mth.floor(cornerHitX - boxSizeX * cornerDir.getX());
+-				int oppositeCornerY = Mth.floor(cornerHitY - boxSizeY * cornerDir.getY());
+-				int oppositeCornerZ = Mth.floor(cornerHitZ - boxSizeZ * cornerDir.getZ());
++				// DeepWorld: in doubles; a block coordinate as a float is thousands of blocks off far out.
++				double cornerHitX = Mth.clamp(hitPoint.x, (double)cornerVisitedBlockX + 1.0E-5F, cornerVisitedBlockX + 1.0 - 1.0E-5F);
++				double cornerHitY = Mth.clamp(hitPoint.y, (double)cornerVisitedBlockY + 1.0E-5F, cornerVisitedBlockY + 1.0 - 1.0E-5F);
++				double cornerHitZ = Mth.clamp(hitPoint.z, (double)cornerVisitedBlockZ + 1.0E-5F, cornerVisitedBlockZ + 1.0 - 1.0E-5F);
++				long oppositeCornerX = Mth.lfloor(cornerHitX - boxSizeX * cornerDir.getX());
++				long oppositeCornerY = Mth.lfloor(cornerHitY - boxSizeY * cornerDir.getY());
++				long oppositeCornerZ = Mth.lfloor(cornerHitZ - boxSizeZ * cornerDir.getZ());
+ 				int currentIteration = iterations;
+ 
+ 				for (BlockPos pos : BlockPos.betweenCornersInDirection(

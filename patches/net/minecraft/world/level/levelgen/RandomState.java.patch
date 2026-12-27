@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/RandomState.java
++++ b/net/minecraft/world/level/levelgen/RandomState.java
+@@ -107,7 +107,7 @@ public final class RandomState {
+ 			}
+ 
+ 			@Override
+-			public float sampleValue(final DensityFunction function, final int blockX, final int blockY, final int blockZ) {
++			public float sampleValue(final DensityFunction function, final long blockX, final long blockY, final long blockZ) {
+ 				return RandomState.this.getSampler(function).sampleValue(context, blockX, blockY, blockZ);
+ 			}
+ 		};

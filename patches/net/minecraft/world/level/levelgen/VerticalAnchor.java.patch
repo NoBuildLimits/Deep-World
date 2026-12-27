@@ -1,0 +1,47 @@
+--- a/net/minecraft/world/level/levelgen/VerticalAnchor.java
++++ b/net/minecraft/world/level/levelgen/VerticalAnchor.java
+@@ -62,7 +62,7 @@ public interface VerticalAnchor {
+ 		}
+ 	}
+ 
+-	int resolveY(final WorldGenerationContext heightAccessor);
++	long resolveY(final WorldGenerationContext heightAccessor);
+ 
+ 	record AboveBottom(int offset) implements VerticalAnchor {
+ 		public static final Codec<VerticalAnchor.AboveBottom> CODEC = Codec.intRange(DimensionType.MIN_Y, DimensionType.MAX_Y)
+@@ -71,7 +71,7 @@ public interface VerticalAnchor {
+ 			.codec();
+ 
+ 		@Override
+-		public int resolveY(final WorldGenerationContext heightAccessor) {
++		public long resolveY(final WorldGenerationContext heightAccessor) {
+ 			return heightAccessor.getMinGenY() + this.offset;
+ 		}
+ 
+@@ -88,7 +88,7 @@ public interface VerticalAnchor {
+ 			.codec();
+ 
+ 		@Override
+-		public int resolveY(final WorldGenerationContext heightAccessor) {
++		public long resolveY(final WorldGenerationContext heightAccessor) {
+ 			return this.y;
+ 		}
+ 
+@@ -105,7 +105,7 @@ public interface VerticalAnchor {
+ 			.codec();
+ 
+ 		@Override
+-		public int resolveY(final WorldGenerationContext heightAccessor) {
++		public long resolveY(final WorldGenerationContext heightAccessor) {
+ 			return heightAccessor.getGenDepth() - 1 + heightAccessor.getMinGenY() - this.offset;
+ 		}
+ 
+@@ -122,7 +122,7 @@ public interface VerticalAnchor {
+ 			.codec();
+ 
+ 		@Override
+-		public int resolveY(final WorldGenerationContext heightAccessor) {
++		public long resolveY(final WorldGenerationContext heightAccessor) {
+ 			return heightAccessor.seaLevel() + this.offset;
+ 		}
+ 

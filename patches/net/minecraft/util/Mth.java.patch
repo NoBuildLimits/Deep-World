@@ -1,0 +1,80 @@
+--- a/net/minecraft/util/Mth.java
++++ b/net/minecraft/util/Mth.java
+@@ -79,6 +79,12 @@ public class Mth {
+ 		return Math.abs(v);
+ 	}
+ 
++	// DeepWorld (Goal 5): coordinates are longs; where a helper has an int and a float form, a long would silently take
++	// the float one, so each such helper has a long form as well.
++	public static long abs(final long v) {
++		return Math.abs(v);
++	}
++
+ 	public static int ceil(final float v) {
+ 		return (int)Math.ceil(v);
+ 	}
+@@ -127,6 +133,10 @@ public class Mth {
+ 		return Math.max(Math.abs(a), Math.abs(b));
+ 	}
+ 
++	public static long absMax(final long a, final long b) {
++		return Math.max(Math.abs(a), Math.abs(b));
++	}
++
+ 	public static float absMax(final float a, final float b) {
+ 		return Math.max(Math.abs(a), Math.abs(b));
+ 	}
+@@ -139,10 +149,18 @@ public class Mth {
+ 		return absMax(x1 - x0, z1 - z0);
+ 	}
+ 
++	public static long chessboardDistance(final long x0, final long z0, final long x1, final long z1) {
++		return absMax(x1 - x0, z1 - z0);
++	}
++
+ 	public static int floorDiv(final int a, final int b) {
+ 		return Math.floorDiv(a, b);
+ 	}
+ 
++	public static long floorDiv(final long a, final long b) {
++		return Math.floorDiv(a, b);
++	}
++
+ 	public static int nextInt(final RandomSource random, final int minInclusive, final int maxInclusive) {
+ 		return minInclusive >= maxInclusive ? minInclusive : random.nextInt(maxInclusive - minInclusive + 1) + minInclusive;
+ 	}
+@@ -167,6 +185,10 @@ public class Mth {
+ 		return Math.floorMod(input, mod);
+ 	}
+ 
++	public static long positiveModulo(final long input, final long mod) {
++		return Math.floorMod(input, mod);
++	}
++
+ 	public static float positiveModulo(final float input, final float mod) {
+ 		return (input % mod + mod) % mod;
+ 	}
+@@ -179,6 +201,10 @@ public class Mth {
+ 		return dividend % divisor == 0;
+ 	}
+ 
++	public static boolean isMultipleOf(final long dividend, final long divisor) {
++		return dividend % divisor == 0L;
++	}
++
+ 	public static byte packDegrees(final float angle) {
+ 		return (byte)floor(angle * 256.0F / 360.0F);
+ 	}
+@@ -329,8 +355,10 @@ public class Mth {
+ 	}
+ 
+ 	@Deprecated
+-	public static long getSeed(final int x, final int y, final int z) {
+-		long seed = x * 3129871 ^ z * 116129781L ^ y;
++	public static long getSeed(final long x, final long y, final long z) {
++		// DeepWorld (Goal 5): vanilla's seed exactly for coordinates that fit in an int: its X term is an int product that
++		// overflows, kept as one. Beyond, the upper half of X is mixed in so that the seed does not repeat every 2^32 blocks.
++		long seed = (long)((int)x * 3129871) ^ z * 116129781L ^ y ^ (x + 2147483648L >> 32) * -7046029254386353131L;
+ 		seed = seed * seed * 42317861L + seed * 11L;
+ 		return seed >> 16;
+ 	}

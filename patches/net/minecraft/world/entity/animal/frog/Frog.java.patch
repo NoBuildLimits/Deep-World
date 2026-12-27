@@ -1,0 +1,26 @@
+--- a/net/minecraft/world/entity/animal/frog/Frog.java
++++ b/net/minecraft/world/entity/animal/frog/Frog.java
+@@ -99,7 +99,7 @@ public class Frog extends Animal {
+ 
+ 	@Override
+ 	public Brain<Frog> getBrain() {
+-		return super.getBrain();
++		return (Brain<Frog>)super.getBrain();
+ 	}
+ 
+ 	@Override
+@@ -360,12 +360,12 @@ public class Frog extends Animal {
+ 			return !this.mob.isInWater()
+ 				? super.getStart()
+ 				: this.getStartNode(
+-					new BlockPos(Mth.floor(this.mob.getBoundingBox().minX), Mth.floor(this.mob.getBoundingBox().minY), Mth.floor(this.mob.getBoundingBox().minZ))
++					new BlockPos(Mth.lfloor(this.mob.getBoundingBox().minX), Mth.lfloor(this.mob.getBoundingBox().minY), Mth.lfloor(this.mob.getBoundingBox().minZ))
+ 				);
+ 		}
+ 
+ 		@Override
+-		public PathType getPathType(final PathfindingContext context, final int x, final int y, final int z) {
++		public PathType getPathType(final PathfindingContext context, final long x, final long y, final long z) {
+ 			this.belowPos.set(x, y - 1, z);
+ 			BlockState belowState = context.getBlockState(this.belowPos);
+ 			return belowState.is(BlockTags.FROG_PREFER_JUMP_TO) ? PathType.OPEN : super.getPathType(context, x, y, z);

@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/entity/animal/turtle/Turtle.java
++++ b/net/minecraft/world/entity/animal/turtle/Turtle.java
+@@ -618,8 +618,8 @@ public class Turtle extends Animal {
+ 					}
+ 
+ 					if (nextPos != null) {
+-						int xc = Mth.floor(nextPos.x);
+-						int zc = Mth.floor(nextPos.z);
++						long xc = Mth.lfloor(nextPos.x);
++						long zc = Mth.lfloor(nextPos.z);
+ 						int r = 34;
+ 						if (!this.turtle.level().hasChunksAt(xc - 34, zc - 34, xc + 34, zc + 34)) {
+ 							nextPos = null;

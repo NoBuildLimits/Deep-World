@@ -1,0 +1,24 @@
+--- a/net/minecraft/server/commands/CloneCommands.java
++++ b/net/minecraft/server/commands/CloneCommands.java
+@@ -172,7 +172,7 @@ public class CloneCommands {
+ 			throw ERROR_OVERLAP.create();
+ 		}
+ 
+-		long area = (long)from.getXSpan() * from.getYSpan() * from.getZSpan();
++		long area = from.getVolume();
+ 		int limit = source.getLevel().getGameRules().get(GameRules.MAX_BLOCK_MODIFICATIONS);
+ 		if (area > limit) {
+ 			throw ERROR_AREA_TOO_LARGE.create(limit, area);
+@@ -196,9 +196,9 @@ public class CloneCommands {
+ 		try {
+ 			BlockPos offset = new BlockPos(destination.minX() - from.minX(), destination.minY() - from.minY(), destination.minZ() - from.minZ());
+ 
+-			for (int z = from.minZ(); z <= from.maxZ(); z++) {
+-				for (int y = from.minY(); y <= from.maxY(); y++) {
+-					for (int x = from.minX(); x <= from.maxX(); x++) {
++			for (long z = from.minZ(); z <= from.maxZ(); z++) {
++				for (long y = from.minY(); y <= from.maxY(); y++) {
++					for (long x = from.minX(); x <= from.maxX(); x++) {
+ 						BlockPos sourcePos = new BlockPos(x, y, z);
+ 						BlockPos destinationPos = sourcePos.offset(offset);
+ 						BlockInWorld block = new BlockInWorld(fromDimension, sourcePos, false);

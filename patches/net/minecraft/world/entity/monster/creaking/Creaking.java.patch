@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/entity/monster/creaking/Creaking.java
++++ b/net/minecraft/world/entity/monster/creaking/Creaking.java
+@@ -199,7 +199,7 @@ public class Creaking extends Monster {
+ 
+ 	@Override
+ 	public Brain<Creaking> getBrain() {
+-		return super.getBrain();
++		return (Brain<Creaking>)super.getBrain();
+ 	}
+ 
+ 	@Override
+@@ -592,7 +592,7 @@ public class Creaking extends Monster {
+ 		private static final int MAX_DISTANCE_TO_HOME_SQ = 1024;
+ 
+ 		@Override
+-		public PathType getPathType(final PathfindingContext context, final int x, final int y, final int z) {
++		public PathType getPathType(final PathfindingContext context, final long x, final long y, final long z) {
+ 			BlockPos homePos = Creaking.this.getHomePos();
+ 			if (homePos == null) {
+ 				return super.getPathType(context, x, y, z);

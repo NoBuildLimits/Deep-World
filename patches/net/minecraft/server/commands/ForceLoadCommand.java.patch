@@ -1,0 +1,294 @@
+--- a/net/minecraft/server/commands/ForceLoadCommand.java
++++ b/net/minecraft/server/commands/ForceLoadCommand.java
+@@ -5,55 +5,74 @@ import com.mojang.brigadier.CommandDispatcher;
+ import com.mojang.brigadier.exceptions.CommandSyntaxException;
+ import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
+ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
++import io.github.leanderk007.deepworld.core.chunk.CubeResidency;
++import io.github.leanderk007.deepworld.core.chunk.ForceLoadArea;
+ import it.unimi.dsi.fastutil.longs.LongSet;
++import java.util.List;
+ import net.minecraft.commands.CommandSourceStack;
+ import net.minecraft.commands.Commands;
+ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+-import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
++import net.minecraft.core.BlockPos;
+ import net.minecraft.core.SectionPos;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.resources.ResourceKey;
+-import net.minecraft.server.level.ColumnPos;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.ChunkPos;
+ import net.minecraft.world.level.Level;
+ 
++// DeepWorld (everything-cubic step 21, decision 1 and Q10 of 8 December 2026): /forceload takes a 3D area. `from` and `to` are
++// block positions; every cube (16×16×16 section) that contains a position of the area is forced, at most 256 of them
++// (ForceLoadArea). query and list go per cube. The messages are vanilla's, about cubes, under keys of DeepWorld's own.
+ public class ForceLoadCommand {
+-	private static final int MAX_CHUNK_LIMIT = 256;
++	private static final int MAX_CHUNK_LIMIT = ForceLoadArea.MAX_CUBES;
+ 	private static final Dynamic2CommandExceptionType ERROR_TOO_MANY_CHUNKS = new Dynamic2CommandExceptionType(
+-		(max, amount) -> Component.translatableEscape("commands.forceload.toobig", max, amount)
++		(max, amount) -> Component.translatableWithFallback(
++			"deepworld.commands.forceload.toobig", "Too many cubes in the specified area (maximum %s, but specified %s)", max, amount
++		)
+ 	);
+ 	private static final Dynamic2CommandExceptionType ERROR_NOT_TICKING = new Dynamic2CommandExceptionType(
+-		(pos, dimension) -> Component.translatableEscape("commands.forceload.query.failure", pos, dimension)
++		(pos, dimension) -> Component.translatableWithFallback(
++			"deepworld.commands.forceload.query.failure", "Cube %s in %s is not marked for force loading", pos, dimension
++		)
++	);
++	private static final SimpleCommandExceptionType ERROR_ALL_ADDED = new SimpleCommandExceptionType(
++		Component.translatableWithFallback("deepworld.commands.forceload.added.failure", "No cubes were marked for force loading")
+ 	);
+-	private static final SimpleCommandExceptionType ERROR_ALL_ADDED = new SimpleCommandExceptionType(Component.translatable("commands.forceload.added.failure"));
+ 	private static final SimpleCommandExceptionType ERROR_NONE_REMOVED = new SimpleCommandExceptionType(
+-		Component.translatable("commands.forceload.removed.failure")
++		Component.translatableWithFallback("deepworld.commands.forceload.removed.failure", "No cubes were removed from force loading")
+ 	);
+-	private static final CommandResponseTracker.MessagesWithArg<ChunkPos, ForceLoadCommand.ForceLoadParams> RESPONSE_ADD = CommandResponseTracker.messages(
++	private static final CommandResponseTracker.MessagesWithArg<SectionPos, ForceLoadCommand.ForceLoadParams> RESPONSE_ADD = CommandResponseTracker.messages(
+ 		ERROR_ALL_ADDED,
+-		(chunkPos, var1, params) -> Component.translatable(
+-			"commands.forceload.added.single", Component.translationArg(chunkPos), Component.translationArg(params.dimension().identifier())
++		(cube, var1, params) -> Component.translatableWithFallback(
++			"deepworld.commands.forceload.added.single",
++			"Marked cube %s in %s to be force loaded",
++			cubeString(cube),
++			Component.translationArg(params.dimension().identifier())
+ 		),
+-		(chunkCount, var1, params) -> Component.translatable(
+-			"commands.forceload.added.multiple",
+-			chunkCount,
++		(cubeCount, var1, params) -> Component.translatableWithFallback(
++			"deepworld.commands.forceload.added.multiple",
++			"Marked %s cubes in %s from %s to %s to be force loaded",
++			cubeCount,
+ 			Component.translationArg(params.dimension().identifier()),
+-			Component.translationArg(params.min()),
+-			Component.translationArg(params.max())
++			cubeString(params.area().min()),
++			cubeString(params.area().max())
+ 		)
+ 	);
+-	private static final CommandResponseTracker.MessagesWithArg<ChunkPos, ForceLoadCommand.ForceLoadParams> RESPONSE_REMOVE = CommandResponseTracker.messages(
++	private static final CommandResponseTracker.MessagesWithArg<SectionPos, ForceLoadCommand.ForceLoadParams> RESPONSE_REMOVE = CommandResponseTracker.messages(
+ 		ERROR_NONE_REMOVED,
+-		(chunkPos, var1, params) -> Component.translatable(
+-			"commands.forceload.removed.single", Component.translationArg(chunkPos), Component.translationArg(params.dimension().identifier())
++		(cube, var1, params) -> Component.translatableWithFallback(
++			"deepworld.commands.forceload.removed.single",
++			"Unmarked cube %s in %s for force loading",
++			cubeString(cube),
++			Component.translationArg(params.dimension().identifier())
+ 		),
+-		(chunkCount, var1, params) -> Component.translatable(
+-			"commands.forceload.removed.multiple",
+-			chunkCount,
++		(cubeCount, var1, params) -> Component.translatableWithFallback(
++			"deepworld.commands.forceload.removed.multiple",
++			"Unmarked %s cubes in %s from %s to %s for force loading",
++			cubeCount,
+ 			Component.translationArg(params.dimension().identifier()),
+-			Component.translationArg(params.min()),
+-			Component.translationArg(params.max())
++			cubeString(params.area().min()),
++			cubeString(params.area().max())
+ 		)
+ 	);
+ 
+@@ -64,22 +83,22 @@ public class ForceLoadCommand {
+ 				.then(
+ 					Commands.literal("add")
+ 						.then(
+-							Commands.argument("from", ColumnPosArgument.columnPos())
+-								.executes(c -> changeForceLoad(c.getSource(), ColumnPosArgument.getColumnPos(c, "from"), ColumnPosArgument.getColumnPos(c, "from"), true))
++							Commands.argument("from", BlockPosArgument.blockPos())
++								.executes(c -> changeForceLoad(c.getSource(), BlockPosArgument.getBlockPos(c, "from"), BlockPosArgument.getBlockPos(c, "from"), true))
+ 								.then(
+-									Commands.argument("to", ColumnPosArgument.columnPos())
+-										.executes(c -> changeForceLoad(c.getSource(), ColumnPosArgument.getColumnPos(c, "from"), ColumnPosArgument.getColumnPos(c, "to"), true))
++									Commands.argument("to", BlockPosArgument.blockPos())
++										.executes(c -> changeForceLoad(c.getSource(), BlockPosArgument.getBlockPos(c, "from"), BlockPosArgument.getBlockPos(c, "to"), true))
+ 								)
+ 						)
+ 				)
+ 				.then(
+ 					Commands.literal("remove")
+ 						.then(
+-							Commands.argument("from", ColumnPosArgument.columnPos())
+-								.executes(c -> changeForceLoad(c.getSource(), ColumnPosArgument.getColumnPos(c, "from"), ColumnPosArgument.getColumnPos(c, "from"), false))
++							Commands.argument("from", BlockPosArgument.blockPos())
++								.executes(c -> changeForceLoad(c.getSource(), BlockPosArgument.getBlockPos(c, "from"), BlockPosArgument.getBlockPos(c, "from"), false))
+ 								.then(
+-									Commands.argument("to", ColumnPosArgument.columnPos())
+-										.executes(c -> changeForceLoad(c.getSource(), ColumnPosArgument.getColumnPos(c, "from"), ColumnPosArgument.getColumnPos(c, "to"), false))
++									Commands.argument("to", BlockPosArgument.blockPos())
++										.executes(c -> changeForceLoad(c.getSource(), BlockPosArgument.getBlockPos(c, "from"), BlockPosArgument.getBlockPos(c, "to"), false))
+ 								)
+ 						)
+ 						.then(Commands.literal("all").executes(c -> removeAll(c.getSource())))
+@@ -87,97 +106,115 @@ public class ForceLoadCommand {
+ 				.then(
+ 					Commands.literal("query")
+ 						.executes(c -> listForceLoad(c.getSource()))
+-						.then(Commands.argument("pos", ColumnPosArgument.columnPos()).executes(c -> queryForceLoad(c.getSource(), ColumnPosArgument.getColumnPos(c, "pos"))))
++						.then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> queryForceLoad(c.getSource(), BlockPosArgument.getBlockPos(c, "pos"))))
+ 				)
+ 		);
+ 	}
+ 
+-	private static int queryForceLoad(final CommandSourceStack source, final ColumnPos pos) throws CommandSyntaxException {
+-		ChunkPos chunkPos = pos.toChunkPos();
++	/** DeepWorld: a cube as vanilla shows a chunk, its section coordinates in brackets. */
++	private static String cubeString(final SectionPos cube) {
++		return "[" + cube.x() + ", " + cube.y() + ", " + cube.z() + "]";
++	}
++
++	private static String cubeString(final CubeResidency.Cube cube) {
++		return "[" + cube.x() + ", " + cube.y() + ", " + cube.z() + "]";
++	}
++
++	private static int queryForceLoad(final CommandSourceStack source, final BlockPos pos) throws CommandSyntaxException {
++		SectionPos cube = SectionPos.of(pos);
+ 		ServerLevel level = source.getLevel();
+ 		ResourceKey<Level> dimension = level.dimension();
+-		boolean result = level.getForceLoadedChunks().contains(chunkPos.pack());
++		boolean result = level.isCubeForced(cube.x(), cube.y(), cube.z());
+ 		if (result) {
+ 			source.sendSuccess(
+-				() -> Component.translatable("commands.forceload.query.success", Component.translationArg(chunkPos), Component.translationArg(dimension.identifier())),
++				() -> Component.translatableWithFallback(
++					"deepworld.commands.forceload.query.success",
++					"Cube %s in %s is marked for force loading",
++					cubeString(cube),
++					Component.translationArg(dimension.identifier())
++				),
+ 				false
+ 			);
+ 			return 1;
+ 		} else {
+-			throw ERROR_NOT_TICKING.create(chunkPos, dimension.identifier());
++			throw ERROR_NOT_TICKING.create(cubeString(cube), Component.translationArg(dimension.identifier()));
+ 		}
+ 	}
+ 
+ 	private static int listForceLoad(final CommandSourceStack source) {
+ 		ServerLevel level = source.getLevel();
+ 		ResourceKey<Level> dimension = level.dimension();
+-		LongSet forcedChunks = level.getForceLoadedChunks();
+-		int chunkCount = forcedChunks.size();
+-		if (chunkCount > 0) {
+-			String chunkList = Joiner.on(", ").join(forcedChunks.longStream().sorted().mapToObj(ChunkPos::unpack).map(ChunkPos::toString).iterator());
+-			if (chunkCount == 1) {
+-				source.sendSuccess(() -> Component.translatable("commands.forceload.list.single", Component.translationArg(dimension.identifier()), chunkList), false);
++		List<SectionPos> forcedCubes = level.getForceLoadedCubes();
++		int cubeCount = forcedCubes.size();
++		if (cubeCount > 0) {
++			String cubeList = Joiner.on(", ").join(forcedCubes.stream().map(ForceLoadCommand::cubeString).iterator());
++			if (cubeCount == 1) {
++				source.sendSuccess(
++					() -> Component.translatableWithFallback(
++						"deepworld.commands.forceload.list.single", "A force loaded cube was found in %s at: %s", Component.translationArg(dimension.identifier()), cubeList
++					),
++					false
++				);
+ 			} else {
+ 				source.sendSuccess(
+-					() -> Component.translatable("commands.forceload.list.multiple", chunkCount, Component.translationArg(dimension.identifier()), chunkList), false
++					() -> Component.translatableWithFallback(
++						"deepworld.commands.forceload.list.multiple",
++						"%s force loaded cubes were found in %s at: %s",
++						cubeCount,
++						Component.translationArg(dimension.identifier()),
++						cubeList
++					),
++					false
+ 				);
+ 			}
+ 		} else {
+-			source.sendFailure(Component.translatable("commands.forceload.added.none", Component.translationArg(dimension.identifier())));
++			source.sendFailure(
++				Component.translatableWithFallback(
++					"deepworld.commands.forceload.added.none", "No force loaded cubes were found in %s", Component.translationArg(dimension.identifier())
++				)
++			);
+ 		}
+ 
+-		return chunkCount;
++		return cubeCount;
+ 	}
+ 
+ 	private static int removeAll(final CommandSourceStack source) {
+ 		ServerLevel level = source.getLevel();
+ 		ResourceKey<Level> dimension = level.dimension();
+-		LongSet forcedChunks = level.getForceLoadedChunks();
++		// Unforcing a column unforces its cubes too (TicketStorage#updateChunkForced); a copy, as the set shrinks meanwhile.
++		LongSet forcedChunks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(level.getForceLoadedChunks());
+ 		forcedChunks.forEach(chunk -> level.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false));
+-		source.sendSuccess(() -> Component.translatable("commands.forceload.removed.all", Component.translationArg(dimension.identifier())), true);
++		source.sendSuccess(
++			() -> Component.translatableWithFallback(
++				"deepworld.commands.forceload.removed.all", "Unmarked all force loaded cubes in %s", Component.translationArg(dimension.identifier())
++			),
++			true
++		);
+ 		return 0;
+ 	}
+ 
+-	private static int changeForceLoad(final CommandSourceStack source, final ColumnPos from, final ColumnPos to, final boolean add) throws CommandSyntaxException {
+-		int minX = Math.min(from.x(), to.x());
+-		int minZ = Math.min(from.z(), to.z());
+-		int maxX = Math.max(from.x(), to.x());
+-		int maxZ = Math.max(from.z(), to.z());
+-		if (minX >= -30000000 && minZ >= -30000000 && maxX < 30000000 && maxZ < 30000000) {
+-			int minChunkX = SectionPos.blockToSectionCoord(minX);
+-			int minChunkZ = SectionPos.blockToSectionCoord(minZ);
+-			int maxChunkX = SectionPos.blockToSectionCoord(maxX);
+-			int maxChunkZ = SectionPos.blockToSectionCoord(maxZ);
+-			long chunkCount = (maxChunkX - minChunkX + 1L) * (maxChunkZ - minChunkZ + 1L);
+-			if (chunkCount > 256L) {
+-				throw ERROR_TOO_MANY_CHUNKS.create(256, chunkCount);
++	private static int changeForceLoad(final CommandSourceStack source, final BlockPos from, final BlockPos to, final boolean add) throws CommandSyntaxException {
++		ServerLevel level = source.getLevel();
++		if (level.isInWorldBounds(from) && level.isInWorldBounds(to)) {
++			ForceLoadArea area = ForceLoadArea.between(from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
++			// The count saturates (ForceLoadArea#cubeCount), so an area of the key's whole range is refused, never wrapped.
++			if (area.tooBig()) {
++				throw ERROR_TOO_MANY_CHUNKS.create(MAX_CHUNK_LIMIT, area.cubeCount());
+ 			}
+ 
+-			CommandResponseTracker<ChunkPos> tracker = CommandResponseTracker.create();
+-			ServerLevel level = source.getLevel();
++			CommandResponseTracker<SectionPos> tracker = CommandResponseTracker.create();
+ 			ResourceKey<Level> dimension = level.dimension();
+ 
+-			for (int x = minChunkX; x <= maxChunkX; x++) {
+-				for (int z = minChunkZ; z <= maxChunkZ; z++) {
+-					tracker.track(new ChunkPos(x, z), level.setChunkForced(x, z, add));
+-				}
++			for (CubeResidency.Cube cube : area.cubes()) {
++				tracker.track(SectionPos.of(cube.x(), cube.y(), cube.z()), level.setCubeForced(cube.x(), cube.y(), cube.z(), add));
+ 			}
+ 
+-			return tracker.sendFeedback(
+-				source, true, add ? RESPONSE_ADD : RESPONSE_REMOVE, new ForceLoadCommand.ForceLoadParams(dimension, minChunkX, minChunkZ, maxChunkX, maxChunkZ)
+-			);
++			return tracker.sendFeedback(source, true, add ? RESPONSE_ADD : RESPONSE_REMOVE, new ForceLoadCommand.ForceLoadParams(dimension, area));
+ 		} else {
+ 			throw BlockPosArgument.ERROR_OUT_OF_WORLD.create();
+ 		}
+ 	}
+ 
+-	private record ForceLoadParams(ResourceKey<Level> dimension, int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ) {
+-		public ChunkPos min() {
+-			return new ChunkPos(this.minChunkX, this.minChunkZ);
+-		}
+-
+-		public ChunkPos max() {
+-			return new ChunkPos(this.maxChunkX, this.maxChunkZ);
+-		}
++	private record ForceLoadParams(ResourceKey<Level> dimension, ForceLoadArea area) {
+ 	}
+ }

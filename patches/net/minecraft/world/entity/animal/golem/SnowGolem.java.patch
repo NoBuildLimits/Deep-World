@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/entity/animal/golem/SnowGolem.java
++++ b/net/minecraft/world/entity/animal/golem/SnowGolem.java
+@@ -102,9 +102,9 @@ public class SnowGolem extends AbstractGolem implements RangedAttackMob, Shearab
+ 			BlockState snow = Blocks.SNOW.defaultBlockState();
+ 
+ 			for (int i = 0; i < 4; i++) {
+-				int xx = Mth.floor(this.getX() + (i % 2 * 2 - 1) * 0.25F);
+-				int yy = Mth.floor(this.getY());
+-				int zz = Mth.floor(this.getZ() + (i / 2 % 2 * 2 - 1) * 0.25F);
++				long xx = Mth.lfloor(this.getX() + (i % 2 * 2 - 1) * 0.25F);
++				long yy = Mth.lfloor(this.getY());
++				long zz = Mth.lfloor(this.getZ() + (i / 2 % 2 * 2 - 1) * 0.25F);
+ 				BlockPos snowPos = new BlockPos(xx, yy, zz);
+ 				if (this.level().getBlockState(snowPos).isAir() && snow.canSurvive(this.level(), snowPos)) {
+ 					this.level().setBlockAndUpdate(snowPos, snow);

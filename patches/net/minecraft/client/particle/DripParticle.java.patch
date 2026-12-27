@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/particle/DripParticle.java
++++ b/net/minecraft/client/particle/DripParticle.java
+@@ -58,7 +58,7 @@ public class DripParticle extends SingleQuadParticle {
+ 				if (this.type != Fluids.EMPTY) {
+ 					BlockPos pos = BlockPos.containing(this.x, this.y, this.z);
+ 					FluidState fluidState = this.level.getFluidState(pos);
+-					if (fluidState.is(this.type) && this.y < pos.getY() + fluidState.getHeight(this.level, pos)) {
++					if (fluidState.is(this.type) && this.y < (double)pos.getY() + fluidState.getHeight(this.level, pos)) {
+ 						this.remove();
+ 					}
+ 				}

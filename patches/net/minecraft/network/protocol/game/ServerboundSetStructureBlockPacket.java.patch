@@ -1,0 +1,21 @@
+--- a/net/minecraft/network/protocol/game/ServerboundSetStructureBlockPacket.java
++++ b/net/minecraft/network/protocol/game/ServerboundSetStructureBlockPacket.java
+@@ -96,12 +96,12 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
+ 		output.writeEnum(this.updateType);
+ 		output.writeEnum(this.mode);
+ 		output.writeUtf(this.name);
+-		output.writeByte(this.offset.getX());
+-		output.writeByte(this.offset.getY());
+-		output.writeByte(this.offset.getZ());
+-		output.writeByte(this.size.getX());
+-		output.writeByte(this.size.getY());
+-		output.writeByte(this.size.getZ());
++		output.writeByte(Math.toIntExact(this.offset.getX()));
++		output.writeByte(Math.toIntExact(this.offset.getY()));
++		output.writeByte(Math.toIntExact(this.offset.getZ()));
++		output.writeByte(Math.toIntExact(this.size.getX()));
++		output.writeByte(Math.toIntExact(this.size.getY()));
++		output.writeByte(Math.toIntExact(this.size.getZ()));
+ 		output.writeEnum(this.mirror);
+ 		Rotation.STREAM_CODEC.encode(output, this.rotation);
+ 		output.writeUtf(this.data);

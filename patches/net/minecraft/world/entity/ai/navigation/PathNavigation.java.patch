@@ -1,0 +1,25 @@
+--- a/net/minecraft/world/entity/ai/navigation/PathNavigation.java
++++ b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
+@@ -133,11 +133,11 @@ public abstract class PathNavigation {
+ 		return this.createPath(ImmutableSet.of(target.blockPosition()), 16, true, reachRange);
+ 	}
+ 
+-	protected @Nullable Path createPath(final Set<BlockPos> targets, final int radiusOffset, final boolean above, final int reachRange) {
++	protected @Nullable Path createPath(final Set<BlockPos> targets, final long radiusOffset, final boolean above, final int reachRange) {
+ 		return this.createPath(targets, radiusOffset, above, reachRange, this.getMaxPathLength());
+ 	}
+ 
+-	protected @Nullable Path createPath(final Set<BlockPos> targets, final int radiusOffset, final boolean above, final int reachRange, final float maxPathLength) {
++	protected @Nullable Path createPath(final Set<BlockPos> targets, final long radiusOffset, final boolean above, final int reachRange, final float maxPathLength) {
+ 		if (targets.isEmpty()) {
+ 			return null;
+ 		}
+@@ -229,7 +229,7 @@ public abstract class PathNavigation {
+ 			} else if (this.path != null && !this.path.isDone()) {
+ 				Vec3 mobPos = this.getTempMobPos();
+ 				Vec3 pos = this.path.getNextEntityPos(this.mob);
+-				if (mobPos.y > pos.y && !this.mob.onGround() && Mth.floor(mobPos.x) == Mth.floor(pos.x) && Mth.floor(mobPos.z) == Mth.floor(pos.z)) {
++				if (mobPos.y > pos.y && !this.mob.onGround() && Mth.lfloor(mobPos.x) == Mth.lfloor(pos.x) && Mth.lfloor(mobPos.z) == Mth.lfloor(pos.z)) {
+ 					this.path.advance();
+ 				}
+ 			}

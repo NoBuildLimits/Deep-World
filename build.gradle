@@ -1,0 +1,428 @@
+/*
+ * Copyright (c) 2026 Leander Kioutsoukis
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ */
+
+import io.github.leanderk007.deepworld.build.ApplyGamePatchesTask
+import io.github.leanderk007.deepworld.build.CheckGameJarTask
+import io.github.leanderk007.deepworld.build.ExtractGameBaseTask
+import io.github.leanderk007.deepworld.build.GameJarTask
+import io.github.leanderk007.deepworld.build.GameReportTask
+import io.github.leanderk007.deepworld.build.MakeGamePatchesTask
+import io.github.leanderk007.deepworld.build.PatchedGameProcessor
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+plugins {
+	// Version: loom_version in gradle.properties, put on the classpath by buildSrc (which needs Loom's API).
+	id 'net.fabricmc.fabric-loom'
+}
+
+// core: plain Java, no Minecraft, no loader. Its own source set (same folder) so that it compiles
+// first and alone: core -> patched game -> mod.
+sourceSets {
+	core {
+		java {
+			srcDirs = ['src/main/java']
+			include 'io/github/leanderk007/deepworld/core/**'
+		}
+		resources.srcDirs = []
+	}
+	main {
+		java {
+			exclude 'io/github/leanderk007/deepworld/core/**'
+		}
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"deepworld" {
+			sourceSet sourceSets.core
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API. This is technically optional, but you probably want it anyway.
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	implementation sourceSets.core.output
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+	// if it is present.
+	// If you remove this line, sources will not be generated.
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from sourceSets.core.output
+	manifest {
+		// java -jar deepworld-<version>.jar <Minecraft's jar>: makes DeepWorld's game jar (core/install/Installer).
+		attributes 'Main-Class': 'io.github.leanderk007.deepworld.core.install.Installer'
+	}
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+}
+
+sourcesJar {
+	from sourceSets.core.allSource
+}
+
+// ---- The patched game (it ships in the mod jar, as a delta built by gameDelta) ----
+// game/base/       Loom's decompiled 26.3 (gameBase), game/base-jars/ the jars it was decompiled from
+// patches/         unified diffs over game/base (committed); patches/not-recompiled.txt: classes kept from Mojang's jar
+// game/src/        game/base + patches (gamePatch); edit here, then makeGamePatches
+// game/build/      compiled game, deepworld-game.jar (gameJar)
+// Loom's Minecraft jars then hold the recompiled game (PatchedGameProcessor). -PdeepworldGame=vanilla
+// switches it off: Mojang's classes, as without DeepWorld's toolchain.
+// First time: ./gradlew genSources gameBase -PdeepworldGame=vanilla && ./gradlew gameJar
+def gameDir = layout.projectDirectory.dir('game')
+def patchesDir = layout.projectDirectory.dir('patches')
+def gameVanilla = providers.gradleProperty('deepworldGame').getOrElse('patched') == 'vanilla'
+def gameJarFile = gameDir.file('build/deepworld-game.jar')
+def gameShaFile = gameDir.file('build/deepworld-game.jar.sha256')
+def configuredGameSha = gameVanilla ? '' : providers.fileContents(gameShaFile).asText.map { it.trim() }.getOrElse('')
+if (!configuredGameSha.isEmpty()) {
+	loom.addMinecraftJarProcessor(PatchedGameProcessor, 'deepworld:patched-game', gameJarFile.asFile, configuredGameSha)
+}
+
+tasks.register('gameBase', ExtractGameBaseTask) {
+	group = 'deepworld game'
+	description = "game/base from Loom's sources jars (run with -PdeepworldGame=vanilla, after genSources)"
+	mustRunAfter 'genSources'
+	patchedGameActive.set(!configuredGameSha.isEmpty())
+	baseDir.set(gameDir.dir('base'))
+	baseJarsDir.set(gameDir.dir('base-jars'))
+}
+
+def gamePatch = tasks.register('gamePatch', ApplyGamePatchesTask) {
+	group = 'deepworld game'
+	description = 'game/src = game/base + patches/'
+	baseDir.set(gameDir.dir('base'))
+	it.patchesDir.set(patchesDir)
+	srcDir.set(gameDir.dir('src'))
+	stateDir.set(gameDir.dir('build/state'))
+}
+
+tasks.register('makeGamePatches', MakeGamePatchesTask) {
+	group = 'deepworld game'
+	description = 'patches/ from game/src against game/base'
+	baseDir.set(gameDir.dir('base'))
+	srcDir.set(gameDir.dir('src'))
+	it.patchesDir.set(patchesDir)
+	stateDir.set(gameDir.dir('build/state'))
+}
+
+def notRecompiled = providers.fileContents(patchesDir.file('not-recompiled.txt')).asText
+		.map { text -> text.readLines()*.trim().findAll { it && !it.startsWith('#') } }.getOrElse([])
+// Minecraft's libraries and the mods (Fabric API: the base was decompiled after its interface injection),
+// without Loom's Minecraft jars and without DeepWorld's own classes. The Objective-C bridge is a library of Minecraft's
+// on macOS only, but the game's sources need it to compile on every system.
+def gameLibraries = configurations.clientCompileClasspath.incoming.artifactView {
+	componentFilter { id -> id instanceof ModuleComponentIdentifier && !(id.group == 'net.minecraft' && id.module.startsWith('minecraft-')) }
+}.files + configurations.detachedConfiguration(dependencies.create('ca.weblite:java-objc-bridge:1.1'))
+
+// Two passes, common then clientOnly (against common), so javac never holds the whole game at once:
+// beside Gradle on a 4 GB machine the whole game in one javac swaps for over an hour.
+def baseSources = { String env ->
+	providers.fileContents(gameDir.file("base-jars/${env}-sources.txt")).asText.map { it.readLines().findAll { it } }.getOrElse([])
+}
+def configureGameCompile = { JavaCompile t, String what ->
+	t.group = 'deepworld game'
+	t.description = "Compiles the ${what} part of game/src (all but not-recompiled.txt) against core"
+	t.source(gamePatch.flatMap { it.srcDir })
+	t.include '**/*.java'
+	t.exclude notRecompiled
+	t.options.encoding = 'UTF-8'
+	t.options.incremental = false
+	t.options.fork = true
+	t.options.forkOptions.memoryMaximumSize = '1200m'
+	// The lean collector, giving memory back between the passes, and C1 only.
+	t.options.forkOptions.jvmArgs += ['-XX:+UseSerialGC', '-XX:MinHeapFreeRatio=10', '-XX:MaxHeapFreeRatio=30', '-XX:TieredStopAtLevel=1']
+	t.options.compilerArgs += ['-proc:none', '-nowarn', '-Xlint:none', '-Xmaxerrs', '100000']
+}
+def compileGameCommon = tasks.register('compileGameCommon', JavaCompile) {
+	configureGameCompile(it, 'common')
+	exclude baseSources('clientOnly')
+	// The vanilla jars only supply classes kept from Mojang's jar: a class compiled here wins over them.
+	classpath = sourceSets.core.output.classesDirs + gameLibraries + files(gameDir.file('base-jars/common.jar'))
+	destinationDirectory.set(gameDir.dir('build/classes/common'))
+}
+def compileGameClient = tasks.register('compileGameClient', JavaCompile) {
+	configureGameCompile(it, 'clientOnly')
+	exclude baseSources('common')
+	classpath = files(compileGameCommon.flatMap { it.destinationDirectory }) + sourceSets.core.output.classesDirs + gameLibraries +
+			files(gameDir.file('base-jars/common.jar'), gameDir.file('base-jars/clientOnly.jar'))
+	destinationDirectory.set(gameDir.dir('build/classes/clientOnly'))
+}
+
+// DeepWorld's game has long coordinates where vanilla has ints, so a method such as getX()I is getX()J. Code
+// compiled against vanilla (Fabric API, other mods) still calls the vanilla signature. For each vanilla method that the
+// recompiled class no longer has, but has under the same name with ints widened to longs, a bridge with the vanilla
+// signature is added that calls the widened one (and narrows its result). A coordinate beyond an int is cut off for such
+// a caller, as it would be in vanilla; nothing fails to link. Bridges are synthetic: the sources and patches do not show them.
+def addVanillaBridges = { File classesDir, File vanillaJar ->
+	int added = 0
+	def widens = { String oldDesc, String newDesc ->
+		def oldArgs = org.objectweb.asm.Type.getArgumentTypes(oldDesc)
+		def newArgs = org.objectweb.asm.Type.getArgumentTypes(newDesc)
+		if (oldArgs.length != newArgs.length || oldDesc == newDesc) {
+			return false
+		}
+		def fits = { org.objectweb.asm.Type before, org.objectweb.asm.Type after ->
+			before == after || before == org.objectweb.asm.Type.INT_TYPE && after == org.objectweb.asm.Type.LONG_TYPE
+		}
+		for (int i = 0; i < oldArgs.length; i++) {
+			if (!fits(oldArgs[i], newArgs[i])) {
+				return false
+			}
+		}
+		return fits(org.objectweb.asm.Type.getReturnType(oldDesc), org.objectweb.asm.Type.getReturnType(newDesc))
+	}
+	new java.util.zip.ZipFile(vanillaJar).withCloseable { zip ->
+		zip.entries().each { entry ->
+			File patched = new File(classesDir, entry.name)
+			if (!entry.name.endsWith('.class') || !patched.exists()) {
+				return
+			}
+			def vanilla = new org.objectweb.asm.tree.ClassNode()
+			new org.objectweb.asm.ClassReader(zip.getInputStream(entry).bytes).accept(vanilla, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG)
+			def now = new org.objectweb.asm.tree.ClassNode()
+			new org.objectweb.asm.ClassReader(patched.bytes).accept(now, 0)
+			def have = now.methods.collect { it.name + it.desc } as Set
+			boolean isInterface = (now.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0
+			def bridges = []
+			vanilla.methods.each { old ->
+				if (have.contains(old.name + old.desc) || old.name == '<clinit>' || old.name.startsWith('lambda$')) {
+					return
+				}
+				boolean isStatic = (old.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0
+				def targets = now.methods.findAll { it.name == old.name && ((it.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) == isStatic && widens(old.desc, it.desc) }
+				// Not where vanilla had both forms: the long one is then another method, not the widened one.
+				if (targets.size() != 1 || vanilla.methods.any { it.name == targets[0].name && it.desc == targets[0].desc }) {
+					return
+				}
+				def target = targets[0]
+				int access = (old.access & ~(org.objectweb.asm.Opcodes.ACC_ABSTRACT | org.objectweb.asm.Opcodes.ACC_NATIVE | org.objectweb.asm.Opcodes.ACC_SYNCHRONIZED)) | org.objectweb.asm.Opcodes.ACC_SYNTHETIC
+				def bridge = new org.objectweb.asm.tree.MethodNode(access, old.name, old.desc, null, old.exceptions as String[])
+				int slot = 0
+				if (!isStatic) {
+					bridge.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0)
+					slot = 1
+				}
+				def oldArgs = org.objectweb.asm.Type.getArgumentTypes(old.desc)
+				def newArgs = org.objectweb.asm.Type.getArgumentTypes(target.desc)
+				for (int i = 0; i < oldArgs.length; i++) {
+					bridge.visitVarInsn(oldArgs[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot)
+					if (oldArgs[i] != newArgs[i]) {
+						bridge.visitInsn(org.objectweb.asm.Opcodes.I2L)
+					}
+					slot += oldArgs[i].size
+				}
+				int invoke = isStatic ? org.objectweb.asm.Opcodes.INVOKESTATIC
+					: old.name == '<init>' || (target.access & org.objectweb.asm.Opcodes.ACC_PRIVATE) != 0 ? org.objectweb.asm.Opcodes.INVOKESPECIAL
+					: isInterface ? org.objectweb.asm.Opcodes.INVOKEINTERFACE : org.objectweb.asm.Opcodes.INVOKEVIRTUAL
+				bridge.visitMethodInsn(invoke, now.name, target.name, target.desc, isInterface)
+				def oldReturn = org.objectweb.asm.Type.getReturnType(old.desc)
+				if (oldReturn != org.objectweb.asm.Type.getReturnType(target.desc)) {
+					bridge.visitInsn(org.objectweb.asm.Opcodes.L2I)
+				}
+				bridge.visitInsn(oldReturn.getOpcode(org.objectweb.asm.Opcodes.IRETURN))
+				bridges << bridge
+				// An abstract widened method gets a body that calls vanilla's form, so that a mod's class implementing
+				// vanilla's int signature (a ChunkGenerator's getGenDepth()I) is reached when the game calls the widened one,
+				// rather than an AbstractMethodError. Arguments beyond an int are cut off, as the bridges cut off results.
+				if ((target.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 && !isStatic) {
+					target.access &= ~org.objectweb.asm.Opcodes.ACC_ABSTRACT
+					target.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0)
+					int targetSlot = 1
+					for (int i = 0; i < newArgs.length; i++) {
+						target.visitVarInsn(newArgs[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), targetSlot)
+						if (oldArgs[i] != newArgs[i]) {
+							target.visitInsn(org.objectweb.asm.Opcodes.L2I)
+						}
+						targetSlot += newArgs[i].size
+					}
+					target.visitMethodInsn(isInterface ? org.objectweb.asm.Opcodes.INVOKEINTERFACE : org.objectweb.asm.Opcodes.INVOKEVIRTUAL,
+							now.name, old.name, old.desc, isInterface)
+					if (oldReturn != org.objectweb.asm.Type.getReturnType(target.desc)) {
+						target.visitInsn(org.objectweb.asm.Opcodes.I2L)
+					}
+					target.visitInsn(org.objectweb.asm.Type.getReturnType(target.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN))
+				}
+			}
+			if (!bridges.isEmpty()) {
+				now.methods.addAll(bridges)
+				def writer = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS)
+				now.accept(writer)
+				patched.bytes = writer.toByteArray()
+				added += bridges.size()
+			}
+		}
+	}
+	println("vanilla bridges: ${added} added in ${classesDir.name}")
+}
+compileGameCommon.configure {
+	def classes = destinationDirectory
+	def vanillaJar = gameDir.file('base-jars/common.jar')
+	doLast { addVanillaBridges(classes.get().asFile, vanillaJar.asFile) }
+}
+compileGameClient.configure {
+	def classes = destinationDirectory
+	def vanillaJar = gameDir.file('base-jars/clientOnly.jar')
+	doLast { addVanillaBridges(classes.get().asFile, vanillaJar.asFile) }
+}
+
+tasks.register('gameJar', GameJarTask) {
+	group = 'deepworld game'
+	description = 'game/build/deepworld-game.jar from the compiled game, with the completeness and link checks'
+	classesDirs.from(compileGameCommon.flatMap { it.destinationDirectory }, compileGameClient.flatMap { it.destinationDirectory })
+	baseJarsDir.set(gameDir.dir('base-jars'))
+	it.patchesDir.set(patchesDir)
+	gameJar.set(gameJarFile)
+	shaFile.set(gameShaFile)
+	report.set(gameDir.file('build/game-jar-report.txt'))
+}
+
+def checkGameJar = tasks.register('checkGameJar', CheckGameJarTask) {
+	group = 'deepworld game'
+	description = 'Fails when the game jar is missing, older than patches/, or not the one Loom was configured with'
+	configuredSha.set(configuredGameSha)
+	gameJar.set(gameJarFile)
+	it.patchesDir.set(patchesDir)
+}
+// What the game jar was compiled from: every file of patches/ (so a deleted patch counts) and what of core's classes
+// javac can build into the game: their non-private signatures and constant values (a constant inlined from core changes
+// the game; a comment or a method body does not). Written beside the jar by gameJar and compared by checkGameJar, which
+// otherwise sees only patches newer than the jar.
+def gameInputsFile = gameDir.file('build/deepworld-game.inputs.sha256')
+def coreClassesDirs = sourceSets.core.output.classesDirs
+def gameInputsHash = { File patches, Set<File> coreDirs ->
+	def digest = java.security.MessageDigest.getInstance('SHA-256')
+	def api = { byte[] bytes ->
+		def node = new org.objectweb.asm.tree.ClassNode()
+		new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES)
+		def lines = ["${node.access} ${node.name} ${node.superName} ${node.interfaces} ${node.signature}".toString()]
+		node.fields.findAll { (it.access & org.objectweb.asm.Opcodes.ACC_PRIVATE) == 0 }.each { lines << "F ${it.access} ${it.name} ${it.desc} ${it.signature} ${it.value}".toString() }
+		node.methods.findAll { (it.access & org.objectweb.asm.Opcodes.ACC_PRIVATE) == 0 }.each { lines << "M ${it.access} ${it.name} ${it.desc} ${it.signature} ${it.exceptions}".toString() }
+		return lines.sort().join('\n').getBytes('UTF-8')
+	}
+	def addTree = { File root, String suffix ->
+		if (!root.exists()) {
+			return
+		}
+		def files = []
+		root.eachFileRecurse(groovy.io.FileType.FILES) { if (it.name.endsWith(suffix)) { files << it } }
+		files.collect { [root.toPath().relativize(it.toPath()).toString().replace('\\', '/'), it] }.sort { it[0] }.each { name, File file ->
+			digest.update(name.getBytes('UTF-8'))
+			digest.update((byte) 0)
+			digest.update(suffix == '.class' ? api(file.bytes) : file.bytes)
+			digest.update((byte) 0)
+		}
+	}
+	addTree(patches, '')
+	coreDirs.sort { it.path }.each { addTree(it, '.class') }
+	return java.util.HexFormat.of().formatHex(digest.digest())
+}
+tasks.named('gameJar') {
+	def stamp = gameInputsFile
+	def patches = patchesDir
+	def core = coreClassesDirs
+	dependsOn 'coreClasses'
+	outputs.file(stamp)
+	doLast { stamp.asFile.text = gameInputsHash(patches.asFile, core.files) + '\n' }
+}
+checkGameJar.configure {
+	def stamp = gameInputsFile
+	def patches = patchesDir
+	def core = coreClassesDirs
+	def vanilla = gameVanilla
+	dependsOn 'coreClasses'
+	doLast {
+		if (vanilla) {
+			return
+		}
+		def expected = gameInputsHash(patches.asFile, core.files)
+		def built = stamp.asFile.exists() ? stamp.asFile.text.trim() : ''
+		if (built != expected) {
+			throw new GradleException("game/build/deepworld-game.jar was not built from these patches and core classes"
+					+ (built.isEmpty() ? " (it has no ${stamp.asFile.name})" : '') + ': run ./gradlew gameJar')
+		}
+	}
+}
+if (!gameVanilla) {
+	tasks.named('compileJava') { dependsOn checkGameJar }
+}
+
+def loomMinecraftJars = providers.provider { net.fabricmc.loom.LoomGradleExtension.get(project).namedMinecraftProvider.minecraftJars.collect { it.path.toString() } }
+tasks.named('gameBase') { loomJars.set(loomMinecraftJars) }
+
+tasks.register('gameReport', GameReportTask) {
+	group = 'deepworld game'
+	description = "Loom's patched jars against vanilla's, class by class; mixins aimed at classes that differ"
+	loomJars.set(loomMinecraftJars)
+	baseJarsDir.set(gameDir.dir('base-jars'))
+	mods.from(configurations.clientRuntimeClasspath, sourceSets.main.output, sourceSets.client.output)
+	report.set(gameDir.file('build/game-report.txt'))
+}
+
+// The delta between Minecraft's own jars and DeepWorld's game (core/install/GameDelta): what the mod jar carries in
+// place of the game, which cannot be shipped. Made against Mojang's jars as Loom downloaded them (its cache).
+def loomMinecraftCache = new File(gradle.gradleUserHomeDir, "caches/fabric-loom/${project.minecraft_version}")
+def gameDeltaFile = layout.buildDirectory.file('gameDelta/deepworld-game.delta')
+def gameDelta = tasks.register('gameDelta', JavaExec) {
+	group = 'deepworld game'
+	description = 'The delta between Minecraft\'s own jars and game/build/deepworld-game.jar, shipped in the mod jar'
+	dependsOn checkGameJar
+	classpath = sourceSets.core.output
+	mainClass = 'io.github.leanderk007.deepworld.core.install.MakeGameDelta'
+	def clientJar = new File(loomMinecraftCache, 'minecraft-client.jar')
+	def serverJar = new File(loomMinecraftCache, 'minecraft-extracted_server.jar')
+	inputs.files(clientJar, serverJar, gameJarFile)
+	outputs.file(gameDeltaFile)
+	args clientJar, serverJar, gameJarFile.asFile, project.minecraft_version, gameDeltaFile.get().asFile
+}
+tasks.named('jar') {
+	from(gameDelta)
+}
+
+// Tests, the test mod and measurements, which are not part of the published source.
+if (file('private/tests.gradle').exists()) {
+	apply from: 'private/tests.gradle'
+}

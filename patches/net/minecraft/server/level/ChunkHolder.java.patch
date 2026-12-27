@@ -1,0 +1,182 @@
+--- a/net/minecraft/server/level/ChunkHolder.java
++++ b/net/minecraft/server/level/ChunkHolder.java
+@@ -40,9 +40,11 @@ public class ChunkHolder extends GenerationChunkHolder {
+ 	private int ticketLevel;
+ 	private int queueLevel;
+ 	private boolean hasChangedSections;
+-	private final @Nullable ShortSet[] changedBlocksPerSection;
+-	private final BitSet blockChangedLightSectionFilter = new BitSet();
+-	private final BitSet skyChangedLightSectionFilter = new BitSet();
++	// DeepWorld (Step 1.6): by section Y, and only the sections that changed: the level's range is its extent, far too
++	// tall for an array or a bit per section.
++	private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<ShortSet> changedBlocksPerSection = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
++	private final it.unimi.dsi.fastutil.longs.LongOpenHashSet blockChangedLightSections = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
++	private final it.unimi.dsi.fastutil.longs.LongOpenHashSet skyChangedLightSections = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+ 	private final LevelLightEngine lightEngine;
+ 	private final ChunkHolder.LevelChangeListener onLevelChange;
+ 	private final ChunkHolder.PlayerProvider playerProvider;
+@@ -68,7 +70,6 @@ public class ChunkHolder extends GenerationChunkHolder {
+ 		this.ticketLevel = this.oldTicketLevel;
+ 		this.queueLevel = this.oldTicketLevel;
+ 		this.setTicketLevel(ticketLevel);
+-		this.changedBlocksPerSection = new ShortSet[levelHeightAccessor.getSectionsCount()];
+ 	}
+ 
+ 	public CompletableFuture<ChunkResult<LevelChunk>> getTickingChunkFuture() {
+@@ -127,83 +128,117 @@ public class ChunkHolder extends GenerationChunkHolder {
+ 		}
+ 
+ 		boolean hadChangedSections = this.hasChangedSections;
+-		int sectionIndex = this.levelHeightAccessor.getSectionIndex(pos.getY());
+-		ShortSet changedBlocksInSection = this.changedBlocksPerSection[sectionIndex];
++		long sectionY = SectionPos.blockToSectionCoord(pos.getY());
++		ShortSet changedBlocksInSection = this.changedBlocksPerSection.get(sectionY);
+ 		if (changedBlocksInSection == null) {
+ 			this.hasChangedSections = true;
+ 			changedBlocksInSection = new ShortOpenHashSet();
+-			this.changedBlocksPerSection[sectionIndex] = changedBlocksInSection;
++			this.changedBlocksPerSection.put(sectionY, changedBlocksInSection);
+ 		}
+ 
+ 		changedBlocksInSection.add(SectionPos.sectionRelativePos(pos));
+ 		return !hadChangedSections;
+ 	}
+ 
+-	public boolean sectionLightChanged(final LightLayer layer, final int chunkY) {
++	public boolean sectionLightChanged(final LightLayer layer, final long chunkY) {
+ 		ChunkAccess chunk = this.getChunkIfPresent(ChunkStatus.INITIALIZE_LIGHT);
+ 		if (chunk == null) {
+ 			return false;
+ 		}
+ 
+-		chunk.markUnsaved();
++		// DeepWorld (Step 1.3): the light of one section changed; that cube (or light-only section) is written again.
++		chunk.markCubeUnsaved(chunkY);
+ 		LevelChunk tickingChunk = this.getTickingChunk();
+ 		if (tickingChunk == null) {
+ 			return false;
+ 		}
+ 
+-		int minLightSection = this.lightEngine.getMinLightSection();
+-		int maxLightSection = this.lightEngine.getMaxLightSection();
++		long minLightSection = this.lightEngine.getMinLightSection();
++		long maxLightSection = this.lightEngine.getMaxLightSection();
+ 		if (chunkY >= minLightSection && chunkY <= maxLightSection) {
+-			BitSet filter = layer == LightLayer.SKY ? this.skyChangedLightSectionFilter : this.blockChangedLightSectionFilter;
+-			int index = chunkY - minLightSection;
+-			if (!filter.get(index)) {
+-				filter.set(index);
+-				return true;
+-			} else {
+-				return false;
+-			}
++			return (layer == LightLayer.SKY ? this.skyChangedLightSections : this.blockChangedLightSections).add(chunkY);
+ 		} else {
+ 			return false;
+ 		}
+ 	}
+ 
+ 	public boolean hasChangesToBroadcast() {
+-		return this.hasChangedSections || !this.skyChangedLightSectionFilter.isEmpty() || !this.blockChangedLightSectionFilter.isEmpty();
++		return this.hasChangedSections || !this.skyChangedLightSections.isEmpty() || !this.blockChangedLightSections.isEmpty();
+ 	}
+ 
+-	public void broadcastChanges(final LevelChunk chunk) {
+-		if (this.hasChangesToBroadcast()) {
+-			Level level = chunk.getLevel();
+-			if (!this.skyChangedLightSectionFilter.isEmpty() || !this.blockChangedLightSectionFilter.isEmpty()) {
+-				List<ServerPlayer> borderPlayers = this.playerProvider.getPlayers(this.pos, true);
+-				if (!borderPlayers.isEmpty()) {
+-					ClientboundLightUpdatePacket lightPacket = new ClientboundLightUpdatePacket(
+-						chunk.getPos(), this.lightEngine, this.skyChangedLightSectionFilter, this.blockChangedLightSectionFilter
+-					);
+-					this.broadcast(borderPlayers, lightPacket);
++	/**
++	 * DeepWorld (Step 1.6): the section Ys whose light of {@code layer} changed since the last call, in no order, and
++	 * forgets them. DeepWorld sends their light cube by cube ({@code deepworld:cube_light}) before
++	 * {@link #broadcastChanges} runs. Server thread.
++	 */
++	public long[] takeChangedLightSections(final LightLayer layer) {
++		it.unimi.dsi.fastutil.longs.LongOpenHashSet changed = layer == LightLayer.SKY ? this.skyChangedLightSections : this.blockChangedLightSections;
++		long[] sectionYs = changed.toLongArray();
++		changed.clear();
++		return sectionYs;
++	}
++
++	/**
++	 * DeepWorld (Step 1.6; everything-cubic step 19, Q8): whether {@code player} sees cube {@code chunkX}, {@code sectionY},
++	 * {@code chunkZ}: its X/Z is one the player tracks and it lies within the world's vertical view distance of the
++	 * cube the player is in ({@code core.network.CubeView}, the player's 3D view). Server thread.
++	 */
++	public static boolean seesCube(final ServerPlayer player, final long chunkX, final long sectionY, final long chunkZ) {
++		return player.getChunkTrackingView() instanceof net.minecraft.server.level.ChunkTrackingView.Positioned view
++			&& io.github.leanderk007.deepworld.core.network.CubeView.contains(
++				view.center().x(), player.getLastSectionPos().y(), view.center().z(), view.viewDistance(),
++				io.github.leanderk007.deepworld.core.world.ActiveSettings.server().verticalView(view.viewDistance()), chunkX, sectionY, chunkZ
++			);
++	}
++
++	private List<ServerPlayer> viewersOfCube(final List<ServerPlayer> players, final long sectionY) {
++		for (ServerPlayer player : players) {
++			if (!seesCube(player, this.pos.x(), sectionY, this.pos.z())) {
++				List<ServerPlayer> viewers = new java.util.ArrayList<>(players.size());
++				for (ServerPlayer candidate : players) {
++					if (seesCube(candidate, this.pos.x(), sectionY, this.pos.z())) {
++						viewers.add(candidate);
++					}
+ 				}
+ 
+-				this.skyChangedLightSectionFilter.clear();
+-				this.blockChangedLightSectionFilter.clear();
++				return viewers;
+ 			}
++		}
++
++		return players;
++	}
++
++	public void broadcastChanges(final LevelChunk chunk) {
++		if (this.hasChangesToBroadcast()) {
++			Level level = chunk.getLevel();
++			// DeepWorld (Step 1.6): light goes cube by cube, to every player who sees the cube (deepworld:cube_light, sent by
++			// DeepWorld before this method runs, which takes the changed sections); whatever is left here was not sent.
++			this.skyChangedLightSections.clear();
++			this.blockChangedLightSections.clear();
+ 
+ 			if (this.hasChangedSections) {
+-				List<ServerPlayer> players = this.playerProvider.getPlayers(this.pos, false);
++				List<ServerPlayer> columnPlayers = this.playerProvider.getPlayers(this.pos, false);
+ 
+-				for (int sectionIndex = 0; sectionIndex < this.changedBlocksPerSection.length; sectionIndex++) {
+-					ShortSet changedBlocks = this.changedBlocksPerSection[sectionIndex];
++				// DeepWorld (Step 1.6): the changed sections only, lowest first, each to the players who see that cube.
++				long[] changedSectionYs = this.changedBlocksPerSection.keySet().toLongArray();
++				java.util.Arrays.sort(changedSectionYs);
++				for (long sectionY : changedSectionYs) {
++					ShortSet changedBlocks = this.changedBlocksPerSection.remove(sectionY);
+ 					if (changedBlocks != null) {
+-						this.changedBlocksPerSection[sectionIndex] = null;
++						List<ServerPlayer> players = columnPlayers.isEmpty() ? columnPlayers : viewersOfCube(columnPlayers, sectionY);
+ 						if (!players.isEmpty()) {
+-							int sectionY = this.levelHeightAccessor.getSectionYFromSectionIndex(sectionIndex);
+ 							SectionPos sectionPos = SectionPos.of(chunk.getPos(), sectionY);
+-							if (changedBlocks.size() == 1) {
+-								BlockPos pos = sectionPos.relativeToBlockPos(changedBlocks.iterator().nextShort());
+-								BlockState state = level.getBlockState(pos);
+-								this.broadcast(players, new ClientboundBlockUpdatePacket(pos, state));
+-								this.broadcastBlockEntityIfNeeded(players, level, pos, state);
++							// DeepWorld (Goal 3): the cube by its section Y (this array is the level's, the chunk's the generated range's).
++							LevelChunkSection section = chunk.getLoadedCube(sectionY);
++							if (changedBlocks.size() == 1 || section == null) {
++								// One block each (a cube no longer in memory is read through the level).
++								for (it.unimi.dsi.fastutil.shorts.ShortIterator changed = changedBlocks.iterator(); changed.hasNext(); ) {
++									BlockPos pos = sectionPos.relativeToBlockPos(changed.nextShort());
++									BlockState state = level.getBlockState(pos);
++									this.broadcast(players, new ClientboundBlockUpdatePacket(pos, state));
++									this.broadcastBlockEntityIfNeeded(players, level, pos, state);
++								}
+ 							} else {
+-								LevelChunkSection section = chunk.getSection(sectionIndex);
+ 								ClientboundSectionBlocksUpdatePacket packet = new ClientboundSectionBlocksUpdatePacket(sectionPos, changedBlocks, section);
+ 								this.broadcast(players, packet);
+ 								packet.runUpdates((pos, state) -> this.broadcastBlockEntityIfNeeded(players, level, pos, state));

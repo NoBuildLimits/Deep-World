@@ -1,0 +1,88 @@
+--- a/net/minecraft/world/level/levelgen/structure/pools/JigsawJunction.java
++++ b/net/minecraft/world/level/levelgen/structure/pools/JigsawJunction.java
+@@ -6,13 +6,13 @@ import com.mojang.serialization.Dynamic;
+ import com.mojang.serialization.DynamicOps;
+ 
+ public class JigsawJunction {
+-	private final int sourceX;
+-	private final int sourceGroundY;
+-	private final int sourceZ;
+-	private final int deltaY;
++	private final long sourceX;
++	private final long sourceGroundY;
++	private final long sourceZ;
++	private final long deltaY;
+ 	private final StructureTemplatePool.Projection destProjection;
+ 
+-	public JigsawJunction(final int sourceX, final int sourceGroundY, final int sourceZ, final int deltaY, final StructureTemplatePool.Projection destProjection) {
++	public JigsawJunction(final long sourceX, final long sourceGroundY, final long sourceZ, final long deltaY, final StructureTemplatePool.Projection destProjection) {
+ 		this.sourceX = sourceX;
+ 		this.sourceGroundY = sourceGroundY;
+ 		this.sourceZ = sourceZ;
+@@ -20,19 +20,19 @@ public class JigsawJunction {
+ 		this.destProjection = destProjection;
+ 	}
+ 
+-	public int getSourceX() {
++	public long getSourceX() {
+ 		return this.sourceX;
+ 	}
+ 
+-	public int getSourceGroundY() {
++	public long getSourceGroundY() {
+ 		return this.sourceGroundY;
+ 	}
+ 
+-	public int getSourceZ() {
++	public long getSourceZ() {
+ 		return this.sourceZ;
+ 	}
+ 
+-	public int getDeltaY() {
++	public long getDeltaY() {
+ 		return this.deltaY;
+ 	}
+ 
+@@ -42,20 +42,20 @@ public class JigsawJunction {
+ 
+ 	public <T> Dynamic<T> serialize(final DynamicOps<T> ops) {
+ 		Builder<T, T> builder = ImmutableMap.builder();
+-		builder.put(ops.createString("source_x"), ops.createInt(this.sourceX))
+-			.put(ops.createString("source_ground_y"), ops.createInt(this.sourceGroundY))
+-			.put(ops.createString("source_z"), ops.createInt(this.sourceZ))
+-			.put(ops.createString("delta_y"), ops.createInt(this.deltaY))
++		builder.put(ops.createString("source_x"), net.minecraft.core.Vec3i.COORDINATE_CODEC.encodeStart(ops, this.sourceX).getOrThrow())
++			.put(ops.createString("source_ground_y"), net.minecraft.core.Vec3i.COORDINATE_CODEC.encodeStart(ops, this.sourceGroundY).getOrThrow())
++			.put(ops.createString("source_z"), net.minecraft.core.Vec3i.COORDINATE_CODEC.encodeStart(ops, this.sourceZ).getOrThrow())
++			.put(ops.createString("delta_y"), net.minecraft.core.Vec3i.COORDINATE_CODEC.encodeStart(ops, this.deltaY).getOrThrow())
+ 			.put(ops.createString("dest_proj"), ops.createString(this.destProjection.getName()));
+ 		return new Dynamic<>(ops, ops.createMap(builder.build()));
+ 	}
+ 
+ 	public static <T> JigsawJunction deserialize(final Dynamic<T> input) {
+ 		return new JigsawJunction(
+-			input.get("source_x").asInt(0),
+-			input.get("source_ground_y").asInt(0),
+-			input.get("source_z").asInt(0),
+-			input.get("delta_y").asInt(0),
++			input.get("source_x").asLong(0L),
++			input.get("source_ground_y").asLong(0L),
++			input.get("source_z").asLong(0L),
++			input.get("delta_y").asLong(0L),
+ 			StructureTemplatePool.Projection.byName(input.get("dest_proj").asString(""))
+ 		);
+ 	}
+@@ -82,11 +82,11 @@ public class JigsawJunction {
+ 
+ 	@Override
+ 	public int hashCode() {
+-		int result = this.sourceX;
++		long result = this.sourceX;
+ 		result = 31 * result + this.sourceGroundY;
+ 		result = 31 * result + this.sourceZ;
+ 		result = 31 * result + this.deltaY;
+-		return 31 * result + this.destProjection.hashCode();
++		return (int)(31 * result + this.destProjection.hashCode());
+ 	}
+ 
+ 	@Override

@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/blockentity/SkullBlockRenderer.java
++++ b/net/minecraft/client/renderer/blockentity/SkullBlockRenderer.java
+@@ -43,7 +43,7 @@ public class SkullBlockRenderer implements BlockEntityRenderer<SkullBlockEntity,
+ 		SkullBlockRenderer::createWallTransformation, SkullBlockRenderer::createGroundTransformation, 16
+ 	);
+ 	private final Function<Type, SkullModelBase> modelByType;
+-	private static final Map<Type, Identifier> SKIN_BY_TYPE = (Map<Type, Identifier>)Util.make(Maps.newHashMap(), map -> {
++	private static final Map<Type, Identifier> SKIN_BY_TYPE = Util.make(Maps.newHashMap(), map -> {
+ 		map.put(Types.SKELETON, Identifier.withDefaultNamespace("textures/entity/skeleton/skeleton.png"));
+ 		map.put(Types.WITHER_SKELETON, Identifier.withDefaultNamespace("textures/entity/skeleton/wither_skeleton.png"));
+ 		map.put(Types.ZOMBIE, Identifier.withDefaultNamespace("textures/entity/zombie/zombie.png"));

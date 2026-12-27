@@ -1,0 +1,137 @@
+--- a/net/minecraft/world/level/Level.java
++++ b/net/minecraft/world/level/Level.java
+@@ -96,13 +96,15 @@ public abstract class Level implements LevelAccessor, AutoCloseable, AttachmentT
+ 	public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld"));
+ 	public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("the_nether"));
+ 	public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("the_end"));
+-	public static final int MAX_LEVEL_SIZE = 30000000;
++	// DeepWorld (Goal 5, "Direction from DW-046"): the key's horizontal range, 2^38 blocks either way, where vanilla
++	// stops at 30 000 000; the spawnable height is the key's vertical range, 2^36 blocks either way.
++	public static final long MAX_LEVEL_SIZE = io.github.leanderk007.deepworld.core.coord.DeepPos.MAX_HORIZONTAL + 1L;
+ 	public static final int ACROSS_THE_WHOLE_WORLD = 60000000;
+ 	public static final int LONG_PARTICLE_CLIP_RANGE = 512;
+ 	public static final int SHORT_PARTICLE_CLIP_RANGE = 32;
+ 	public static final int MAX_BRIGHTNESS = 15;
+-	public static final int MAX_ENTITY_SPAWN_Y = 20000000;
+-	public static final int MIN_ENTITY_SPAWN_Y = -20000000;
++	public static final long MAX_ENTITY_SPAWN_Y = io.github.leanderk007.deepworld.core.coord.DeepPos.MAX_VERTICAL + 1L;
++	public static final long MIN_ENTITY_SPAWN_Y = io.github.leanderk007.deepworld.core.coord.DeepPos.MIN_VERTICAL;
+ 	private static final WeightedList<ExplosionParticleInfo> DEFAULT_EXPLOSION_BLOCK_PARTICLES = WeightedList.<ExplosionParticleInfo>builder()
+ 		.add(new ExplosionParticleInfo(ParticleTypes.POOF, 0.5F, 1.0F))
+ 		.add(new ExplosionParticleInfo(ParticleTypes.SMOKE, 1.0F, 1.0F))
+@@ -132,6 +134,9 @@ public abstract class Level implements LevelAccessor, AutoCloseable, AttachmentT
+ 	private final DamageSources damageSources;
+ 	private final PalettedContainerFactory palettedContainerFactory;
+ 	private long subTickCount;
++	// DeepWorld (Goal 3, "Extent and generated range"): what this level generates; set on first use (an immutable value,
++	// so a race only computes it twice).
++	private io.github.leanderk007.deepworld.core.world.@Nullable VerticalExtent generatedRange;
+ 
+ 	protected Level(
+ 		final WritableLevelData levelData,
+@@ -160,6 +165,27 @@ public abstract class Level implements LevelAccessor, AutoCloseable, AttachmentT
+ 		return 0;
+ 	}
+ 
++	/**
++	 * DeepWorld (Goal 3, "Extent and generated range"): the generated range, vanilla's height. A server level's is its dimension
++	 * type's height unless the test mod set another for its dimension (the tall test dimensions). A client level's
++	 * is found the same way (Step 1.6): the test mod is on both sides, and a real dimension's generated range is its type's height.
++	 */
++	@Override
++	public io.github.leanderk007.deepworld.core.world.VerticalExtent getGeneratedRange() {
++		io.github.leanderk007.deepworld.core.world.VerticalExtent generatedRange = this.generatedRange;
++		if (generatedRange == null) {
++			// Goal 5: the dimension type's height is the generated range; the level's own height is the key's range.
++			DimensionType type = this.dimensionType();
++			io.github.leanderk007.deepworld.core.world.VerticalExtent typeRange = io.github.leanderk007.deepworld.core.world.VerticalExtent.ofBlocks(
++				type.minY(), type.minY() + type.height() - 1L
++			);
++			generatedRange = io.github.leanderk007.deepworld.core.world.TestGeneratedRanges.rangeOf(this.dimension.identifier().toString(), typeRange);
++			this.generatedRange = generatedRange;
++		}
++
++		return generatedRange;
++	}
++
+ 	@Override
+ 	public boolean isClientSide() {
+ 		return this.isClientSide;
+@@ -183,29 +209,29 @@ public abstract class Level implements LevelAccessor, AutoCloseable, AttachmentT
+ 	}
+ 
+ 	private static boolean isInWorldBoundsHorizontal(final BlockPos pos) {
+-		return pos.getX() >= -30000000 && pos.getZ() >= -30000000 && pos.getX() < 30000000 && pos.getZ() < 30000000;
++		return pos.getX() >= -MAX_LEVEL_SIZE && pos.getZ() >= -MAX_LEVEL_SIZE && pos.getX() < MAX_LEVEL_SIZE && pos.getZ() < MAX_LEVEL_SIZE;
+ 	}
+ 
+ 	private static boolean isInValidBoundsHorizontal(final BlockPos pos) {
+-		int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+-		int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
++		long chunkX = SectionPos.blockToSectionCoord(pos.getX());
++		long chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+ 		return ChunkPos.isValid(chunkX, chunkZ);
+ 	}
+ 
+-	private static boolean isOutsideSpawnableHeight(final int y) {
+-		return y < -20000000 || y >= 20000000;
++	private static boolean isOutsideSpawnableHeight(final long y) {
++		return y < MIN_ENTITY_SPAWN_Y || y >= MAX_ENTITY_SPAWN_Y;
+ 	}
+ 
+ 	public LevelChunk getChunkAt(final BlockPos pos) {
+ 		return this.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+ 	}
+ 
+-	public LevelChunk getChunk(final int chunkX, final int chunkZ) {
++	public LevelChunk getChunk(final long chunkX, final long chunkZ) {
+ 		return (LevelChunk)this.getChunk(chunkX, chunkZ, ChunkStatus.FULL);
+ 	}
+ 
+ 	@Override
+-	public @Nullable ChunkAccess getChunk(final int chunkX, final int chunkZ, final ChunkStatus status, final boolean loadOrGenerate) {
++	public @Nullable ChunkAccess getChunk(final long chunkX, final long chunkZ, final ChunkStatus status, final boolean loadOrGenerate) {
+ 		ChunkAccess chunk = this.getChunkSource().getChunk(chunkX, chunkZ, status, loadOrGenerate);
+ 		if (chunk == null && loadOrGenerate) {
+ 			throw new IllegalStateException("Should always be able to create a chunk!");
+@@ -331,9 +357,9 @@ public abstract class Level implements LevelAccessor, AutoCloseable, AttachmentT
+ 	}
+ 
+ 	@Override
+-	public int getHeight(final Heightmap.Types type, final int x, final int z) {
+-		int y;
+-		if (x >= -30000000 && z >= -30000000 && x < 30000000 && z < 30000000) {
++	public long getHeight(final Heightmap.Types type, final long x, final long z) {
++		long y;
++		if (x >= -MAX_LEVEL_SIZE && z >= -MAX_LEVEL_SIZE && x < MAX_LEVEL_SIZE && z < MAX_LEVEL_SIZE) {
+ 			if (this.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) {
+ 				y = this.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)).getHeight(type, x & 15, z & 15) + 1;
+ 			} else {
+@@ -760,7 +786,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, AttachmentT
+ 	}
+ 
+ 	@Override
+-	public @Nullable BlockGetter getChunkForCollisions(final int chunkX, final int chunkZ) {
++	public @Nullable BlockGetter getChunkForCollisions(final long chunkX, final long chunkZ) {
+ 		return this.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+ 	}
+ 
+@@ -870,7 +896,8 @@ public abstract class Level implements LevelAccessor, AutoCloseable, AttachmentT
+ 
+ 	public void blockEntityChanged(final BlockPos pos) {
+ 		if (this.hasChunkAt(pos)) {
+-			this.getChunkAt(pos).markUnsaved();
++			// DeepWorld (Step 1.3): the block entity's cube changed.
++			this.getChunkAt(pos).markCubeUnsaved(SectionPos.blockToSectionCoord(pos.getY()));
+ 		}
+ 	}
+ 
+@@ -1067,7 +1094,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, AttachmentT
+ 
+ 	public abstract RecipeAccess recipeAccess();
+ 
+-	public BlockPos getBlockRandomPos(final int xo, final int yo, final int zo, final int yMask) {
++	public BlockPos getBlockRandomPos(final long xo, final long yo, final long zo, final int yMask) {
+ 		this.randValue = this.randValue * 3 + 1013904223;
+ 		int val = this.randValue >> 2;
+ 		return new BlockPos(xo + (val & 15), yo + (val >> 16 & yMask), zo + (val >> 8 & 15));

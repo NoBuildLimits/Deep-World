@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/DensitySamplerSet.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/DensitySamplerSet.java
+@@ -4,7 +4,7 @@ package net.minecraft.world.level.levelgen.densityfunction;
+ public interface DensitySamplerSet {
+ 	DensitySampler.Bound get(DensityFunction function);
+ 
+-	default float sampleValue(final DensityFunction function, final int blockX, final int blockY, final int blockZ) {
++	default float sampleValue(final DensityFunction function, final long blockX, final long blockY, final long blockZ) {
+ 		return this.get(function).sampleValue(blockX, blockY, blockZ);
+ 	}
+ }

@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/SpawnTargetPoint.java
++++ b/net/minecraft/world/level/levelgen/SpawnTargetPoint.java
+@@ -13,7 +13,7 @@ public record SpawnTargetPoint(Map<Holder<DensityFunction>, Climate.Parameter> p
+ 	public static final Codec<SpawnTargetPoint> CODEC = Codec.unboundedMap(DensityFunction.REFERENCE_CODEC, Climate.Parameter.CODEC)
+ 		.xmap(SpawnTargetPoint::new, SpawnTargetPoint::parameters);
+ 
+-	public long sampleFitness(final DensitySamplerSet samplers, final int blockX, final int blockY, final int blockZ) {
++	public long sampleFitness(final DensitySamplerSet samplers, final long blockX, final int blockY, final long blockZ) {
+ 		long fitness = 0L;
+ 
+ 		for (Entry<Holder<DensityFunction>, Climate.Parameter> parameter : this.parameters.entrySet()) {

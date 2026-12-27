@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/resources/model/ModelManager.java
++++ b/net/minecraft/client/resources/model/ModelManager.java
+@@ -148,7 +148,7 @@ public class ModelManager implements PreparableReloadListener, FabricModelManage
+ 	}
+ 
+ 	private static CompletableFuture<Map<Identifier, UnbakedModel>> loadBlockModels(final ResourceManager manager, final Executor executor) {
+-		return CompletableFuture.<Map>supplyAsync(() -> MODEL_LISTER.listMatchingResources(manager), executor)
++		return CompletableFuture.supplyAsync(() -> MODEL_LISTER.listMatchingResources(manager), executor)
+ 			.thenCompose(
+ 				resources -> {
+ 					List<CompletableFuture<Pair<Identifier, CuboidModel>>> result = new ArrayList<>(resources.size());

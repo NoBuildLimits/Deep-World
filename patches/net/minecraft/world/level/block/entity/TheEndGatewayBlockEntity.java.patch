@@ -1,0 +1,37 @@
+--- a/net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity.java
+@@ -160,7 +160,7 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
+ 				.lookup(Registries.FEATURE)
+ 				.flatMap(registry -> registry.get(EndFeatures.END_ISLAND))
+ 				.ifPresent(
+-					endIsland -> endIsland.value().place(level, level.getChunkSource().getGenerator(), RandomSource.create(newExitPortalPos.asLong()), newExitPortalPos)
++					endIsland -> endIsland.value().place(level, level.getChunkSource().getGenerator(), RandomSource.create(newExitPortalPos.asVanillaLong()), newExitPortalPos)
+ 				);
+ 			exitPortalPos = newExitPortalPos;
+ 		} else {
+@@ -203,7 +203,8 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
+ 		for (int xd = -dist; xd <= dist; xd++) {
+ 			for (int zd = -dist; zd <= dist; zd++) {
+ 				if (xd != 0 || zd != 0 || allowBedrock) {
+-					for (int y = level.getMaxY(); y > (tallest == null ? level.getMinY() : tallest.getY()); y--) {
++					// DeepWorld (Goal 5): the generated range's top and bottom, vanilla's.
++					for (long y = level.getGeneratedMaxY(); y > (tallest == null ? level.getGeneratedMinY() : tallest.getY()); y--) {
+ 						BlockPos pos = new BlockPos(around.getX() + xd, y, around.getZ() + zd);
+ 						BlockState state = level.getBlockState(pos);
+ 						if (state.isCollisionShapeFullBlock(level, pos) && (allowBedrock || !state.is(Blocks.BEDROCK))) {
+@@ -219,13 +220,13 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
+ 	}
+ 
+ 	private static LevelChunk getChunk(final Level level, final Vec3 pos) {
+-		return level.getChunk(Mth.floor(pos.x / 16.0), Mth.floor(pos.z / 16.0));
++		return level.getChunk(Mth.lfloor(pos.x / 16.0), Mth.lfloor(pos.z / 16.0));
+ 	}
+ 
+ 	private static @Nullable BlockPos findValidSpawnInChunk(final LevelChunk chunk) {
+ 		ChunkPos chunkPos = chunk.getPos();
+ 		BlockPos start = new BlockPos(chunkPos.getMinBlockX(), 30, chunkPos.getMinBlockZ());
+-		int maxY = chunk.getHighestSectionPosition() + 16 - 1;
++		long maxY = chunk.getHighestSectionPosition() + 16 - 1;
+ 		BlockPos end = new BlockPos(chunkPos.getMaxBlockX(), maxY, chunkPos.getMaxBlockZ());
+ 		BlockPos closest = null;
+ 		double closestDist = 0.0;

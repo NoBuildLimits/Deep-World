@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/ticks/LevelChunkTicks.java
++++ b/net/minecraft/world/ticks/LevelChunkTicks.java
+@@ -56,6 +56,17 @@ public class LevelChunkTicks<T> implements TickContainerAccess<T>, SerializableT
+ 		}
+ 	}
+ 
++	/** DeepWorld (Step 1.4): a stored tick unpacked by {@link CubeTicks}, scheduled as {@link #unpack} schedules its own. */
++	void scheduleUnpacked(final ScheduledTick<T> tick) {
++		this.ticksPerPosition.add(tick);
++		this.scheduleUnchecked(tick);
++	}
++
++	/** DeepWorld: a stored tick {@link CubeTicks} has not unpacked yet takes its place, as in the constructor. */
++	void expectUnpacked(final SavedTick<T> pendingTick) {
++		this.ticksPerPosition.add(ScheduledTick.probe(pendingTick.type(), pendingTick.pos()));
++	}
++
+ 	private void scheduleUnchecked(final ScheduledTick<T> tick) {
+ 		this.tickQueue.add(tick);
+ 		if (this.onTickAdded != null) {

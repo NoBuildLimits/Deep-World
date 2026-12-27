@@ -1,0 +1,188 @@
+--- a/net/minecraft/world/level/levelgen/structure/BoundingBox.java
++++ b/net/minecraft/world/level/levelgen/structure/BoundingBox.java
+@@ -21,10 +21,11 @@ import org.slf4j.Logger;
+ 
+ public class BoundingBox {
+ 	private static final Logger LOGGER = LogUtils.getLogger();
+-	public static final Codec<BoundingBox> CODEC = Codec.INT_STREAM
+-		.<BoundingBox>comapFlatMap(
+-			input -> Util.fixedSize(input, 6).map(ints -> new BoundingBox(ints[0], ints[1], ints[2], ints[3], ints[4], ints[5])),
+-			bb -> IntStream.of(bb.minX, bb.minY, bb.minZ, bb.maxX, bb.maxY, bb.maxZ)
++	// DeepWorld (Goal 5): see Vec3i#TRIPLE_CODEC: vanilla's six ints wherever they fit, six longs beyond.
++	public static final Codec<BoundingBox> CODEC = net.minecraft.core.Vec3i.SEXTUPLE_CODEC
++		.<BoundingBox>xmap(
++			values -> new BoundingBox(values[0], values[1], values[2], values[3], values[4], values[5]),
++			bb -> new long[]{bb.minX, bb.minY, bb.minZ, bb.maxX, bb.maxY, bb.maxZ}
+ 		)
+ 		.stable();
+ 	public static final StreamCodec<ByteBuf, BoundingBox> STREAM_CODEC = StreamCodec.composite(
+@@ -34,18 +35,18 @@ public class BoundingBox {
+ 		box -> new BlockPos(box.maxX, box.maxY, box.maxZ),
+ 		(min, max) -> new BoundingBox(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ())
+ 	);
+-	private int minX;
+-	private int minY;
+-	private int minZ;
+-	private int maxX;
+-	private int maxY;
+-	private int maxZ;
++	private long minX;
++	private long minY;
++	private long minZ;
++	private long maxX;
++	private long maxY;
++	private long maxZ;
+ 
+ 	public BoundingBox(final BlockPos content) {
+ 		this(content.getX(), content.getY(), content.getZ(), content.getX(), content.getY(), content.getZ());
+ 	}
+ 
+-	public BoundingBox(final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ) {
++	public BoundingBox(final long minX, final long minY, final long minZ, final long maxX, final long maxY, final long maxZ) {
+ 		this.minX = minX;
+ 		this.minY = minY;
+ 		this.minZ = minZ;
+@@ -75,13 +76,15 @@ public class BoundingBox {
+ 	}
+ 
+ 	public static BoundingBox infinite() {
+-		return new BoundingBox(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
++		// DeepWorld (Goal 5): beyond the key's range on every side, and small enough for its spans to fit a long.
++		long far = 1L << 61;
++		return new BoundingBox(-far, -far, -far, far, far, far);
+ 	}
+ 
+ 	public static BoundingBox orientBox(
+-		final int footX,
+-		final int footY,
+-		final int footZ,
++		final long footX,
++		final long footY,
++		final long footZ,
+ 		final int offX,
+ 		final int offY,
+ 		final int offZ,
+@@ -104,10 +107,10 @@ public class BoundingBox {
+ 	}
+ 
+ 	public Stream<ChunkPos> intersectingChunks() {
+-		int minChunkX = SectionPos.blockToSectionCoord(this.minX());
+-		int minChunkZ = SectionPos.blockToSectionCoord(this.minZ());
+-		int maxChunkX = SectionPos.blockToSectionCoord(this.maxX());
+-		int maxChunkZ = SectionPos.blockToSectionCoord(this.maxZ());
++		long minChunkX = SectionPos.blockToSectionCoord(this.minX());
++		long minChunkZ = SectionPos.blockToSectionCoord(this.minZ());
++		long maxChunkX = SectionPos.blockToSectionCoord(this.maxX());
++		long maxChunkZ = SectionPos.blockToSectionCoord(this.maxZ());
+ 		return ChunkPos.rangeClosed(new ChunkPos(minChunkX, minChunkZ), new ChunkPos(maxChunkX, maxChunkZ));
+ 	}
+ 
+@@ -115,11 +118,11 @@ public class BoundingBox {
+ 		return this.intersects(other.minX, other.minY, other.minZ, other.maxX, other.maxY, other.maxZ);
+ 	}
+ 
+-	public boolean intersects(final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ) {
++	public boolean intersects(final long minX, final long minY, final long minZ, final long maxX, final long maxY, final long maxZ) {
+ 		return this.maxX >= minX && this.minX <= maxX && this.maxZ >= minZ && this.minZ <= maxZ && this.maxY >= minY && this.minY <= maxY;
+ 	}
+ 
+-	public boolean intersects(final int minX, final int minZ, final int maxX, final int maxZ) {
++	public boolean intersects(final long minX, final long minZ, final long maxX, final long maxZ) {
+ 		return this.maxX >= minX && this.minX <= maxX && this.maxZ >= minZ && this.minZ <= maxZ;
+ 	}
+ 
+@@ -175,7 +178,7 @@ public class BoundingBox {
+ 	}
+ 
+ 	@Deprecated
+-	public BoundingBox move(final int dx, final int dy, final int dz) {
++	public BoundingBox move(final long dx, final long dy, final long dz) {
+ 		this.minX += dx;
+ 		this.minY += dy;
+ 		this.minZ += dz;
+@@ -190,7 +193,7 @@ public class BoundingBox {
+ 		return this.move(amount.getX(), amount.getY(), amount.getZ());
+ 	}
+ 
+-	public BoundingBox moved(final int dx, final int dy, final int dz) {
++	public BoundingBox moved(final int dx, final long dy, final int dz) {
+ 		return new BoundingBox(this.minX + dx, this.minY + dy, this.minZ + dz, this.maxX + dx, this.maxY + dy, this.maxZ + dz);
+ 	}
+ 
+@@ -208,7 +211,7 @@ public class BoundingBox {
+ 		return this.isInside(pos.getX(), pos.getY(), pos.getZ());
+ 	}
+ 
+-	public boolean isInside(final int x, final int y, final int z) {
++	public boolean isInside(final long x, final long y, final long z) {
+ 		return x >= this.minX && x <= this.maxX && z >= this.minZ && z <= this.maxZ && y >= this.minY && y <= this.maxY;
+ 	}
+ 
+@@ -216,18 +219,30 @@ public class BoundingBox {
+ 		return new Vec3i(this.maxX - this.minX, this.maxY - this.minY, this.maxZ - this.minZ);
+ 	}
+ 
+-	public int getXSpan() {
++	public long getXSpan() {
+ 		return this.maxX - this.minX + 1;
+ 	}
+ 
+-	public int getYSpan() {
++	public long getYSpan() {
+ 		return this.maxY - this.minY + 1;
+ 	}
+ 
+-	public int getZSpan() {
++	public long getZSpan() {
+ 		return this.maxZ - this.minZ + 1;
+ 	}
+ 
++	/**
++	 * DeepWorld: the number of blocks in the box, or {@code Long.MAX_VALUE} when that does not fit a {@code long}. With
++	 * spans up to 2^39 the plain product wraps (to zero or a negative number) and would pass every "too large" check.
++	 */
++	public long getVolume() {
++		try {
++			return Math.multiplyExact(Math.multiplyExact(this.getXSpan(), this.getYSpan()), this.getZSpan());
++		} catch (ArithmeticException tooLarge) {
++			return Long.MAX_VALUE;
++		}
++	}
++
+ 	public BlockPos getCenter() {
+ 		return new BlockPos(this.minX + (this.maxX - this.minX + 1) / 2, this.minY + (this.maxY - this.minY + 1) / 2, this.minZ + (this.maxZ - this.minZ + 1) / 2);
+ 	}
+@@ -272,27 +287,27 @@ public class BoundingBox {
+ 		return Objects.hash(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
+ 	}
+ 
+-	public int minX() {
++	public long minX() {
+ 		return this.minX;
+ 	}
+ 
+-	public int minY() {
++	public long minY() {
+ 		return this.minY;
+ 	}
+ 
+-	public int minZ() {
++	public long minZ() {
+ 		return this.minZ;
+ 	}
+ 
+-	public int maxX() {
++	public long maxX() {
+ 		return this.maxX;
+ 	}
+ 
+-	public int maxY() {
++	public long maxY() {
+ 		return this.maxY;
+ 	}
+ 
+-	public int maxZ() {
++	public long maxZ() {
+ 		return this.maxZ;
+ 	}
+ }

@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/vehicle/minecart/Minecart.java
++++ b/net/minecraft/world/entity/vehicle/minecart/Minecart.java
+@@ -42,7 +42,7 @@ public class Minecart extends AbstractMinecart {
+ 	}
+ 
+ 	@Override
+-	public void activateMinecart(final ServerLevel level, final int xt, final int yt, final int zt, final boolean state) {
++	public void activateMinecart(final ServerLevel level, final long xt, final long yt, final long zt, final boolean state) {
+ 		if (state) {
+ 			if (this.isVehicle()) {
+ 				this.ejectPassengers();

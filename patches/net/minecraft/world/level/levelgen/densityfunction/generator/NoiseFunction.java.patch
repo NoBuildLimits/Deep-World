@@ -1,0 +1,29 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/generator/NoiseFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/generator/NoiseFunction.java
+@@ -90,7 +90,7 @@ public record NoiseFunction(
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.noise.get(blockX * this.xzScale, blockY * this.yScale, blockZ * this.xzScale);
+ 		}
+ 	}
+@@ -128,7 +128,7 @@ public record NoiseFunction(
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			double x = blockX * this.xzScale + this.shiftX.sampleValue(context, blockX, blockY, blockZ);
+ 			double y = blockY * this.yScale + this.shiftY.sampleValue(context, blockX, blockY, blockZ);
+ 			double z = blockZ * this.xzScale + this.shiftZ.sampleValue(context, blockX, blockY, blockZ);
+@@ -164,7 +164,7 @@ public record NoiseFunction(
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			double x = blockX * this.xzScale + this.shiftX.sampleValue(context, blockX, blockY, blockZ);
+ 			double y = blockY * this.yScale;
+ 			double z = blockZ * this.xzScale + this.shiftZ.sampleValue(context, blockX, blockY, blockZ);

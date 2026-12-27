@@ -1,0 +1,69 @@
+--- a/net/minecraft/world/level/levelgen/DebugLevelSource.java
++++ b/net/minecraft/world/level/levelgen/DebugLevelSource.java
+@@ -59,13 +59,13 @@ public class DebugLevelSource extends ChunkGenerator {
+ 	public void applyBiomeDecoration(final WorldGenLevel level, final ChunkAccess chunk, final StructureManager structureManager) {
+ 		BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+ 		ChunkPos centerPos = chunk.getPos();
+-		int chunkX = centerPos.x();
+-		int chunkZ = centerPos.z();
++		long chunkX = centerPos.x();
++		long chunkZ = centerPos.z();
+ 
+ 		for (int x = 0; x < 16; x++) {
+ 			for (int z = 0; z < 16; z++) {
+-				int worldX = SectionPos.sectionToBlockCoord(chunkX, x);
+-				int worldZ = SectionPos.sectionToBlockCoord(chunkZ, z);
++				long worldX = SectionPos.sectionToBlockCoord(chunkX, x);
++				long worldZ = SectionPos.sectionToBlockCoord(chunkZ, z);
+ 				level.setBlock(blockPos.set(worldX, 60, worldZ), BARRIER, 2);
+ 				BlockState state = getBlockStateFor(worldX, worldZ);
+ 				level.setBlock(blockPos.set(worldX, 70, worldZ), state, 2);
+@@ -87,12 +87,12 @@ public class DebugLevelSource extends ChunkGenerator {
+ 	}
+ 
+ 	@Override
+-	public int getBaseHeight(final int x, final int z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
++	public long getBaseHeight(final long x, final long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
+ 		return 0;
+ 	}
+ 
+ 	@Override
+-	public NoiseColumn getBaseColumn(final int x, final int z, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
++	public NoiseColumn getBaseColumn(final long x, final long z, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
+ 		return new NoiseColumn(0, new BlockState[0]);
+ 	}
+ 
+@@ -100,15 +100,15 @@ public class DebugLevelSource extends ChunkGenerator {
+ 	public void addDebugScreenInfo(final List<String> result, final RandomState randomState, final BlockPos feetPos, final SamplerContext samplerContext) {
+ 	}
+ 
+-	public static BlockState getBlockStateFor(int worldX, int worldZ) {
++	public static BlockState getBlockStateFor(long worldX, long worldZ) {
+ 		BlockState state = AIR;
+ 		if (worldX > 0 && worldZ > 0 && worldX % 2 != 0 && worldZ % 2 != 0) {
+ 			worldX /= 2;
+ 			worldZ /= 2;
+ 			if (worldX <= GRID_WIDTH && worldZ <= GRID_HEIGHT) {
+-				int index = Mth.abs(worldX * GRID_WIDTH + worldZ);
++				long index = Mth.abs(worldX * GRID_WIDTH + worldZ);
+ 				if (index < ALL_BLOCKS.size()) {
+-					state = ALL_BLOCKS.get(index);
++					state = ALL_BLOCKS.get(Math.toIntExact(index));
+ 				}
+ 			}
+ 		}
+@@ -121,12 +121,12 @@ public class DebugLevelSource extends ChunkGenerator {
+ 	}
+ 
+ 	@Override
+-	public int getMinY() {
++	public long getMinY() {
+ 		return 0;
+ 	}
+ 
+ 	@Override
+-	public int getGenDepth() {
++	public long getGenDepth() {
+ 		return 384;
+ 	}
+ 

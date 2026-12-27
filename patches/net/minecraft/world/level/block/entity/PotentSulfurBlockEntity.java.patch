@@ -1,0 +1,69 @@
+--- a/net/minecraft/world/level/block/entity/PotentSulfurBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/PotentSulfurBlockEntity.java
+@@ -85,13 +85,13 @@ public class PotentSulfurBlockEntity extends BlockEntity {
+ 			BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
+ 			if (sourceBlock != null) {
+ 				if (entity.waitingCountdown <= 0) {
+-					int waterBlocks = sourceBlock.getY() - pos.getY() - 1;
++					long waterBlocks = sourceBlock.getY() - pos.getY() - 1;
+ 					RandomSource geyserPositional = geyserPositional((ServerLevel)level, pos);
+ 					if (state.getValue(PotentSulfurBlock.STATE) == PotentSulfurState.DORMANT) {
+-						entity.waitingCountdown = 10 * (waterBlocks - 1) + geyserPositional.nextIntBetweenInclusive(15, 30);
++						entity.waitingCountdown = Math.toIntExact(10 * (waterBlocks - 1) + geyserPositional.nextIntBetweenInclusive(15, 30));
+ 					} else {
+ 						geyserPositional.nextInt();
+-						entity.waitingCountdown = waterBlocks - 1 + geyserPositional.nextIntBetweenInclusive(1, 2);
++						entity.waitingCountdown = Math.toIntExact(waterBlocks - 1 + geyserPositional.nextIntBetweenInclusive(1, 2));
+ 					}
+ 				}
+ 
+@@ -115,7 +115,7 @@ public class PotentSulfurBlockEntity extends BlockEntity {
+ 	public static BlockEntityTicker<PotentSulfurBlockEntity> LAUNCH_ENTITY_TICKER = (level, pos, state, entity) -> {
+ 		BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
+ 		if (sourceBlock != null) {
+-			int waterBlocks = sourceBlock.getY() - pos.getY() - 1;
++			long waterBlocks = sourceBlock.getY() - pos.getY() - 1;
+ 			int geyserForceHeight = getUnobstructedBlockCount(level, pos.above(), waterBlocks);
+ 			AABB aabb = new AABB(pos.above()).expandTowards(0.0, geyserForceHeight - 1, 0.0);
+ 
+@@ -175,9 +175,9 @@ public class PotentSulfurBlockEntity extends BlockEntity {
+ 	}
+ 
+ 	private static void spawnGeyserParticle(final Level level, final BlockPos sulfurPos, final BlockPos sourcePos) {
+-		int waterBlocks = sourcePos.getY() - sulfurPos.getY() - 1;
++		long waterBlocks = sourcePos.getY() - sulfurPos.getY() - 1;
+ 		level.addParticle(
+-			new GeyserParticleOptions(ParticleTypes.GEYSER, waterBlocks), sourcePos.getX() + 0.5, sourcePos.getY(), sourcePos.getZ() + 0.5, 0.0, 0.0, 0.0
++			new GeyserParticleOptions(ParticleTypes.GEYSER, Math.toIntExact(waterBlocks)), sourcePos.getX() + 0.5, sourcePos.getY(), sourcePos.getZ() + 0.5, 0.0, 0.0, 0.0
+ 		);
+ 	}
+ 
+@@ -185,8 +185,8 @@ public class PotentSulfurBlockEntity extends BlockEntity {
+ 		level.addParticle(ParticleTypes.NOXIOUS_GAS_CLOUD, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0);
+ 	}
+ 
+-	private static int getUnobstructedBlockCount(final Level level, final BlockPos pos, final int waterBlocks) {
+-		int geyserForceHeight = 6 * waterBlocks;
++	private static int getUnobstructedBlockCount(final Level level, final BlockPos pos, final long waterBlocks) {
++		long geyserForceHeight = 6 * waterBlocks;
+ 		CollisionContext geyserPositionContext = CollisionContext.positionContext(pos.below().getY());
+ 
+ 		for (int i = 0; i < geyserForceHeight; i++) {
+@@ -197,7 +197,7 @@ public class PotentSulfurBlockEntity extends BlockEntity {
+ 			}
+ 		}
+ 
+-		return geyserForceHeight;
++		return Math.toIntExact(geyserForceHeight);
+ 	}
+ 
+ 	private static boolean isGeyserPassableBlock(final BlockState state, final Level level, final BlockPos pos, final CollisionContext context) {
+@@ -205,7 +205,7 @@ public class PotentSulfurBlockEntity extends BlockEntity {
+ 	}
+ 
+ 	private static @Nullable BlockPos findNoxiousGasSourceBlock(final Level level, final BlockPos origin) {
+-		int maxY = origin.getY() + 4 + 1;
++		long maxY = origin.getY() + 4 + 1;
+ 		CollisionContext geyserPositionContext = CollisionContext.positionContext(origin.getY());
+ 		BlockPos.MutableBlockPos pos = origin.above(1).mutable();
+ 

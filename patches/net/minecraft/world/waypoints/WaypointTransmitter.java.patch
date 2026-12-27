@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/waypoints/WaypointTransmitter.java
++++ b/net/minecraft/world/waypoints/WaypointTransmitter.java
+@@ -48,7 +48,7 @@ public interface WaypointTransmitter extends Waypoint {
+ 	}
+ 
+ 	interface ChunkConnection extends WaypointTransmitter.Connection {
+-		int distanceChessboard();
++		long distanceChessboard();
+ 
+ 		@Override
+ 		default boolean isBroken() {
+@@ -165,7 +165,7 @@ public interface WaypointTransmitter extends Waypoint {
+ 		}
+ 
+ 		@Override
+-		public int distanceChessboard() {
++		public long distanceChessboard() {
+ 			return this.lastPosition.getChessboardDistance(this.source.chunkPosition());
+ 		}
+ 

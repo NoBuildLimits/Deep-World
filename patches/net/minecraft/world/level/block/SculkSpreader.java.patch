@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/block/SculkSpreader.java
++++ b/net/minecraft/world/level/block/SculkSpreader.java
+@@ -336,7 +336,7 @@ public class SculkSpreader {
+ 				return true;
+ 			}
+ 
+-			int distanceSq = Mth.square(origin.getX() - target.getX()) + Mth.square(origin.getZ() - target.getZ());
++			long distanceSq = Mth.square(origin.getX() - target.getX()) + Mth.square(origin.getZ() - target.getZ());
+ 			return distanceSq <= 144;
+ 		}
+ 

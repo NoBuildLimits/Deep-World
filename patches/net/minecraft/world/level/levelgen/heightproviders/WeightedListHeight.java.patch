@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/heightproviders/WeightedListHeight.java
++++ b/net/minecraft/world/level/levelgen/heightproviders/WeightedListHeight.java
+@@ -17,7 +17,7 @@ public class WeightedListHeight extends HeightProvider {
+ 	}
+ 
+ 	@Override
+-	public int sample(final RandomSource random, final WorldGenerationContext heightAccessor) {
++	public long sample(final RandomSource random, final WorldGenerationContext heightAccessor) {
+ 		return this.distribution.getRandomOrThrow(random).sample(random, heightAccessor);
+ 	}
+ 

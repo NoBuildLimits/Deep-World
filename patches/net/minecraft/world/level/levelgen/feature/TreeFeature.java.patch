@@ -1,0 +1,52 @@
+--- a/net/minecraft/world/level/levelgen/feature/TreeFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/TreeFeature.java
+@@ -99,8 +99,8 @@ public record TreeFeature(
+ 		int trunkHeight = treeHeight - foliageHeight;
+ 		int leafRadius = this.foliagePlacer.foliageRadius(random, trunkHeight);
+ 		BlockPos trunkOrigin = this.rootPlacer.<BlockPos>map(rootPlacer -> rootPlacer.getTrunkOrigin(origin, random)).orElse(origin);
+-		int minY = Math.min(origin.getY(), trunkOrigin.getY());
+-		int maxY = Math.max(origin.getY(), trunkOrigin.getY()) + treeHeight + 1;
++		long minY = Math.min(origin.getY(), trunkOrigin.getY());
++		long maxY = Math.max(origin.getY(), trunkOrigin.getY()) + treeHeight + 1;
+ 		if (minY >= level.getMinY() + 1 && maxY <= level.getMaxY() + 1) {
+ 			OptionalInt minClippedHeight = this.minimumSize.minClippedHeight();
+ 			int clippedTreeHeight = this.getMaxFreeTreeHeight(level, treeHeight, trunkOrigin);
+@@ -196,7 +196,7 @@ public record TreeFeature(
+ 	private static DiscreteVoxelShape updateLeaves(
+ 		final LevelAccessor level, final BoundingBox bounds, final Set<BlockPos> logs, final Set<BlockPos> decorationSet, final Set<BlockPos> rootPositions
+ 	) {
+-		DiscreteVoxelShape shape = new BitSetDiscreteVoxelShape(bounds.getXSpan(), bounds.getYSpan(), bounds.getZSpan());
++		DiscreteVoxelShape shape = new BitSetDiscreteVoxelShape(Math.toIntExact(bounds.getXSpan()), Math.toIntExact(bounds.getYSpan()), Math.toIntExact(bounds.getZSpan()));
+ 		int maxDistance = 7;
+ 		List<Set<BlockPos>> toCheck = Lists.newArrayList();
+ 
+@@ -206,7 +206,7 @@ public record TreeFeature(
+ 
+ 		for (BlockPos pos : Lists.newArrayList(Sets.union(decorationSet, rootPositions))) {
+ 			if (bounds.isInside(pos)) {
+-				shape.fill(pos.getX() - bounds.minX(), pos.getY() - bounds.minY(), pos.getZ() - bounds.minZ());
++				shape.fill(Math.toIntExact(pos.getX() - bounds.minX()), Math.toIntExact(pos.getY() - bounds.minY()), Math.toIntExact(pos.getZ() - bounds.minZ()));
+ 			}
+ 		}
+ 
+@@ -229,15 +229,15 @@ public record TreeFeature(
+ 						setBlockKnownShape(level, pos, state.setValue(BlockStateProperties.DISTANCE, smallestDistance));
+ 					}
+ 
+-					shape.fill(pos.getX() - bounds.minX(), pos.getY() - bounds.minY(), pos.getZ() - bounds.minZ());
++					shape.fill(Math.toIntExact(pos.getX() - bounds.minX()), Math.toIntExact(pos.getY() - bounds.minY()), Math.toIntExact(pos.getZ() - bounds.minZ()));
+ 
+ 					for (Direction direction : Direction.values()) {
+ 						neighborPos.setWithOffset(pos, direction);
+ 						if (bounds.isInside(neighborPos)) {
+-							int xInShape = neighborPos.getX() - bounds.minX();
+-							int yInShape = neighborPos.getY() - bounds.minY();
+-							int zinShape = neighborPos.getZ() - bounds.minZ();
+-							if (!shape.isFull(xInShape, yInShape, zinShape)) {
++							long xInShape = neighborPos.getX() - bounds.minX();
++							long yInShape = neighborPos.getY() - bounds.minY();
++							long zinShape = neighborPos.getZ() - bounds.minZ();
++							if (!shape.isFull(Math.toIntExact(xInShape), Math.toIntExact(yInShape), Math.toIntExact(zinShape))) {
+ 								BlockState currentState = level.getBlockState(neighborPos);
+ 								OptionalInt distance = LeavesBlock.getOptionalDistanceAt(currentState);
+ 								if (!distance.isEmpty()) {

@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/JigsawStructure.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/JigsawStructure.java
+@@ -145,7 +145,7 @@ public final class JigsawStructure extends Structure {
+ 	@Override
+ 	public Optional<Structure.GenerationStub> findGenerationPoint(final Structure.GenerationContext context) {
+ 		ChunkPos chunkPos = context.chunkPos();
+-		int height = this.startHeight.sample(context.random(), new WorldGenerationContext(context.chunkGenerator(), context.heightAccessor()));
++		long height = this.startHeight.sample(context.random(), new WorldGenerationContext(context.chunkGenerator(), context.heightAccessor()));
+ 		BlockPos startPos = new BlockPos(chunkPos.getMinBlockX(), height, chunkPos.getMinBlockZ());
+ 		return JigsawPlacement.addPieces(
+ 			context,

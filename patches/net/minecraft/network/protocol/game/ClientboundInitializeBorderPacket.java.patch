@@ -1,0 +1,38 @@
+--- a/net/minecraft/network/protocol/game/ClientboundInitializeBorderPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundInitializeBorderPacket.java
+@@ -15,7 +15,7 @@ public class ClientboundInitializeBorderPacket implements Packet<ClientGamePacke
+ 	private final double oldSize;
+ 	private final double newSize;
+ 	private final long lerpTime;
+-	private final int newAbsoluteMaxSize;
++	private final long newAbsoluteMaxSize;
+ 	private final int warningBlocks;
+ 	private final int warningTime;
+ 
+@@ -25,7 +25,7 @@ public class ClientboundInitializeBorderPacket implements Packet<ClientGamePacke
+ 		this.oldSize = input.readDouble();
+ 		this.newSize = input.readDouble();
+ 		this.lerpTime = input.readVarLong();
+-		this.newAbsoluteMaxSize = input.readVarInt();
++		this.newAbsoluteMaxSize = input.readVarLong();
+ 		this.warningBlocks = input.readVarInt();
+ 		this.warningTime = input.readVarInt();
+ 	}
+@@ -47,7 +47,7 @@ public class ClientboundInitializeBorderPacket implements Packet<ClientGamePacke
+ 		output.writeDouble(this.oldSize);
+ 		output.writeDouble(this.newSize);
+ 		output.writeVarLong(this.lerpTime);
+-		output.writeVarInt(this.newAbsoluteMaxSize);
++		output.writeVarLong(this.newAbsoluteMaxSize);
+ 		output.writeVarInt(this.warningBlocks);
+ 		output.writeVarInt(this.warningTime);
+ 	}
+@@ -81,7 +81,7 @@ public class ClientboundInitializeBorderPacket implements Packet<ClientGamePacke
+ 		return this.lerpTime;
+ 	}
+ 
+-	public int getNewAbsoluteMaxSize() {
++	public long getNewAbsoluteMaxSize() {
+ 		return this.newAbsoluteMaxSize;
+ 	}
+ 

@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/fog/FogData.java
++++ b/net/minecraft/client/renderer/fog/FogData.java
+@@ -8,6 +8,8 @@ public class FogData implements FabricRenderState {
+ 	public float renderDistanceStart;
+ 	public float environmentalEnd;
+ 	public float renderDistanceEnd;
++	/** DeepWorld (world settings): the render distance across over the one up and down; what {@code fog.glsl} scales heights by. */
++	public float verticalScale = 1.0F;
+ 	public float skyEnd;
+ 	public float cloudEnd;
+ 	public Vector4f color = new Vector4f();

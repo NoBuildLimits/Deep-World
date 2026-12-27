@@ -1,0 +1,58 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/DensityBuffer.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/DensityBuffer.java
+@@ -4,14 +4,14 @@ import java.util.Arrays;
+ 
+ public class DensityBuffer {
+ 	protected final float[] values;
+-	protected int size;
++	protected long size;
+ 
+-	protected DensityBuffer(final int size) {
+-		this.values = new float[size];
++	protected DensityBuffer(final long size) {
++		this.values = new float[Math.toIntExact(size)];
+ 		this.size = size;
+ 	}
+ 
+-	public static DensityBuffer createUnpooled(final int size) {
++	public static DensityBuffer createUnpooled(final long size) {
+ 		return new DensityBuffer(size);
+ 	}
+ 
+@@ -19,8 +19,8 @@ public class DensityBuffer {
+ 		this.values[index] = value;
+ 	}
+ 
+-	public void setRange(final int index, final int size, final float value) {
+-		Arrays.fill(this.values, index, index + size, value);
++	public void setRange(final int index, final long size, final float value) {
++		Arrays.fill(this.values, index, Math.toIntExact(index + size), value);
+ 	}
+ 
+ 	public void addTo(final int index, final float value) {
+@@ -32,7 +32,7 @@ public class DensityBuffer {
+ 	}
+ 
+ 	public void fill(final float value) {
+-		Arrays.fill(this.values, 0, this.size, value);
++		Arrays.fill(this.values, 0, Math.toIntExact(this.size), value);
+ 	}
+ 
+ 	public void copyFrom(final DensityBuffer other) {
+@@ -40,14 +40,14 @@ public class DensityBuffer {
+ 			throw new IllegalArgumentException("Cannot copy from buffer with size=" + other.size() + ", expected" + this.size());
+ 		}
+ 
+-		System.arraycopy(other.values, 0, this.values, 0, this.size());
++		System.arraycopy(other.values, 0, this.values, 0, Math.toIntExact(this.size()));
+ 	}
+ 
+ 	public int capacity() {
+ 		return this.values.length;
+ 	}
+ 
+-	public int size() {
++	public long size() {
+ 		return this.size;
+ 	}
+ }

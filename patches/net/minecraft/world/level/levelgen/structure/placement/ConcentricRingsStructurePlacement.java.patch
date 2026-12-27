@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/structure/placement/ConcentricRingsStructurePlacement.java
++++ b/net/minecraft/world/level/levelgen/structure/placement/ConcentricRingsStructurePlacement.java
+@@ -81,7 +81,7 @@ public class ConcentricRingsStructurePlacement extends AbstractSpreadingStructur
+ 	}
+ 
+ 	@Override
+-	protected boolean isPlacementChunk(final ChunkGeneratorStructureState generatorState, final int sourceX, final int sourceZ) {
++	protected boolean isPlacementChunk(final ChunkGeneratorStructureState generatorState, final long sourceX, final long sourceZ) {
+ 		List<ChunkPos> positions = generatorState.getRingPositionsFor(this);
+ 		return positions == null ? false : positions.contains(new ChunkPos(sourceX, sourceZ));
+ 	}

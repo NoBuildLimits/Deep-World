@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/blockentity/CampfireRenderer.java
++++ b/net/minecraft/client/renderer/blockentity/CampfireRenderer.java
+@@ -40,7 +40,7 @@ public class CampfireRenderer implements BlockEntityRenderer<CampfireBlockEntity
+ 	) {
+ 		BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTicks, cameraPosition, breakProgress);
+ 		state.facing = (Direction)blockEntity.getBlockState().getValue(CampfireBlock.FACING);
+-		int seed = (int)blockEntity.getBlockPos().asLong();
++		int seed = (int)blockEntity.getBlockPos().asVanillaLong();
+ 		state.items = new ArrayList<>();
+ 
+ 		for (int slot = 0; slot < blockEntity.getItems().size(); slot++) {

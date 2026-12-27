@@ -1,0 +1,205 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces.java
+@@ -52,9 +52,9 @@ public class NetherFortressPieces {
+ 		final NetherFortressPieces.PieceWeight piece,
+ 		final StructurePiecesBuilder builder,
+ 		final RandomSource random,
+-		final int footX,
+-		final int footY,
+-		final int footZ,
++		final long footX,
++		final long footY,
++		final long footZ,
+ 		final Direction direction,
+ 		final int depth
+ 	) {
+@@ -101,7 +101,7 @@ public class NetherFortressPieces {
+ 			this.setOrientation(direction);
+ 		}
+ 
+-		protected BridgeCrossing(final int west, final int north, final Direction direction) {
++		protected BridgeCrossing(final long west, final long north, final Direction direction) {
+ 			super(StructurePieceType.NETHER_FORTRESS_BRIDGE_CROSSING, 0, StructurePiece.makeBoundingBox(west, 64, north, direction, 19, 10, 19));
+ 			this.setOrientation(direction);
+ 		}
+@@ -122,7 +122,7 @@ public class NetherFortressPieces {
+ 		}
+ 
+ 		public static NetherFortressPieces.@Nullable BridgeCrossing createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final Direction direction, final int genDepth
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final Direction direction, final int genDepth
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -8, -3, 0, 19, 10, 19, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new NetherFortressPieces.BridgeCrossing(genDepth, box, direction) : null;
+@@ -196,9 +196,9 @@ public class NetherFortressPieces {
+ 		public static NetherFortressPieces.@Nullable BridgeEndFiller createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -272,9 +272,9 @@ public class NetherFortressPieces {
+ 		public static NetherFortressPieces.@Nullable BridgeStraight createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -342,7 +342,7 @@ public class NetherFortressPieces {
+ 		}
+ 
+ 		public static NetherFortressPieces.@Nullable CastleCorridorStairsPiece createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final Direction direction, final int genDepth
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final Direction direction, final int genDepth
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -1, -7, 0, 5, 14, 10, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new NetherFortressPieces.CastleCorridorStairsPiece(genDepth, box, direction) : null;
+@@ -415,7 +415,7 @@ public class NetherFortressPieces {
+ 		}
+ 
+ 		public static NetherFortressPieces.@Nullable CastleCorridorTBalconyPiece createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final Direction direction, final int genDepth
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final Direction direction, final int genDepth
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -3, 0, 0, 9, 7, 9, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new NetherFortressPieces.CastleCorridorTBalconyPiece(genDepth, box, direction) : null;
+@@ -485,9 +485,9 @@ public class NetherFortressPieces {
+ 		public static NetherFortressPieces.@Nullable CastleEntrance createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -601,7 +601,7 @@ public class NetherFortressPieces {
+ 		}
+ 
+ 		public static NetherFortressPieces.@Nullable CastleSmallCorridorCrossingPiece createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final Direction direction, final int genDepth
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final Direction direction, final int genDepth
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -1, 0, 0, 5, 7, 5, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new NetherFortressPieces.CastleSmallCorridorCrossingPiece(genDepth, box, direction) : null;
+@@ -664,9 +664,9 @@ public class NetherFortressPieces {
+ 		public static NetherFortressPieces.@Nullable CastleSmallCorridorLeftTurnPiece createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -732,7 +732,7 @@ public class NetherFortressPieces {
+ 		}
+ 
+ 		public static NetherFortressPieces.@Nullable CastleSmallCorridorPiece createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final Direction direction, final int genDepth
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final Direction direction, final int genDepth
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -1, 0, 0, 5, 7, 5, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new NetherFortressPieces.CastleSmallCorridorPiece(genDepth, box, direction) : null;
+@@ -798,9 +798,9 @@ public class NetherFortressPieces {
+ 		public static NetherFortressPieces.@Nullable CastleSmallCorridorRightTurnPiece createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -867,7 +867,7 @@ public class NetherFortressPieces {
+ 		}
+ 
+ 		public static NetherFortressPieces.@Nullable CastleStalkRoom createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final Direction direction, final int genDepth
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final Direction direction, final int genDepth
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -5, -3, 0, 13, 14, 13, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new NetherFortressPieces.CastleStalkRoom(genDepth, box, direction) : null;
+@@ -1019,7 +1019,7 @@ public class NetherFortressPieces {
+ 		}
+ 
+ 		public static NetherFortressPieces.@Nullable MonsterThrone createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final int genDepth, final Direction direction
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final int genDepth, final Direction direction
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -2, 0, 0, 7, 8, 9, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new NetherFortressPieces.MonsterThrone(genDepth, box, direction) : null;
+@@ -1116,9 +1116,9 @@ public class NetherFortressPieces {
+ 			final List<NetherFortressPieces.PieceWeight> currentPieces,
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int depth
+ 		) {
+@@ -1160,9 +1160,9 @@ public class NetherFortressPieces {
+ 			final NetherFortressPieces.StartPiece startPiece,
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int depth,
+ 			final boolean isCastle
+@@ -1436,7 +1436,7 @@ public class NetherFortressPieces {
+ 		}
+ 
+ 		public static NetherFortressPieces.@Nullable RoomCrossing createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final Direction direction, final int genDepth
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final Direction direction, final int genDepth
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -2, 0, 0, 7, 9, 7, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new NetherFortressPieces.RoomCrossing(genDepth, box, direction) : null;
+@@ -1501,7 +1501,7 @@ public class NetherFortressPieces {
+ 		}
+ 
+ 		public static NetherFortressPieces.@Nullable StairsRoom createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final int genDepth, final Direction direction
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final int genDepth, final Direction direction
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -2, 0, 0, 7, 11, 7, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new NetherFortressPieces.StairsRoom(genDepth, box, direction) : null;
+@@ -1553,7 +1553,7 @@ public class NetherFortressPieces {
+ 		private final List<NetherFortressPieces.PieceWeight> availableCastlePieces = new ArrayList<>();
+ 		public final List<StructurePiece> pendingChildren = Lists.newArrayList();
+ 
+-		public StartPiece(final RandomSource random, final int west, final int north) {
++		public StartPiece(final RandomSource random, final long west, final long north) {
+ 			super(west, north, getRandomHorizontalDirection(random));
+ 
+ 			for (NetherFortressPieces.PieceWeight piece : NetherFortressPieces.BRIDGE_PIECE_WEIGHTS) {

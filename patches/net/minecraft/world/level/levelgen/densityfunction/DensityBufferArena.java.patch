@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/DensityBufferArena.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/DensityBufferArena.java
+@@ -3,7 +3,7 @@ package net.minecraft.world.level.levelgen.densityfunction;
+ public interface DensityBufferArena {
+ 	DensityBufferArena GLOBAL = new DensityBufferArena() {
+ 		@Override
+-		public ScopedDensityBuffer acquire(final int size) {
++		public ScopedDensityBuffer acquire(final long size) {
+ 			return new ScopedDensityBuffer(this, size, size);
+ 		}
+ 
+@@ -12,7 +12,7 @@ public interface DensityBufferArena {
+ 		}
+ 	};
+ 
+-	ScopedDensityBuffer acquire(int size);
++	ScopedDensityBuffer acquire(long size);
+ 
+ 	void release(ScopedDensityBuffer buffer);
+ }

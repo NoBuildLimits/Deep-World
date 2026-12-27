@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/block/EnderChestBlock.java
++++ b/net/minecraft/world/level/block/EnderChestBlock.java
+@@ -111,7 +111,7 @@ public class EnderChestBlock extends AbstractChestBlock<EnderChestBlockEntity> i
+ 			int flipX = random.nextInt(2) * 2 - 1;
+ 			int flipZ = random.nextInt(2) * 2 - 1;
+ 			double x = pos.getX() + 0.5 + 0.25 * flipX;
+-			double y = pos.getY() + random.nextFloat();
++			double y = (double)pos.getY() + random.nextFloat();
+ 			double z = pos.getZ() + 0.5 + 0.25 * flipZ;
+ 			double xa = random.nextFloat() * flipX;
+ 			double ya = (random.nextFloat() - 0.5) * 0.125;

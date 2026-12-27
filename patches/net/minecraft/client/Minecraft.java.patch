@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/Minecraft.java
++++ b/net/minecraft/client/Minecraft.java
+@@ -2672,7 +2672,7 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements
+ 	}
+ 
+ 	public CompletableFuture<Void> delayTextureReload() {
+-		return this.submit(this::reloadResourcePacks).thenCompose(result -> (CompletionStage<Void>)result);
++		return this.submit((java.util.function.Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(result -> (CompletionStage<Void>)result);
+ 	}
+ 
+ 	public void updateReportEnvironment(final ReportEnvironment environment) {

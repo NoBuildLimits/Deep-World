@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/material/Fluid.java
++++ b/net/minecraft/world/level/material/Fluid.java
+@@ -113,7 +113,7 @@ public abstract class Fluid {
+ 		}
+ 
+ 		float height = state.getHeight(level, pos);
+-		return new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, pos.getY() + height, pos.getZ() + 1.0);
++		return new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, (double)pos.getY() + height, pos.getZ() + 1.0);
+ 	}
+ 
+ 	public Optional<SoundEvent> getPickupSound() {

@@ -1,0 +1,19 @@
+--- a/net/minecraft/world/entity/boss/enderdragon/phases/DragonStrafePlayerPhase.java
++++ b/net/minecraft/world/entity/boss/enderdragon/phases/DragonStrafePlayerPhase.java
+@@ -155,13 +155,13 @@ public class DragonStrafePlayerPhase extends AbstractDragonPhaseInstance {
+ 		this.attackTarget = target;
+ 		int currentNodeIndex = this.dragon.findClosestNode();
+ 		int targetNodeIndex = this.dragon.findClosestNode(this.attackTarget.getX(), this.attackTarget.getY(), this.attackTarget.getZ());
+-		int finalXTarget = this.attackTarget.getBlockX();
+-		int finalZTarget = this.attackTarget.getBlockZ();
++		long finalXTarget = this.attackTarget.getBlockX();
++		long finalZTarget = this.attackTarget.getBlockZ();
+ 		double xd = finalXTarget - this.dragon.getX();
+ 		double zd = finalZTarget - this.dragon.getZ();
+ 		double sd = Math.sqrt(xd * xd + zd * zd);
+ 		double ho = Math.min(0.4F + sd / 80.0 - 1.0, 10.0);
+-		int finalYTarget = Mth.floor(this.attackTarget.getY() + ho);
++		long finalYTarget = Mth.lfloor(this.attackTarget.getY() + ho);
+ 		Node finalNode = new Node(finalXTarget, finalYTarget, finalZTarget);
+ 		this.currentPath = this.dragon.findPath(currentNodeIndex, targetNodeIndex, finalNode);
+ 		if (this.currentPath != null) {

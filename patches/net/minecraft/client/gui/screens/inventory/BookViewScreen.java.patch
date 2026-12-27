@@ -1,0 +1,64 @@
+--- a/net/minecraft/client/gui/screens/inventory/BookViewScreen.java
++++ b/net/minecraft/client/gui/screens/inventory/BookViewScreen.java
+@@ -234,48 +234,19 @@ public class BookViewScreen extends Screen {
+ 		}
+ 
+ 		LocalPlayer player = Objects.requireNonNull(this.minecraft.player, "Player not available");
+-		ClickEvent var3 = event;
+-		byte var4 = 0;
+-
+-		while (true) {
+-			switch (SwitchBootstraps.typeSwitch<"typeSwitch",ChangePage,RunCommand>(var3, var4)) {
+-				case 0:
+-					ChangePage var5 = (ChangePage)var3;
+-					ChangePage var14 = var5;
+-
+-					try {
+-						var15 = var14.page();
+-					} catch (Throwable var11) {
+-						throw new MatchException(var11.toString(), var11);
+-					}
+-
+-					int var12 = var15;
+-					if (true) {
+-						int page = var12;
+-						this.forcePage(page - 1);
+-						return true;
+-					}
+-
+-					var4 = 1;
+-					break;
+-				case 1:
+-					RunCommand var7 = (RunCommand)var3;
+-					RunCommand var10000 = var7;
+-
+-					try {
+-						var13 = var10000.command();
+-					} catch (Throwable var10) {
+-						throw new MatchException(var10.toString(), var10);
+-					}
+-
+-					String var9 = var13;
+-					String command = var9;
+-					this.closeContainerOnServer();
+-					clickCommandAction(player, command, null);
+-					return true;
+-				default:
+-					defaultHandleGameClickEvent(event, this.minecraft, this);
+-					return true;
++		switch (event) {
++			case ChangePage(int page) -> {
++				this.forcePage(page - 1);
++				return true;
++			}
++			case RunCommand(String command) -> {
++				this.closeContainerOnServer();
++				clickCommandAction(player, command, null);
++				return true;
++			}
++			default -> {
++				defaultHandleGameClickEvent(event, this.minecraft, this);
++				return true;
+ 			}
+ 		}
+ 	}

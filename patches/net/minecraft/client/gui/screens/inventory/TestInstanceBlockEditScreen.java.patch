@@ -1,0 +1,15 @@
+--- a/net/minecraft/client/gui/screens/inventory/TestInstanceBlockEditScreen.java
++++ b/net/minecraft/client/gui/screens/inventory/TestInstanceBlockEditScreen.java
+@@ -131,9 +131,9 @@ public class TestInstanceBlockEditScreen extends Screen {
+ 	}
+ 
+ 	private void setSize(final Vec3i size) {
+-		this.sizeXEdit.setValue(Integer.toString(size.getX()));
+-		this.sizeYEdit.setValue(Integer.toString(size.getY()));
+-		this.sizeZEdit.setValue(Integer.toString(size.getZ()));
++		this.sizeXEdit.setValue(Long.toString(size.getX()));
++		this.sizeYEdit.setValue(Long.toString(size.getY()));
++		this.sizeZEdit.setValue(Long.toString(size.getZ()));
+ 	}
+ 
+ 	private int widgetX(final int index, final int count) {

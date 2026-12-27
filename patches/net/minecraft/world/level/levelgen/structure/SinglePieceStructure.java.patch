@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/level/levelgen/structure/SinglePieceStructure.java
++++ b/net/minecraft/world/level/levelgen/structure/SinglePieceStructure.java
+@@ -38,6 +38,6 @@ public abstract class SinglePieceStructure extends Structure {
+ 
+ 	@FunctionalInterface
+ 	protected interface PieceConstructor {
+-		StructurePiece construct(WorldgenRandom random, int x, int z);
++		StructurePiece construct(WorldgenRandom random, long x, long z);
+ 	}
+ }

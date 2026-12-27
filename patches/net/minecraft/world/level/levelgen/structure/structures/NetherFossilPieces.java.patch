@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/NetherFossilPieces.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/NetherFossilPieces.java
+@@ -93,9 +93,9 @@ public class NetherFossilPieces {
+ 		private void placeDriedGhast(final WorldGenLevel level, final RandomSource random, final BoundingBox fossilBB, final BoundingBox chunkBB) {
+ 			RandomSource positionalRandom = RandomSource.createThreadLocalInstance(level.getSeed()).forkPositional().at(fossilBB.getCenter());
+ 			if (positionalRandom.nextFloat() < 0.5F) {
+-				int x = fossilBB.minX() + positionalRandom.nextInt(fossilBB.getXSpan());
+-				int y = fossilBB.minY();
+-				int z = fossilBB.minZ() + positionalRandom.nextInt(fossilBB.getZSpan());
++				long x = fossilBB.minX() + positionalRandom.nextInt(Math.toIntExact(fossilBB.getXSpan()));
++				long y = fossilBB.minY();
++				long z = fossilBB.minZ() + positionalRandom.nextInt(Math.toIntExact(fossilBB.getZSpan()));
+ 				BlockPos randomPos = new BlockPos(x, y, z);
+ 				if (level.getBlockState(randomPos).isAir() && chunkBB.isInside(randomPos)) {
+ 					level.setBlock(randomPos, Blocks.DRIED_GHAST.defaultBlockState().rotate(Rotation.getRandom(positionalRandom)), 2);

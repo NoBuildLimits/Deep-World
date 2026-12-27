@@ -1,0 +1,21 @@
+--- a/net/minecraft/nbt/CompoundTag.java
++++ b/net/minecraft/nbt/CompoundTag.java
+@@ -236,6 +236,18 @@ public final class CompoundTag implements Tag {
+ 		this.tags.put(name, IntTag.valueOf(value));
+ 	}
+ 
++	/**
++	 * DeepWorld (Goal 5): a coordinate: vanilla's int where it fits (nothing inside vanilla's range is stored
++	 * differently), a long beyond. Read with {@link #getLongOr}, which takes either.
++	 */
++	public void putCoordinate(final String name, final long value) {
++		if (value == (int)value) {
++			this.putInt(name, (int)value);
++		} else {
++			this.putLong(name, value);
++		}
++	}
++
+ 	public void putLong(final String name, final long value) {
+ 		this.tags.put(name, LongTag.valueOf(value));
+ 	}

@@ -1,0 +1,24 @@
+--- a/net/minecraft/util/CommonLinks.java
++++ b/net/minecraft/util/CommonLinks.java
+@@ -38,10 +38,17 @@ public class CommonLinks {
+ 
+ 		String uri = EXTEND_REALMS_LINK + "?subscriptionId=" + subscriptionId + "&profileId=" + UndashedUuid.toString(profileId);
+ 
+-		return URI.create(switch (reference) {
+-			case EXPIRED_TRIAL -> uri + "&ref=expiredTrial";
+-			case EXPIRED_REALM -> uri + "&ref=expiredRealm";
+-		});
++		switch (reference) {
++			case NONE:
++				break;
++			case EXPIRED_TRIAL:
++				uri = uri + "&ref=expiredTrial";
++				break;
++			case EXPIRED_REALM:
++				uri = uri + "&ref=expiredRealm";
++		}
++
++		return URI.create(uri);
+ 	}
+ 
+ 	public enum ExtensionReference {

@@ -1,0 +1,123 @@
+--- a/net/minecraft/world/level/NaturalSpawner.java
++++ b/net/minecraft/world/level/NaturalSpawner.java
+@@ -43,7 +43,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
+ import net.minecraft.world.level.chunk.ChunkGenerator;
+ import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.level.gamerules.GameRules;
+-import net.minecraft.world.level.levelgen.Heightmap;
++import net.minecraft.core.SectionPos;
+ import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+ import net.minecraft.world.level.levelgen.structure.Structure;
+ import net.minecraft.world.level.levelgen.structure.structures.NetherFortressStructure;
+@@ -131,8 +131,11 @@ public final class NaturalSpawner {
+ 		final NaturalSpawner.SpawnPredicate extraTest,
+ 		final NaturalSpawner.AfterSpawnCallback spawnCallback
+ 	) {
+-		BlockPos start = getRandomPosWithin(level, chunk);
+-		if (start.getY() >= level.getMinY() + 1) {
++		// DeepWorld (everything-cubic step 24, Q7): one attempt per cube in memory of the column, lowest first, its Y drawn
++		// inside the cube; DeepWorld's mixin lets the attempt go ahead only in cubes that tick with entities within 8 of a
++		// player. Only the cubes in memory are walked, never the column's whole range.
++		for (long sectionY : chunk.getLoadedCubeYs()) {
++			BlockPos start = getRandomPosWithin(level, chunk, sectionY);
+ 			spawnCategoryForPosition(mobCategory, level, chunk, start, extraTest, spawnCallback);
+ 		}
+ 	}
+@@ -152,15 +155,15 @@ public final class NaturalSpawner {
+ 	) {
+ 		StructureManager structureManager = level.structureManager();
+ 		ChunkGenerator generator = level.getChunkSource().getGenerator();
+-		int yStart = start.getY();
++		long yStart = start.getY();
+ 		BlockState state = chunk.getBlockState(start);
+ 		if (!state.isRedstoneConductor(chunk, start)) {
+ 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 			int clusterSize = 0;
+ 
+ 			for (int groupCount = 0; groupCount < 3; groupCount++) {
+-				int x = start.getX();
+-				int z = start.getZ();
++				long x = start.getX();
++				long z = start.getZ();
+ 				int ss = 6;
+ 				MobSpawnSettings.SpawnerData currentSpawnData = null;
+ 				SpawnGroupData groupData = null;
+@@ -323,12 +326,12 @@ public final class NaturalSpawner {
+ 		}
+ 	}
+ 
+-	private static BlockPos getRandomPosWithin(final Level level, final LevelChunk chunk) {
++	private static BlockPos getRandomPosWithin(final Level level, final LevelChunk chunk, final long sectionY) {
+ 		ChunkPos pos = chunk.getPos();
+-		int x = pos.getMinBlockX() + level.random.nextInt(16);
+-		int z = pos.getMinBlockZ() + level.random.nextInt(16);
+-		int topEmptyY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 1;
+-		int y = Mth.randomBetweenInclusive(level.random, level.getMinY(), topEmptyY);
++		long x = pos.getMinBlockX() + level.random.nextInt(16);
++		long z = pos.getMinBlockZ() + level.random.nextInt(16);
++		// DeepWorld (everything-cubic step 24, Q7): Y uniform inside the cube, not from the bottom to the surface.
++		long y = SectionPos.sectionToBlockCoord(sectionY) + level.random.nextInt(16);
+ 		return new BlockPos(x, y, z);
+ 	}
+ 
+@@ -353,8 +356,8 @@ public final class NaturalSpawner {
+ 			WeightedList<MobSpawnSettings.SpawnerData> mobs = mobSettings.getMobsToSpawn(MobCategory.CREATURE);
+ 			if (!mobs.isEmpty()) {
+ 				float creatureProbability = attributes.getValue(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, sourcePos);
+-				int xo = chunkPos.getMinBlockX();
+-				int zo = chunkPos.getMinBlockZ();
++				long xo = chunkPos.getMinBlockX();
++				long zo = chunkPos.getMinBlockZ();
+ 
+ 				while (random.nextFloat() < creatureProbability) {
+ 					Optional<MobSpawnSettings.SpawnerData> nextSpawnerData = mobs.getRandom(random);
+@@ -362,10 +365,10 @@ public final class NaturalSpawner {
+ 						MobSpawnSettings.SpawnerData spawnerData = nextSpawnerData.get();
+ 						int count = spawnerData.count().sample(random);
+ 						SpawnGroupData groupSpawnData = null;
+-						int x = xo + random.nextInt(16);
+-						int z = zo + random.nextInt(16);
+-						int startX = x;
+-						int startZ = z;
++						long x = xo + random.nextInt(16);
++						long z = zo + random.nextInt(16);
++						long startX = x;
++						long startZ = z;
+ 
+ 						for (int i = 0; i < count; i++) {
+ 							boolean success = false;
+@@ -374,8 +377,8 @@ public final class NaturalSpawner {
+ 								BlockPos pos = getTopNonCollidingPos(level, spawnerData.type(), x, z);
+ 								if (spawnerData.type().canSummon() && SpawnPlacements.isSpawnPositionOk(spawnerData.type(), level, pos)) {
+ 									float width = spawnerData.type().getWidth();
+-									double fx = Mth.clamp(x, (double)xo + width, xo + 16.0 - width);
+-									double fz = Mth.clamp(z, (double)zo + width, zo + 16.0 - width);
++									double fx = Mth.clamp((double)x, (double)xo + width, xo + 16.0 - width);
++									double fz = Mth.clamp((double)z, (double)zo + width, zo + 16.0 - width);
+ 									if (!level.noCollision(spawnerData.type().getSpawnAABB(fx, pos.getY(), fz))
+ 										|| !SpawnPlacements.checkSpawnRules(
+ 											spawnerData.type(), level, EntitySpawnReason.CHUNK_GENERATION, BlockPos.containing(fx, pos.getY(), fz), level.getRandom()
+@@ -416,17 +419,19 @@ public final class NaturalSpawner {
+ 		}
+ 	}
+ 
+-	private static BlockPos getTopNonCollidingPos(final LevelReader level, final EntityType<?> type, final int x, final int z) {
+-		int levelHeight = level.getHeight(SpawnPlacements.getHeightmapType(type), x, z);
++	private static BlockPos getTopNonCollidingPos(final LevelReader level, final EntityType<?> type, final long x, final long z) {
++		long levelHeight = level.getHeight(SpawnPlacements.getHeightmapType(type), x, z);
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, levelHeight, z);
+ 		if (level.dimensionType().hasCeiling()) {
++			long scanFloor = level.scanFloor(levelHeight);
++
+ 			do {
+ 				pos.move(Direction.DOWN);
+-			} while (!level.getBlockState(pos).isAir());
++			} while (!level.getBlockState(pos).isAir() && pos.getY() > scanFloor);
+ 
+ 			do {
+ 				pos.move(Direction.DOWN);
+-			} while (level.getBlockState(pos).isAir() && pos.getY() > level.getMinY());
++			} while (level.getBlockState(pos).isAir() && pos.getY() > scanFloor);
+ 		}
+ 
+ 		return SpawnPlacements.getPlacementType(type).adjustSpawnPosition(level, pos.immutable());

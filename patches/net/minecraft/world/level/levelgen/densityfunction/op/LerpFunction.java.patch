@@ -1,0 +1,29 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/LerpFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/LerpFunction.java
+@@ -83,7 +83,7 @@ public record LerpFunction(DensityFunction alpha, DensityFunction first, Density
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float alpha = this.alpha.sampleValue(context, blockX, blockY, blockZ);
+ 			if (alpha == 0.0F) {
+ 				return this.first;
+@@ -118,7 +118,7 @@ public record LerpFunction(DensityFunction alpha, DensityFunction first, Density
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float alpha = this.alpha.sampleValue(context, blockX, blockY, blockZ);
+ 			if (alpha == 0.0F) {
+ 				return this.first.sampleValue(context, blockX, blockY, blockZ);
+@@ -156,7 +156,7 @@ public record LerpFunction(DensityFunction alpha, DensityFunction first, Density
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float alpha = this.alpha.sampleValue(context, blockX, blockY, blockZ);
+ 			if (alpha == 0.0F) {
+ 				return this.first.sampleValue(context, blockX, blockY, blockZ);

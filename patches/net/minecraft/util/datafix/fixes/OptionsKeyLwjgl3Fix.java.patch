@@ -1,0 +1,19 @@
+--- a/net/minecraft/util/datafix/fixes/OptionsKeyLwjgl3Fix.java
++++ b/net/minecraft/util/datafix/fixes/OptionsKeyLwjgl3Fix.java
+@@ -6,6 +6,7 @@ import com.mojang.datafixers.DataFixUtils;
+ import com.mojang.datafixers.TypeRewriteRule;
+ import com.mojang.datafixers.schemas.Schema;
+ import com.mojang.datafixers.util.Pair;
++import com.mojang.serialization.Dynamic;
+ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+ import java.util.stream.Collectors;
+@@ -136,7 +137,7 @@ public class OptionsKeyLwjgl3Fix extends DataFix {
+ 		return this.fixTypeEverywhereTyped(
+ 			"OptionsKeyLwjgl3Fix",
+ 			this.getInputSchema().getType(References.OPTIONS),
+-			input -> input.update(DSL.remainderFinder(), tag -> tag.getMapValues().map(map1 -> tag.createMap(map1.entrySet().stream().map(entry -> {
++			input -> input.update(DSL.remainderFinder(), tag -> tag.getMapValues().<Dynamic<?>>map(map1 -> tag.createMap(map1.entrySet().stream().map(entry -> {
+ 				if (entry.getKey().asString("").startsWith("key_")) {
+ 					int oldValue = Integer.parseInt(entry.getValue().asString(""));
+ 					if (oldValue < 0) {

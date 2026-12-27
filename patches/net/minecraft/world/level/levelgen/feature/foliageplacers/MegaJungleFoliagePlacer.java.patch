@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/feature/foliageplacers/MegaJungleFoliagePlacer.java
++++ b/net/minecraft/world/level/levelgen/feature/foliageplacers/MegaJungleFoliagePlacer.java
+@@ -50,7 +50,7 @@ public class MegaJungleFoliagePlacer extends FoliagePlacer {
+ 	}
+ 
+ 	@Override
+-	protected boolean shouldSkipLocation(final RandomSource random, final int dx, final int y, final int dz, final int currentRadius, final boolean doubleTrunk) {
++	protected boolean shouldSkipLocation(final RandomSource random, final long dx, final int y, final long dz, final long currentRadius, final boolean doubleTrunk) {
+ 		return dx + dz >= 7 ? true : dx * dx + dz * dz > currentRadius * currentRadius;
+ 	}
+ }

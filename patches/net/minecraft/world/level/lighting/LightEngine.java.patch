@@ -1,0 +1,49 @@
+--- a/net/minecraft/world/level/lighting/LightEngine.java
++++ b/net/minecraft/world/level/lighting/LightEngine.java
+@@ -68,10 +68,22 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
+ 	}
+ 
+ 	protected BlockState getState(final BlockPos pos) {
+-		int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+-		int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
++		long chunkX = SectionPos.blockToSectionCoord(pos.getX());
++		long chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+ 		LightChunk chunk = this.getChunk(chunkX, chunkZ);
+-		return chunk == null ? Blocks.BEDROCK.defaultBlockState() : chunk.getBlockState(pos);
++		if (chunk == null) {
++			return Blocks.BEDROCK.defaultBlockState();
++		}
++
++		// DeepWorld (Step 1.2): a cube that is not loaded reads as bedrock, as a missing chunk does; light never brings one in.
++		return chunk instanceof net.minecraft.world.level.chunk.ChunkAccess access
++			? access.getBlockStateIfLoaded(pos, Blocks.BEDROCK.defaultBlockState())
++			: chunk.getBlockState(pos);
++	}
++
++	/** DeepWorld (Step 1.2): the section Ys of a column this engine may hold light for, lowest first. */
++	public long[] sectionYsInColumn(final long chunkX, final long chunkZ) {
++		return this.storage.sectionYsInColumn(chunkX, chunkZ);
+ 	}
+ 
+ 	protected int getOpacity(final BlockState state) {
+@@ -84,7 +96,7 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
+ 		return Shapes.faceShapeOccludes(fromShape, toShape);
+ 	}
+ 
+-	protected @Nullable LightChunk getChunk(final int chunkX, final int chunkZ) {
++	protected @Nullable LightChunk getChunk(final long chunkX, final long chunkZ) {
+ 		long pos = ChunkPos.pack(chunkX, chunkZ);
+ 
+ 		for (int i = 0; i < 2; i++) {
+@@ -123,6 +135,11 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
+ 		this.storage.retainData(SectionPos.getZeroNode(pos.x(), pos.z()), retain);
+ 	}
+ 
++	/** DeepWorld (Goal 4): see {@link LayerLightSectionStorage#pinSection}. */
++	public void pinSection(final SectionPos pos, final boolean pinned) {
++		this.storage.pinSection(pos.asLong(), pinned);
++	}
++
+ 	@Override
+ 	public void updateSectionStatus(final SectionPos pos, final boolean sectionEmpty) {
+ 		this.storage.updateSectionStatus(pos.asLong(), sectionEmpty);

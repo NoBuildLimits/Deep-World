@@ -1,0 +1,13 @@
+--- a/net/minecraft/server/level/ChunkLevel.java
++++ b/net/minecraft/server/level/ChunkLevel.java
+@@ -10,7 +10,9 @@ public class ChunkLevel {
+ 	private static final int FULL_CHUNK_LEVEL = 33;
+ 	private static final int BLOCK_TICKING_LEVEL = 32;
+ 	private static final int ENTITY_TICKING_LEVEL = 31;
+-	private static final ChunkStep FULL_CHUNK_STEP = ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FULL);
++	// DeepWorld (everything-cubic step 13): vanilla's pyramid, so chunk levels keep their meaning (a status asked for at
++	// level 34-44 still prepares structure data there) although a chunk holder's generation needs no neighbours any more.
++	private static final ChunkStep FULL_CHUNK_STEP = ChunkPyramid.JOB_PYRAMID.getStepTo(ChunkStatus.FULL);
+ 	public static final int RADIUS_AROUND_FULL_CHUNK = FULL_CHUNK_STEP.accumulatedDependencies().getRadius();
+ 	public static final int MAX_LEVEL = 33 + RADIUS_AROUND_FULL_CHUNK;
+ 

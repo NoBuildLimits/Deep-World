@@ -1,0 +1,15 @@
+--- a/net/minecraft/util/ParticleUtils.java
++++ b/net/minecraft/util/ParticleUtils.java
+@@ -67,9 +67,9 @@ public class ParticleUtils {
+ 		final Level level, final BlockPos pos, final Direction face, final ParticleOptions particle, final Vec3 speed, final double stepFactor
+ 	) {
+ 		Vec3 centerOfBlock = Vec3.atCenterOf(pos);
+-		int stepX = face.getStepX();
+-		int stepY = face.getStepY();
+-		int stepZ = face.getStepZ();
++		long stepX = face.getStepX();
++		long stepY = face.getStepY();
++		long stepZ = face.getStepZ();
+ 		RandomSource random = level.getRandom();
+ 		double x = centerOfBlock.x + (stepX == 0 ? Mth.nextDouble(random, -0.5, 0.5) : stepX * stepFactor);
+ 		double y = centerOfBlock.y + (stepY == 0 ? Mth.nextDouble(random, -0.5, 0.5) : stepY * stepFactor);

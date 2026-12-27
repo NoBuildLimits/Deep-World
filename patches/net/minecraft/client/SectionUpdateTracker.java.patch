@@ -1,0 +1,36 @@
+--- a/net/minecraft/client/SectionUpdateTracker.java
++++ b/net/minecraft/client/SectionUpdateTracker.java
+@@ -14,13 +14,15 @@ public class SectionUpdateTracker {
+ 	public SectionUpdateTracker(final LevelHeightAccessor levelHeightAccessor, final int renderDistance) {
+ 		this.storage = new RotatingSectionStorage<>(
+ 			renderDistance,
++			// DeepWorld (world settings): as far up and down as the world says.
++			io.github.leanderk007.deepworld.core.world.ActiveSettings.clientVerticalView(renderDistance),
+ 			levelHeightAccessor.getMinSectionY(),
+ 			levelHeightAccessor.getMaxSectionY(),
+ 			(index, sectionNode) -> new SectionUpdateTracker.SectionDirtyState(true, false, sectionNode)
+ 		);
+ 	}
+ 
+-	public void setDirty(final int sectionX, final int sectionY, final int sectionZ, final boolean playerChanged) {
++	public void setDirty(final long sectionX, final long sectionY, final long sectionZ, final boolean playerChanged) {
+ 		SectionUpdateTracker.SectionDirtyState section = this.storage.getValue(sectionX, sectionY, sectionZ);
+ 		if (section != null) {
+ 			section.setDirty(playerChanged);
+@@ -35,6 +37,16 @@ public class SectionUpdateTracker {
+ 		return this.storage.size();
+ 	}
+ 
++	/** DeepWorld (Step 1.6): the lowest section Y tracked now. */
++	public long lowestY() {
++		return this.storage.lowestY();
++	}
++
++	/** DeepWorld (Step 1.6): the highest section Y tracked now. */
++	public long highestY() {
++		return this.storage.highestY();
++	}
++
+ 	public SectionUpdateTracker.@Nullable SectionDirtyState getDirtyState(final long sectionNode) {
+ 		return this.storage.getValue(sectionNode);
+ 	}

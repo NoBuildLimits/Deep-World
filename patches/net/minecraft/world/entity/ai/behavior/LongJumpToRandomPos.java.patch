@@ -1,0 +1,35 @@
+--- a/net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos.java
++++ b/net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos.java
+@@ -116,9 +116,9 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
+ 		this.findJumpTries = 20;
+ 		this.initialPosition = Optional.of(body.position());
+ 		BlockPos mobPos = body.blockPosition();
+-		int mobX = mobPos.getX();
+-		int mobY = mobPos.getY();
+-		int mobZ = mobPos.getZ();
++		long mobX = mobPos.getX();
++		long mobY = mobPos.getY();
++		long mobZ = mobPos.getZ();
+ 		this.jumpCandidates = BlockPos.betweenClosedStream(
+ 				mobX - this.maxLongJumpWidth,
+ 				mobY - this.maxLongJumpHeight,
+@@ -128,7 +128,7 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
+ 				mobZ + this.maxLongJumpWidth
+ 			)
+ 			.filter(pos -> !pos.equals(mobPos))
+-			.map(pos -> new LongJumpToRandomPos.PossibleJump(pos.immutable(), Mth.ceil(mobPos.distSqr(pos))))
++			.map(pos -> new LongJumpToRandomPos.PossibleJump(pos.immutable(), Math.toIntExact(Mth.ceilLong(mobPos.distSqr(pos)))))
+ 			.collect(Collectors.toCollection(Lists::newArrayList));
+ 	}
+ 
+@@ -183,8 +183,8 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
+ 
+ 	private boolean isAcceptableLandingPosition(final ServerLevel level, final E body, final BlockPos targetPos) {
+ 		BlockPos bodyPos = body.blockPosition();
+-		int mobX = bodyPos.getX();
+-		int mobZ = bodyPos.getZ();
++		long mobX = bodyPos.getX();
++		long mobZ = bodyPos.getZ();
+ 		return mobX == targetPos.getX() && mobZ == targetPos.getZ() ? false : this.acceptableLandingSpot.test(body, targetPos);
+ 	}
+ 

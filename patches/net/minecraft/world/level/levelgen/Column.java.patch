@@ -1,0 +1,29 @@
+--- a/net/minecraft/world/level/levelgen/Column.java
++++ b/net/minecraft/world/level/levelgen/Column.java
+@@ -69,7 +69,7 @@ public abstract class Column {
+ 			return Optional.empty();
+ 		}
+ 
+-		int nearestEmptyY = pos.getY();
++		long nearestEmptyY = pos.getY();
+ 		OptionalInt ceiling = scanDirection(level, searchRange, insideColumn, validEdge, mutablePos, nearestEmptyY, Direction.UP);
+ 		OptionalInt floor = scanDirection(level, searchRange, insideColumn, validEdge, mutablePos, nearestEmptyY, Direction.DOWN);
+ 		return Optional.of(create(floor, ceiling));
+@@ -81,7 +81,7 @@ public abstract class Column {
+ 		final Predicate<BlockState> insideColumn,
+ 		final Predicate<BlockState> validEdge,
+ 		final BlockPos.MutableBlockPos mutablePos,
+-		final int nearestEmptyY,
++		final long nearestEmptyY,
+ 		final Direction direction
+ 	) {
+ 		mutablePos.setY(nearestEmptyY);
+@@ -90,7 +90,7 @@ public abstract class Column {
+ 			mutablePos.move(direction);
+ 		}
+ 
+-		return level.isStateAtPosition(mutablePos, validEdge) ? OptionalInt.of(mutablePos.getY()) : OptionalInt.empty();
++		return level.isStateAtPosition(mutablePos, validEdge) ? OptionalInt.of(Math.toIntExact(mutablePos.getY())) : OptionalInt.empty();
+ 	}
+ 
+ 	public static final class Line extends Column {

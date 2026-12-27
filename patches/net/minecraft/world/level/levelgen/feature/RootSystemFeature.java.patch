@@ -1,0 +1,26 @@
+--- a/net/minecraft/world/level/levelgen/feature/RootSystemFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/RootSystemFeature.java
+@@ -140,18 +140,18 @@ public record RootSystemFeature(
+ 		return false;
+ 	}
+ 
+-	private void placeDirt(final BlockPos origin, final int targetHeight, final WorldGenLevel level, final RandomSource random) {
+-		int originX = origin.getX();
+-		int originZ = origin.getZ();
++	private void placeDirt(final BlockPos origin, final long targetHeight, final WorldGenLevel level, final RandomSource random) {
++		long originX = origin.getX();
++		long originZ = origin.getZ();
+ 		BlockPos.MutableBlockPos workingPos = origin.mutable();
+ 
+-		for (int y = origin.getY(); y < targetHeight; y++) {
++		for (long y = origin.getY(); y < targetHeight; y++) {
+ 			this.placeRootedDirt(level, random, originX, originZ, workingPos.set(originX, y, originZ));
+ 		}
+ 	}
+ 
+ 	private void placeRootedDirt(
+-		final WorldGenLevel level, final RandomSource random, final int originX, final int originZ, final BlockPos.MutableBlockPos workingPos
++		final WorldGenLevel level, final RandomSource random, final long originX, final long originZ, final BlockPos.MutableBlockPos workingPos
+ 	) {
+ 		for (int i = 0; i < this.rootPlacementAttempts; i++) {
+ 			workingPos.setWithOffset(

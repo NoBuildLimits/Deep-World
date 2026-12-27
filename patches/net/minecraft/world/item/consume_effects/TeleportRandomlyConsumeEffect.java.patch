@@ -1,0 +1,39 @@
+--- a/net/minecraft/world/item/consume_effects/TeleportRandomlyConsumeEffect.java
++++ b/net/minecraft/world/item/consume_effects/TeleportRandomlyConsumeEffect.java
+@@ -48,12 +48,26 @@ public record TeleportRandomlyConsumeEffect(float diameter, boolean directionalP
+ 		return ConsumeEffect.Type.TELEPORT_RANDOMLY;
+ 	}
+ 
++	// DeepWorld (Goal 5): vanilla keeps the target inside the level's logical height. In the generated range (the Nether's roof
++	// included) that is kept; a user outside it (the extent is the key's whole range) stays where it is, within the extent.
++	private static long teleportMinY(final Level level, final LivingEntity user) {
++		return inGeneratedRange(level, user) ? level.getGeneratedMinY() : level.getMinY();
++	}
++
++	private static long teleportMaxY(final Level level, final LivingEntity user) {
++		return inGeneratedRange(level, user) ? level.getGeneratedMinY() + ((ServerLevel)level).getLogicalHeight() - 1 : level.getMaxY();
++	}
++
++	private static boolean inGeneratedRange(final Level level, final LivingEntity user) {
++		return user.getY() >= level.getGeneratedMinY() && user.getY() < level.getGeneratedMaxY() + 1L;
++	}
++
+ 	@Override
+ 	public boolean apply(final Level level, final ItemStack stack, final LivingEntity user) {
+ 		for (int attempt = 0; attempt < 16; attempt++) {
+ 			double xx = user.getX() + (user.getRandom().nextDouble() - 0.5) * this.diameter;
+ 			double yy = Mth.clamp(
+-				user.getY() + (user.getRandom().nextDouble() - 0.5) * this.diameter, level.getMinY(), level.getMinY() + ((ServerLevel)level).getLogicalHeight() - 1
++				user.getY() + (user.getRandom().nextDouble() - 0.5) * this.diameter, (double)teleportMinY(level, user), (double)teleportMaxY(level, user)
+ 			);
+ 			double zz = user.getZ() + (user.getRandom().nextDouble() - 0.5) * this.diameter;
+ 			if (user.isPassenger()) {
+@@ -77,7 +91,7 @@ public record TeleportRandomlyConsumeEffect(float diameter, boolean directionalP
+ 				if (this.directionalParticles) {
+ 					BlockPos origin = BlockPos.containing(oldPos);
+ 					BlockPos target = user.blockPosition();
+-					level.levelEvent(2017, origin, BlockUtil.clampedPackDifferenceInPosition(origin, target, 127, 127, 127));
++					level.levelEvent(2017, origin, Math.toIntExact(BlockUtil.clampedPackDifferenceInPosition(origin, target, 127, 127, 127)));
+ 				}
+ 
+ 				user.resetFallDistance();

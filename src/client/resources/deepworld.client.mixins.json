@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"package": "io.github.leanderk007.deepworld.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"ClientPacketListenerAccessor",
+		"MinecraftMixin",
+		"OptionsScreenMixin",
+		"ShaderIncludeMixin",
+		"WorldOpenFlowsMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

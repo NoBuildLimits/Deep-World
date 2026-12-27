@@ -1,0 +1,57 @@
+--- a/net/minecraft/world/level/chunk/storage/IOWorker.java
++++ b/net/minecraft/world/level/chunk/storage/IOWorker.java
+@@ -41,24 +41,24 @@ public class IOWorker implements AutoCloseable, ChunkScanAccess {
+ 		this.consecutiveExecutor = new PriorityConsecutiveExecutor(IOWorker.Priority.values().length, Util.ioPool(), "IOWorker-" + info.type());
+ 	}
+ 
+-	public boolean isOldChunkAround(final ChunkPos pos, final int range) {
++	public boolean isOldChunkAround(final ChunkPos pos, final long range) {
+ 		ChunkPos from = new ChunkPos(pos.x() - range, pos.z() - range);
+ 		ChunkPos to = new ChunkPos(pos.x() + range, pos.z() + range);
+ 
+-		for (int regionX = from.getRegionX(); regionX <= to.getRegionX(); regionX++) {
+-			for (int regionZ = from.getRegionZ(); regionZ <= to.getRegionZ(); regionZ++) {
++		for (long regionX = from.getRegionX(); regionX <= to.getRegionX(); regionX++) {
++			for (long regionZ = from.getRegionZ(); regionZ <= to.getRegionZ(); regionZ++) {
+ 				BitSet data = this.getOrCreateOldDataForRegion(regionX, regionZ).join();
+ 				if (!data.isEmpty()) {
+ 					ChunkPos minChunkPos = ChunkPos.minFromRegion(regionX, regionZ);
+-					int startChunkX = Math.max(from.x() - minChunkPos.x(), 0);
+-					int startChunkZ = Math.max(from.z() - minChunkPos.z(), 0);
+-					int endChunkX = Math.min(to.x() - minChunkPos.x(), 31);
+-					int endChunkZ = Math.min(to.z() - minChunkPos.z(), 31);
+-
+-					for (int x = startChunkX; x <= endChunkX; x++) {
+-						for (int z = startChunkZ; z <= endChunkZ; z++) {
+-							int chunkIndex = z * 32 + x;
+-							if (data.get(chunkIndex)) {
++					long startChunkX = Math.max(from.x() - minChunkPos.x(), 0);
++					long startChunkZ = Math.max(from.z() - minChunkPos.z(), 0);
++					long endChunkX = Math.min(to.x() - minChunkPos.x(), 31);
++					long endChunkZ = Math.min(to.z() - minChunkPos.z(), 31);
++
++					for (long x = startChunkX; x <= endChunkX; x++) {
++						for (long z = startChunkZ; z <= endChunkZ; z++) {
++							long chunkIndex = z * 32 + x;
++							if (data.get(Math.toIntExact(chunkIndex))) {
+ 								return true;
+ 							}
+ 						}
+@@ -70,7 +70,7 @@ public class IOWorker implements AutoCloseable, ChunkScanAccess {
+ 		return false;
+ 	}
+ 
+-	private CompletableFuture<BitSet> getOrCreateOldDataForRegion(final int regionX, final int regionZ) {
++	private CompletableFuture<BitSet> getOrCreateOldDataForRegion(final long regionX, final long regionZ) {
+ 		long regionPos = ChunkPos.pack(regionX, regionZ);
+ 		synchronized (this.regionCacheForBlender) {
+ 			CompletableFuture<BitSet> result = this.regionCacheForBlender.getAndMoveToFirst(regionPos);
+@@ -86,7 +86,7 @@ public class IOWorker implements AutoCloseable, ChunkScanAccess {
+ 		}
+ 	}
+ 
+-	private CompletableFuture<BitSet> createOldDataForRegion(final int regionX, final int regionZ) {
++	private CompletableFuture<BitSet> createOldDataForRegion(final long regionX, final long regionZ) {
+ 		return CompletableFuture.supplyAsync(() -> {
+ 			ChunkPos from = ChunkPos.minFromRegion(regionX, regionZ);
+ 			ChunkPos to = ChunkPos.maxFromRegion(regionX, regionZ);

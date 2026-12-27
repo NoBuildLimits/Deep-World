@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/storage/loot/predicates/LocationCheck.java
++++ b/net/minecraft/world/level/storage/loot/predicates/LocationCheck.java
+@@ -16,9 +16,9 @@ import net.minecraft.world.phys.Vec3;
+ public record LocationCheck(Optional<LocationPredicate> predicate, Vec3i offset) implements LootItemCondition {
+ 	private static final MapCodec<Vec3i> OFFSET_CODEC = RecordCodecBuilder.mapCodec(
+ 		i -> i.group(
+-				Codec.INT.optionalFieldOf("offsetX", 0).forGetter(Vec3i::getX),
+-				Codec.INT.optionalFieldOf("offsetY", 0).forGetter(Vec3i::getY),
+-				Codec.INT.optionalFieldOf("offsetZ", 0).forGetter(Vec3i::getZ)
++				Codec.INT.optionalFieldOf("offsetX", 0).forGetter(offset -> Math.toIntExact(offset.getX())),
++				Codec.INT.optionalFieldOf("offsetY", 0).forGetter(offset -> Math.toIntExact(offset.getY())),
++				Codec.INT.optionalFieldOf("offsetZ", 0).forGetter(offset -> Math.toIntExact(offset.getZ()))
+ 			)
+ 			.apply(i, Vec3i::new)
+ 	);

@@ -1,0 +1,12 @@
+--- a/net/minecraft/commands/arguments/coordinates/WorldCoordinate.java
++++ b/net/minecraft/commands/arguments/coordinates/WorldCoordinate.java
+@@ -50,7 +50,8 @@ public record WorldCoordinate(boolean relative, double value) {
+ 		boolean relative = isRelative(reader);
+ 		double value;
+ 		if (reader.canRead() && reader.peek() != ' ') {
+-			value = relative ? reader.readDouble() : reader.readInt();
++			// DeepWorld (Goal 5): a block coordinate may be beyond an int.
++			value = relative ? reader.readDouble() : reader.readLong();
+ 		} else {
+ 			value = 0.0;
+ 		}

@@ -1,0 +1,315 @@
+--- a/net/minecraft/world/level/lighting/SkyLightEngine.java
++++ b/net/minecraft/world/level/lighting/SkyLightEngine.java
+@@ -30,28 +30,37 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 		this.emptyChunkSources = new ChunkSkyLightSources(chunkSource.getLevel());
+ 	}
+ 
++	/**
++	 * DeepWorld (Goal 4): the lowest section above {@code sectionY} in column {@code chunkX}, {@code chunkZ} that holds a
++	 * sky light layer, as the last finished light update left it, or {@code Long.MIN_VALUE}: the section whose
++	 * lowest layer of light everything below it down to the next layer inherits. Any thread.
++	 */
++	public long nextStoringSectionAbove(final long chunkX, final long sectionY, final long chunkZ) {
++		return this.storage.nextVisibleStoringAbove(SectionPos.getZeroNode(chunkX, chunkZ), sectionY);
++	}
++
+ 	private static boolean isSourceLevel(final int value) {
+ 		return value == 15;
+ 	}
+ 
+-	private int getLowestSourceY(final int x, final int z, final int defaultValue) {
++	private long getLowestSourceY(final long x, final long z, final long defaultValue) {
+ 		ChunkSkyLightSources sources = this.getChunkSources(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
+ 		return sources == null ? defaultValue : sources.getLowestSourceY(SectionPos.sectionRelative(x), SectionPos.sectionRelative(z));
+ 	}
+ 
+-	private @Nullable ChunkSkyLightSources getChunkSources(final int chunkX, final int chunkZ) {
++	private @Nullable ChunkSkyLightSources getChunkSources(final long chunkX, final long chunkZ) {
+ 		LightChunk chunk = this.chunkSource.getChunkForLighting(chunkX, chunkZ);
+ 		return chunk != null ? chunk.getSkyLightSources() : null;
+ 	}
+ 
+ 	@Override
+ 	protected void checkNode(final long blockNode) {
+-		int x = BlockPos.getX(blockNode);
+-		int y = BlockPos.getY(blockNode);
+-		int z = BlockPos.getZ(blockNode);
++		long x = BlockPos.getX(blockNode);
++		long y = BlockPos.getY(blockNode);
++		long z = BlockPos.getZ(blockNode);
+ 		long sectionNode = SectionPos.blockToSection(blockNode);
+-		int lowestSourceY = this.storage.lightOnInSection(sectionNode) ? this.getLowestSourceY(x, z, Integer.MAX_VALUE) : Integer.MAX_VALUE;
+-		if (lowestSourceY != Integer.MAX_VALUE) {
++		long lowestSourceY = this.storage.lightOnInSection(sectionNode) ? this.getLowestSourceY(x, z, Long.MAX_VALUE) : Long.MAX_VALUE;
++		if (lowestSourceY != Long.MAX_VALUE) {
+ 			this.updateSourcesInColumn(x, z, lowestSourceY);
+ 		}
+ 
+@@ -72,24 +81,28 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 		}
+ 	}
+ 
+-	private void updateSourcesInColumn(final int x, final int z, final int lowestSourceY) {
+-		int worldBottomY = SectionPos.sectionToBlockCoord(this.storage.getBottomSectionY());
++	private void updateSourcesInColumn(final long x, final long z, final long lowestSourceY) {
++		long worldBottomY = SectionPos.sectionToBlockCoord(this.storage.getBottomSectionY());
+ 		this.removeSourcesBelow(x, z, lowestSourceY, worldBottomY);
+ 		this.addSourcesAbove(x, z, lowestSourceY, worldBottomY);
+ 	}
+ 
+-	private void removeSourcesBelow(final int x, final int z, final int lowestSourceY, final int worldBottomY) {
++	private void removeSourcesBelow(final long x, final long z, final long lowestSourceY, final long worldBottomY) {
+ 		if (lowestSourceY > worldBottomY) {
+-			int sectionX = SectionPos.blockToSectionCoord(x);
+-			int sectionZ = SectionPos.blockToSectionCoord(z);
+-			int startY = lowestSourceY - 1;
+-
+-			for (int sectionY = SectionPos.blockToSectionCoord(startY); this.storage.hasLightDataAtOrBelow(sectionY); sectionY--) {
++			long sectionX = SectionPos.blockToSectionCoord(x);
++			long sectionZ = SectionPos.blockToSectionCoord(z);
++			long startY = lowestSourceY - 1;
++			// DeepWorld (Goal 4): the column's sections that hold light, from the start downwards, instead of every section
++			// down to the lowest that ever held light anywhere.
++			long[] storing = this.storage.storingSectionYs(SectionPos.getZeroNode(sectionX, sectionZ));
++
++			for (int i = SkyLightSectionStorage.indexBelow(storing, SectionPos.blockToSectionCoord(startY) + 1); i >= 0; i--) {
++				long sectionY = storing[i];
+ 				if (this.storage.storingLightForSection(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
+-					int sectionBottomY = SectionPos.sectionToBlockCoord(sectionY);
+-					int sectionTopY = sectionBottomY + 15;
++					long sectionBottomY = SectionPos.sectionToBlockCoord(sectionY);
++					long sectionTopY = sectionBottomY + 15;
+ 
+-					for (int y = Math.min(sectionTopY, startY); y >= sectionBottomY; y--) {
++					for (long y = Math.min(sectionTopY, startY); y >= sectionBottomY; y--) {
+ 						long blockNode = BlockPos.asLong(x, y, z);
+ 						if (!isSourceLevel(this.storage.getStoredLevel(blockNode))) {
+ 							return;
+@@ -103,24 +116,28 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 		}
+ 	}
+ 
+-	private void addSourcesAbove(final int x, final int z, final int lowestSourceY, final int worldBottomY) {
+-		int sectionX = SectionPos.blockToSectionCoord(x);
+-		int sectionZ = SectionPos.blockToSectionCoord(z);
+-		int neighborLowestSourceY = Math.max(
+-			Math.max(this.getLowestSourceY(x - 1, z, Integer.MIN_VALUE), this.getLowestSourceY(x + 1, z, Integer.MIN_VALUE)),
+-			Math.max(this.getLowestSourceY(x, z - 1, Integer.MIN_VALUE), this.getLowestSourceY(x, z + 1, Integer.MIN_VALUE))
++	private void addSourcesAbove(final long x, final long z, final long lowestSourceY, final long worldBottomY) {
++		long sectionX = SectionPos.blockToSectionCoord(x);
++		long sectionZ = SectionPos.blockToSectionCoord(z);
++		long neighborLowestSourceY = Math.max(
++			Math.max(this.getLowestSourceY(x - 1, z, Long.MIN_VALUE), this.getLowestSourceY(x + 1, z, Long.MIN_VALUE)),
++			Math.max(this.getLowestSourceY(x, z - 1, Long.MIN_VALUE), this.getLowestSourceY(x, z + 1, Long.MIN_VALUE))
+ 		);
+-		int startY = Math.max(lowestSourceY, worldBottomY);
++		long startY = Math.max(lowestSourceY, worldBottomY);
++		// DeepWorld (Goal 4): the column's sections that hold light, from the start upwards (all lie below the column's top).
++		long[] storing = this.storage.storingSectionYs(SectionPos.getZeroNode(sectionX, sectionZ));
++
++		for (int i = SkyLightSectionStorage.indexAbove(storing, SectionPos.blockToSectionCoord(startY) - 1); i < storing.length; i++) {
++			long sectionNode = SectionPos.asLong(sectionX, storing[i], sectionZ);
++			if (this.storage.isAboveData(sectionNode)) {
++				break;
++			}
+ 
+-		for (long sectionNode = SectionPos.asLong(sectionX, SectionPos.blockToSectionCoord(startY), sectionZ);
+-			!this.storage.isAboveData(sectionNode);
+-			sectionNode = SectionPos.offset(sectionNode, Direction.UP)
+-		) {
+ 			if (this.storage.storingLightForSection(sectionNode)) {
+-				int sectionBottomY = SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode));
+-				int sectionTopY = sectionBottomY + 15;
++				long sectionBottomY = SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode));
++				long sectionTopY = sectionBottomY + 15;
+ 
+-				for (int y = Math.max(sectionBottomY, startY); y <= sectionTopY; y++) {
++				for (long y = Math.max(sectionBottomY, startY); y <= sectionTopY; y++) {
+ 					long blockNode = BlockPos.asLong(x, y, z);
+ 					if (isSourceLevel(this.storage.getStoredLevel(blockNode))) {
+ 						return;
+@@ -138,7 +155,7 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 	@Override
+ 	protected void propagateIncrease(final long fromNode, final long increaseData, final int fromLevel) {
+ 		BlockState fromState = null;
+-		int emptySectionsBelow = this.countEmptySectionsBelowIfAtBorder(fromNode);
++		long emptySectionsBelow = this.countEmptySectionsBelowIfAtBorder(fromNode);
+ 
+ 		for (Direction propagationDirection : PROPAGATION_DIRECTIONS) {
+ 			if (LightEngine.QueueEntry.shouldPropagateInDirection(increaseData, propagationDirection)) {
+@@ -172,7 +189,7 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 
+ 	@Override
+ 	protected void propagateDecrease(final long fromNode, final long decreaseData) {
+-		int emptySectionsBelow = this.countEmptySectionsBelowIfAtBorder(fromNode);
++		long emptySectionsBelow = this.countEmptySectionsBelowIfAtBorder(fromNode);
+ 		int oldFromLevel = LightEngine.QueueEntry.getFromLevel(decreaseData);
+ 
+ 		for (Direction propagationDirection : PROPAGATION_DIRECTIONS) {
+@@ -194,54 +211,55 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 		}
+ 	}
+ 
+-	private int countEmptySectionsBelowIfAtBorder(final long blockNode) {
+-		int y = BlockPos.getY(blockNode);
++	private long countEmptySectionsBelowIfAtBorder(final long blockNode) {
++		long y = BlockPos.getY(blockNode);
+ 		int localY = SectionPos.sectionRelative(y);
+ 		if (localY != 0) {
+ 			return 0;
+ 		}
+ 
+-		int x = BlockPos.getX(blockNode);
+-		int z = BlockPos.getZ(blockNode);
++		long x = BlockPos.getX(blockNode);
++		long z = BlockPos.getZ(blockNode);
+ 		int localX = SectionPos.sectionRelative(x);
+ 		int localZ = SectionPos.sectionRelative(z);
+ 		if (localX != 0 && localX != 15 && localZ != 0 && localZ != 15) {
+ 			return 0;
+ 		}
+ 
+-		int sectionX = SectionPos.blockToSectionCoord(x);
+-		int sectionY = SectionPos.blockToSectionCoord(y);
+-		int sectionZ = SectionPos.blockToSectionCoord(z);
+-		int emptySectionsBelow = 0;
+-
+-		while (
+-			!this.storage.storingLightForSection(SectionPos.asLong(sectionX, sectionY - emptySectionsBelow - 1, sectionZ))
+-				&& this.storage.hasLightDataAtOrBelow(sectionY - emptySectionsBelow - 1)
+-		) {
+-			emptySectionsBelow++;
++		long sectionX = SectionPos.blockToSectionCoord(x);
++		long sectionY = SectionPos.blockToSectionCoord(y);
++		long sectionZ = SectionPos.blockToSectionCoord(z);
++		// DeepWorld (Goal 4): counted from the column's list of sections that hold light, not by stepping down: the sections
++		// below this one down to the next that holds light, or down to the lowest section that ever held light anywhere.
++		long[] storing = this.storage.storingSectionYs(SectionPos.getZeroNode(sectionX, sectionZ));
++		int below = SkyLightSectionStorage.indexBelow(storing, sectionY);
++		if (below >= 0) {
++			return sectionY - 1 - storing[below];
+ 		}
+ 
+-		return emptySectionsBelow;
++		long toBottom = (long)sectionY - this.storage.getBottomSectionY();
++		return Math.max(0L, toBottom);
+ 	}
+ 
+ 	private void propagateFromEmptySections(
+-		final long toNode, final Direction propagationDirection, final int toLevel, final boolean increase, final int emptySectionsBelow
++		final long toNode, final Direction propagationDirection, final int toLevel, final boolean increase, final long emptySectionsBelow
+ 	) {
+ 		if (emptySectionsBelow != 0) {
+-			int x = BlockPos.getX(toNode);
+-			int z = BlockPos.getZ(toNode);
++			long x = BlockPos.getX(toNode);
++			long z = BlockPos.getZ(toNode);
+ 			if (crossedSectionEdge(propagationDirection, SectionPos.sectionRelative(x), SectionPos.sectionRelative(z))) {
+-				int y = BlockPos.getY(toNode);
+-				int sectionX = SectionPos.blockToSectionCoord(x);
+-				int sectionZ = SectionPos.blockToSectionCoord(z);
+-				int sectionY = SectionPos.blockToSectionCoord(y) - 1;
+-				int bottomSectionY = sectionY - emptySectionsBelow + 1;
+-
+-				while (sectionY >= bottomSectionY) {
+-					if (!this.storage.storingLightForSection(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
+-						sectionY--;
+-					} else {
+-						int sectionMinY = SectionPos.sectionToBlockCoord(sectionY);
++				long y = BlockPos.getY(toNode);
++				long sectionX = SectionPos.blockToSectionCoord(x);
++				long sectionZ = SectionPos.blockToSectionCoord(z);
++				long topSectionY = SectionPos.blockToSectionCoord(y) - 1;
++				long bottomSectionY = (long)topSectionY - emptySectionsBelow + 1L;
++				// DeepWorld (Goal 4): this column's sections that hold light within the empty stretch, highest first.
++				long[] storing = this.storage.storingSectionYs(SectionPos.getZeroNode(sectionX, sectionZ));
++
++				for (int i = SkyLightSectionStorage.indexBelow(storing, topSectionY + 1); i >= 0 && storing[i] >= bottomSectionY; i--) {
++					long sectionY = storing[i];
++					if (this.storage.storingLightForSection(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
++						long sectionMinY = SectionPos.sectionToBlockCoord(sectionY);
+ 
+ 						for (int localY = 15; localY >= 0; localY--) {
+ 							long blockNode = BlockPos.asLong(x, sectionMinY + localY, z);
+@@ -255,8 +273,6 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 								this.enqueueDecrease(blockNode, LightEngine.QueueEntry.decreaseSkipOneDirection(toLevel, propagationDirection.getOpposite()));
+ 							}
+ 						}
+-
+-						sectionY--;
+ 					}
+ 				}
+ 			}
+@@ -278,14 +294,17 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 		super.setLightEnabled(pos, enable);
+ 		if (enable) {
+ 			ChunkSkyLightSources sources = Objects.requireNonNullElse(this.getChunkSources(pos.x(), pos.z()), this.emptyChunkSources);
+-			int highestNonSourceY = sources.getHighestLowestSourceY() - 1;
+-			int lowestFullySourceSectionY = SectionPos.blockToSectionCoord(highestNonSourceY) + 1;
++			long highestNonSourceY = sources.getHighestLowestSourceY() - 1;
++			long lowestFullySourceSectionY = SectionPos.blockToSectionCoord(highestNonSourceY) + 1;
+ 			long zeroNode = SectionPos.getZeroNode(pos.x(), pos.z());
+-			int topSectionY = this.storage.getTopSectionY(zeroNode);
+-			int bottomSectionY = Math.max(this.storage.getBottomSectionY(), lowestFullySourceSectionY);
++			long topSectionY = this.storage.getTopSectionY(zeroNode);
++			long bottomSectionY = Math.max(this.storage.getBottomSectionY(), lowestFullySourceSectionY);
+ 
+-			for (int sectionY = topSectionY - 1; sectionY >= bottomSectionY; sectionY--) {
+-				DataLayer dataLayer = this.storage.getDataLayerToWrite(SectionPos.asLong(pos.x(), sectionY, pos.z()));
++			// DeepWorld (Goal 4): the column's sections that hold light, highest first, not every section in between.
++			long[] storing = this.storage.storingSectionYs(zeroNode);
++
++			for (int i = SkyLightSectionStorage.indexBelow(storing, topSectionY); i >= 0 && storing[i] >= bottomSectionY; i--) {
++				DataLayer dataLayer = this.storage.getDataLayerToWrite(SectionPos.asLong(pos.x(), storing[i], pos.z()));
+ 				if (dataLayer != null && dataLayer.isEmpty()) {
+ 					dataLayer.fill(15);
+ 				}
+@@ -302,30 +321,34 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 		ChunkSkyLightSources southSources = Objects.requireNonNullElse(this.getChunkSources(pos.x(), pos.z() + 1), this.emptyChunkSources);
+ 		ChunkSkyLightSources westSources = Objects.requireNonNullElse(this.getChunkSources(pos.x() - 1, pos.z()), this.emptyChunkSources);
+ 		ChunkSkyLightSources eastSources = Objects.requireNonNullElse(this.getChunkSources(pos.x() + 1, pos.z()), this.emptyChunkSources);
+-		int topSectionY = this.storage.getTopSectionY(zeroNode);
+-		int bottomSectionY = this.storage.getBottomSectionY();
+-		int sectionMinX = SectionPos.sectionToBlockCoord(pos.x());
+-		int sectionMinZ = SectionPos.sectionToBlockCoord(pos.z());
++		long topSectionY = this.storage.getTopSectionY(zeroNode);
++		long bottomSectionY = this.storage.getBottomSectionY();
++		long sectionMinX = SectionPos.sectionToBlockCoord(pos.x());
++		long sectionMinZ = SectionPos.sectionToBlockCoord(pos.z());
++
++		// DeepWorld (Goal 4): the column's sections that hold light, highest first, not every section in between.
++		long[] storing = this.storage.storingSectionYs(zeroNode);
+ 
+-		for (int sectionY = topSectionY - 1; sectionY >= bottomSectionY; sectionY--) {
++		for (int i = SkyLightSectionStorage.indexBelow(storing, topSectionY); i >= 0 && storing[i] >= bottomSectionY; i--) {
++			long sectionY = storing[i];
+ 			long sectionNode = SectionPos.asLong(pos.x(), sectionY, pos.z());
+ 			DataLayer dataLayer = this.storage.getDataLayerToWrite(sectionNode);
+ 			if (dataLayer != null) {
+-				int sectionMinY = SectionPos.sectionToBlockCoord(sectionY);
+-				int sectionMaxY = sectionMinY + 15;
++				long sectionMinY = SectionPos.sectionToBlockCoord(sectionY);
++				long sectionMaxY = sectionMinY + 15;
+ 				boolean sourcesBelow = false;
+ 
+ 				for (int z = 0; z < 16; z++) {
+ 					for (int x = 0; x < 16; x++) {
+-						int lowestSourceY = sources.getLowestSourceY(x, z);
++						long lowestSourceY = sources.getLowestSourceY(x, z);
+ 						if (lowestSourceY <= sectionMaxY) {
+-							int northLowestSourceY = z == 0 ? northSources.getLowestSourceY(x, 15) : sources.getLowestSourceY(x, z - 1);
+-							int southLowestSourceY = z == 15 ? southSources.getLowestSourceY(x, 0) : sources.getLowestSourceY(x, z + 1);
+-							int westLowestSourceY = x == 0 ? westSources.getLowestSourceY(15, z) : sources.getLowestSourceY(x - 1, z);
+-							int eastLowestSourceY = x == 15 ? eastSources.getLowestSourceY(0, z) : sources.getLowestSourceY(x + 1, z);
+-							int neighborLowestSourceY = Math.max(Math.max(northLowestSourceY, southLowestSourceY), Math.max(westLowestSourceY, eastLowestSourceY));
++							long northLowestSourceY = z == 0 ? northSources.getLowestSourceY(x, 15) : sources.getLowestSourceY(x, z - 1);
++							long southLowestSourceY = z == 15 ? southSources.getLowestSourceY(x, 0) : sources.getLowestSourceY(x, z + 1);
++							long westLowestSourceY = x == 0 ? westSources.getLowestSourceY(15, z) : sources.getLowestSourceY(x - 1, z);
++							long eastLowestSourceY = x == 15 ? eastSources.getLowestSourceY(0, z) : sources.getLowestSourceY(x + 1, z);
++							long neighborLowestSourceY = Math.max(Math.max(northLowestSourceY, southLowestSourceY), Math.max(westLowestSourceY, eastLowestSourceY));
+ 
+-							for (int y = sectionMaxY; y >= Math.max(sectionMinY, lowestSourceY); y--) {
++							for (long y = sectionMaxY; y >= Math.max(sectionMinY, lowestSourceY); y--) {
+ 								dataLayer.set(x, SectionPos.sectionRelative(y), z, 15);
+ 								if (y == lowestSourceY || y < neighborLowestSourceY) {
+ 									long blockNode = BlockPos.asLong(sectionMinX + x, y, sectionMinZ + z);

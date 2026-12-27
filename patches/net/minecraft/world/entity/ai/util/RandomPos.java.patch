@@ -1,0 +1,29 @@
+--- a/net/minecraft/world/entity/ai/util/RandomPos.java
++++ b/net/minecraft/world/entity/ai/util/RandomPos.java
+@@ -46,7 +46,7 @@ public class RandomPos {
+ 	}
+ 
+ 	@VisibleForTesting
+-	public static BlockPos moveUpOutOfSolid(final BlockPos pos, final int maxY, final Predicate<BlockPos> solidityTester) {
++	public static BlockPos moveUpOutOfSolid(final BlockPos pos, final long maxY, final Predicate<BlockPos> solidityTester) {
+ 		if (!solidityTester.test(pos)) {
+ 			return pos;
+ 		}
+@@ -61,7 +61,7 @@ public class RandomPos {
+ 	}
+ 
+ 	@VisibleForTesting
+-	public static BlockPos moveUpToAboveSolid(final BlockPos pos, final int aboveSolidAmount, final int maxY, final Predicate<BlockPos> solidityTester) {
++	public static BlockPos moveUpToAboveSolid(final BlockPos pos, final int aboveSolidAmount, final long maxY, final Predicate<BlockPos> solidityTester) {
+ 		if (aboveSolidAmount < 0) {
+ 			throw new IllegalArgumentException("aboveSolidAmount was " + aboveSolidAmount + ", expected >= 0");
+ 		}
+@@ -76,7 +76,7 @@ public class RandomPos {
+ 			mutablePos.move(Direction.UP);
+ 		}
+ 
+-		int firstNonSolidY = mutablePos.getY();
++		long firstNonSolidY = mutablePos.getY();
+ 
+ 		while (mutablePos.getY() <= maxY && mutablePos.getY() - firstNonSolidY < aboveSolidAmount) {
+ 			mutablePos.move(Direction.UP);

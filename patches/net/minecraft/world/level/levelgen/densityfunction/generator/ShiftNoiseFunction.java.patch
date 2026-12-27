@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/generator/ShiftNoiseFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/generator/ShiftNoiseFunction.java
+@@ -112,7 +112,7 @@ public interface ShiftNoiseFunction extends DensityFunction {
+ 				}
+ 
+ 				@Override
+-				public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++				public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 					return noise.get(blockZ * 0.25, blockX * 0.25, 0.0) * 4.0F;
+ 				}
+ 			};

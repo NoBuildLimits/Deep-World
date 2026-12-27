@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator.java
+@@ -38,7 +38,7 @@ public class AmphibiousNodeEvaluator extends WalkNodeEvaluator {
+ 		return !this.mob.isInWater()
+ 			? super.getStart()
+ 			: this.getStartNode(
+-				new BlockPos(Mth.floor(this.mob.getBoundingBox().minX), Mth.floor(this.mob.getBoundingBox().minY + 0.5), Mth.floor(this.mob.getBoundingBox().minZ))
++				new BlockPos(Mth.lfloor(this.mob.getBoundingBox().minX), Mth.lfloor(this.mob.getBoundingBox().minY + 0.5), Mth.lfloor(this.mob.getBoundingBox().minZ))
+ 			);
+ 	}
+ 
+@@ -90,7 +90,7 @@ public class AmphibiousNodeEvaluator extends WalkNodeEvaluator {
+ 	}
+ 
+ 	@Override
+-	public PathType getPathType(final PathfindingContext context, final int x, final int y, final int z) {
++	public PathType getPathType(final PathfindingContext context, final long x, final long y, final long z) {
+ 		PathType blockPathType = context.getPathTypeFromState(x, y, z);
+ 		if (blockPathType == PathType.WATER) {
+ 			BlockPos.MutableBlockPos reusablePos = new BlockPos.MutableBlockPos();

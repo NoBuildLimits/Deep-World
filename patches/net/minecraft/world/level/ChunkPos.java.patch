@@ -1,0 +1,259 @@
+--- a/net/minecraft/world/level/ChunkPos.java
++++ b/net/minecraft/world/level/ChunkPos.java
+@@ -16,10 +16,16 @@ import net.minecraft.util.Util;
+ import net.minecraft.world.level.chunk.status.ChunkPyramid;
+ import org.jspecify.annotations.Nullable;
+ 
+-public record ChunkPos(int x, int z) {
+-	public static final Codec<ChunkPos> CODEC = Codec.INT_STREAM
+-		.<ChunkPos>comapFlatMap(input -> Util.fixedSize(input, 2).map(ints -> new ChunkPos(ints[0], ints[1])), pos -> IntStream.of(pos.x, pos.z))
++public record ChunkPos(long x, long z) {
++	// DeepWorld (Goal 5): see Vec3i#TRIPLE_CODEC: vanilla's two ints wherever they fit, two longs beyond.
++	public static final Codec<ChunkPos> CODEC = net.minecraft.core.Vec3i.PAIR_CODEC
++		.<ChunkPos>xmap(values -> new ChunkPos(values[0], values[1]), pos -> new long[]{pos.x, pos.z})
+ 		.stable();
++	// DeepWorld (Goal 5): a chunk position packed into a long is numbered per region of 2 097 152 chunks a side, as a
++	// block node is (see BlockPos): valid only inside this process, never saved or sent.
++	private static final io.github.leanderk007.deepworld.core.coord.PackedPositions PACKED = new io.github.leanderk007.deepworld.core.coord.PackedPositions(
++		"chunk", 21, 0, 21
++	);
+ 	public static final StreamCodec<ByteBuf, ChunkPos> STREAM_CODEC = new StreamCodec<ByteBuf, ChunkPos>() {
+ 		public ChunkPos decode(final ByteBuf input) {
+ 			return FriendlyByteBuf.readChunkPos(input);
+@@ -30,7 +36,8 @@ public record ChunkPos(int x, int z) {
+ 		}
+ 	};
+ 	private static final int SAFETY_MARGIN = 1056;
+-	public static final long INVALID_CHUNK_POS = pack(1875066, 1875066);
++	// DeepWorld (Goal 5): no packed chunk position is negative.
++	public static final long INVALID_CHUNK_POS = -1L;
+ 	public static final ChunkPos ZERO = new ChunkPos(0, 0);
+ 	private static final long COORD_BITS = 32L;
+ 	private static final long COORD_MASK = 4294967295L;
+@@ -47,14 +54,14 @@ public record ChunkPos(int x, int z) {
+ 	}
+ 
+ 	public static ChunkPos unpack(final long key) {
+-		return new ChunkPos((int)key, (int)(key >> 32));
++		return new ChunkPos(PACKED.x(key), PACKED.z(key));
+ 	}
+ 
+-	public static ChunkPos minFromRegion(final int regionX, final int regionZ) {
++	public static ChunkPos minFromRegion(final long regionX, final long regionZ) {
+ 		return new ChunkPos(regionX << 5, regionZ << 5);
+ 	}
+ 
+-	public static ChunkPos maxFromRegion(final int regionX, final int regionZ) {
++	public static ChunkPos maxFromRegion(final long regionX, final long regionZ) {
+ 		return new ChunkPos((regionX << 5) + 31, (regionZ << 5) + 31);
+ 	}
+ 
+@@ -62,7 +69,7 @@ public record ChunkPos(int x, int z) {
+ 		return isValid(this.x, this.z);
+ 	}
+ 
+-	public static boolean isValid(final int x, final int z) {
++	public static boolean isValid(final long x, final long z) {
+ 		return Mth.absMax(x, z) <= ChunkPyramid.MAX_CHUNK_COORDINATE_VALUE;
+ 	}
+ 
+@@ -70,10 +77,31 @@ public record ChunkPos(int x, int z) {
+ 		return pack(this.x, this.z);
+ 	}
+ 
+-	public static long pack(final int x, final int z) {
++	/**
++	 * DeepWorld (Goal 5): vanilla's packed chunk position, 32 bits each of X and Z, as vanilla saves the chunks a
++	 * structure reaches; only for a position whose coordinates fit in ints ({@link #fitsVanillaLong}).
++	 */
++	public static long asVanillaLong(final long x, final long z) {
+ 		return x & 4294967295L | (z & 4294967295L) << 32;
+ 	}
+ 
++	public static boolean fitsVanillaLong(final long x, final long z) {
++		return x == (int)x && z == (int)z;
++	}
++
++	public static ChunkPos ofVanillaLong(final long vanilla) {
++		return new ChunkPos((int)vanilla, (int)(vanilla >> 32));
++	}
++
++	public static long pack(final long x, final long z) {
++		return PACKED.pack(x, 0, z);
++	}
++
++	/** DeepWorld (Goal 5): {@link #pack(long, long)} if its region has a number, else -1 without numbering it (for lookups). */
++	public static long packIfKnown(final long x, final long z) {
++		return PACKED.packIfKnown(x, 0, z);
++	}
++
+ 	public static long fromSectionNode(final long sectionNode) {
+ 		return pack(SectionPos.x(sectionNode), SectionPos.z(sectionNode));
+ 	}
+@@ -82,12 +110,12 @@ public record ChunkPos(int x, int z) {
+ 		return pack(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+ 	}
+ 
+-	public static int getX(final long pos) {
+-		return (int)(pos & 4294967295L);
++	public static long getX(final long pos) {
++		return PACKED.x(pos);
+ 	}
+ 
+-	public static int getZ(final long pos) {
+-		return (int)(pos >>> 32 & 4294967295L);
++	public static long getZ(final long pos) {
++		return PACKED.z(pos);
+ 	}
+ 
+ 	@Override
+@@ -95,73 +123,75 @@ public record ChunkPos(int x, int z) {
+ 		return hash(this.x, this.z);
+ 	}
+ 
+-	public static int hash(final int x, final int z) {
+-		int xTransform = 1664525 * x + 1013904223;
+-		int zTransform = 1664525 * (z ^ -559038737) + 1013904223;
+-		return xTransform ^ zTransform;
++	// DeepWorld (Goal 5): vanilla's hash exactly for coordinates that fit in an int; beyond, their upper halves are mixed in.
++	public static int hash(final long x, final long z) {
++		int xTransform = 1664525 * (int)x + 1013904223;
++		int zTransform = 1664525 * ((int)z ^ -559038737) + 1013904223;
++		long high = ((x + 2147483648L >> 32) * 31L + (z + 2147483648L >> 32)) * -1640531527L;
++		return xTransform ^ zTransform ^ (int)(high ^ high >>> 32);
+ 	}
+ 
+-	public int getMiddleBlockX() {
++	public long getMiddleBlockX() {
+ 		return this.getBlockX(8);
+ 	}
+ 
+-	public int getMiddleBlockZ() {
++	public long getMiddleBlockZ() {
+ 		return this.getBlockZ(8);
+ 	}
+ 
+-	public int getMinBlockX() {
++	public long getMinBlockX() {
+ 		return SectionPos.sectionToBlockCoord(this.x);
+ 	}
+ 
+-	public int getMinBlockZ() {
++	public long getMinBlockZ() {
+ 		return SectionPos.sectionToBlockCoord(this.z);
+ 	}
+ 
+-	public int getMaxBlockX() {
++	public long getMaxBlockX() {
+ 		return this.getBlockX(15);
+ 	}
+ 
+-	public int getMaxBlockZ() {
++	public long getMaxBlockZ() {
+ 		return this.getBlockZ(15);
+ 	}
+ 
+-	public int getRegionX() {
++	public long getRegionX() {
+ 		return this.x >> 5;
+ 	}
+ 
+-	public int getRegionZ() {
++	public long getRegionZ() {
+ 		return this.z >> 5;
+ 	}
+ 
+-	public static int getRegionX(final long pos) {
++	public static long getRegionX(final long pos) {
+ 		return getX(pos) >> 5;
+ 	}
+ 
+-	public static int getRegionZ(final long pos) {
++	public static long getRegionZ(final long pos) {
+ 		return getZ(pos) >> 5;
+ 	}
+ 
+ 	public int getRegionLocalX() {
+-		return this.x & 31;
++		return (int)(this.x & 31L);
+ 	}
+ 
+ 	public int getRegionLocalZ() {
+-		return this.z & 31;
++		return (int)(this.z & 31L);
+ 	}
+ 
+ 	public BlockPos getBlockAt(final int x, final int y, final int z) {
+ 		return new BlockPos(this.getBlockX(x), y, this.getBlockZ(z));
+ 	}
+ 
+-	public int getBlockX(final int offset) {
++	public long getBlockX(final long offset) {
+ 		return SectionPos.sectionToBlockCoord(this.x, offset);
+ 	}
+ 
+-	public int getBlockZ(final int offset) {
++	public long getBlockZ(final long offset) {
+ 		return SectionPos.sectionToBlockCoord(this.z, offset);
+ 	}
+ 
+-	public BlockPos getMiddleBlockPosition(final int y) {
++	public BlockPos getMiddleBlockPosition(final long y) {
+ 		return new BlockPos(this.getMiddleBlockX(), y, this.getMiddleBlockZ());
+ 	}
+ 
+@@ -178,25 +208,25 @@ public record ChunkPos(int x, int z) {
+ 		return new BlockPos(this.getMinBlockX(), 0, this.getMinBlockZ());
+ 	}
+ 
+-	public int getChessboardDistance(final ChunkPos pos) {
++	public long getChessboardDistance(final ChunkPos pos) {
+ 		return this.getChessboardDistance(pos.x, pos.z);
+ 	}
+ 
+-	public int getChessboardDistance(final int x, final int z) {
++	public long getChessboardDistance(final long x, final long z) {
+ 		return Mth.chessboardDistance(x, z, this.x, this.z);
+ 	}
+ 
+-	public int distanceSquared(final ChunkPos pos) {
++	public long distanceSquared(final ChunkPos pos) {
+ 		return this.distanceSquared(pos.x, pos.z);
+ 	}
+ 
+-	public int distanceSquared(final long pos) {
++	public long distanceSquared(final long pos) {
+ 		return this.distanceSquared(getX(pos), getZ(pos));
+ 	}
+ 
+-	private int distanceSquared(final int x, final int z) {
+-		int deltaX = x - this.x;
+-		int deltaZ = z - this.z;
++	private long distanceSquared(final long x, final long z) {
++		long deltaX = x - this.x;
++		long deltaZ = z - this.z;
+ 		return deltaX * deltaX + deltaZ * deltaZ;
+ 	}
+ 
+@@ -205,8 +235,8 @@ public record ChunkPos(int x, int z) {
+ 	}
+ 
+ 	public static Stream<ChunkPos> rangeClosed(final ChunkPos from, final ChunkPos to) {
+-		int xSize = Math.abs(from.x - to.x) + 1;
+-		int zSize = Math.abs(from.z - to.z) + 1;
++		long xSize = Math.abs(from.x - to.x) + 1;
++		long zSize = Math.abs(from.z - to.z) + 1;
+ 		final int xDiff = from.x < to.x ? 1 : -1;
+ 		final int zDiff = from.z < to.z ? 1 : -1;
+ 		return StreamSupport.stream(new AbstractSpliterator<ChunkPos>(xSize * zSize, 64) {
+@@ -217,8 +247,8 @@ public record ChunkPos(int x, int z) {
+ 				if (this.pos == null) {
+ 					this.pos = from;
+ 				} else {
+-					int x = this.pos.x;
+-					int z = this.pos.z;
++					long x = this.pos.x;
++					long z = this.pos.z;
+ 					if (x == to.x) {
+ 						if (z == to.z) {
+ 							return false;

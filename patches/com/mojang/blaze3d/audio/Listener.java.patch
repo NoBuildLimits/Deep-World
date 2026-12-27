@@ -1,0 +1,37 @@
+--- a/com/mojang/blaze3d/audio/Listener.java
++++ b/com/mojang/blaze3d/audio/Listener.java
+@@ -4,11 +4,33 @@ import net.minecraft.world.phys.Vec3;
+ import org.lwjgl.openal.AL10;
+ 
+ public class Listener {
++	// DeepWorld: OpenAL takes positions as floats, blocks or more apart far out. It is given them relative to this origin, the
++	// multiple of 2^20 blocks nearest the listener: the world's own near the middle, as in vanilla. Sound thread.
++	private static final double ORIGIN_STEP = 1048576.0;
++	private static volatile Vec3 origin = Vec3.ZERO;
+ 	private ListenerTransform transform = ListenerTransform.INITIAL;
+ 
++	/** DeepWorld: what the positions given to OpenAL are relative to. */
++	public static Vec3 origin() {
++		return origin;
++	}
++
++	private static Vec3 originNear(final Vec3 position) {
++		return new Vec3(nearestStep(position.x), nearestStep(position.y), nearestStep(position.z));
++	}
++
++	private static double nearestStep(final double value) {
++		return Math.rint(value / ORIGIN_STEP) * ORIGIN_STEP + 0.0; // + 0.0: never -0.0, which equals no 0.0 to Vec3
++	}
++
+ 	public void setTransform(final ListenerTransform transform) {
+ 		this.transform = transform;
+-		Vec3 position = transform.position();
++		Vec3 newOrigin = originNear(transform.position());
++		if (!newOrigin.equals(origin)) {
++			origin = newOrigin;
++		}
++
++		Vec3 position = transform.position().subtract(origin);
+ 		Vec3 forward = transform.forward();
+ 		Vec3 up = transform.up();
+ 		AL10.alListener3f(4100, (float)position.x, (float)position.y, (float)position.z);

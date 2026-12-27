@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/levelgen/feature/BlockBlobFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/BlockBlobFeature.java
+@@ -24,7 +24,9 @@ public record BlockBlobFeature(BlockState state, BlockPredicate canPlaceOn) impl
+ 
+ 	@Override
+ 	public boolean place(final WorldGenLevel level, final ChunkGenerator chunkGenerator, final RandomSource random, BlockPos origin) {
+-		while (origin.getY() > level.getMinY() + 3 && !this.canPlaceOn.test(level, origin.below())) {
++		long scanFloor = level.scanFloor(origin.getY());
++
++		while (origin.getY() > scanFloor + 3 && !this.canPlaceOn.test(level, origin.below())) {
+ 			origin = origin.below();
+ 		}
+ 

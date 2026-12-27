@@ -1,0 +1,28 @@
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -261,8 +261,8 @@ public abstract class Player extends Avatar implements ContainerUser {
+ 		this.updateIsUnderwater();
+ 		super.tick();
+ 		int maxPositionOffset = 29999999;
+-		double nx = Mth.clamp(this.getX(), -2.9999999E7, 2.9999999E7);
+-		double nz = Mth.clamp(this.getZ(), -2.9999999E7, 2.9999999E7);
++		double nx = Mth.clamp(this.getX(), -(Level.MAX_LEVEL_SIZE - 1.0), Level.MAX_LEVEL_SIZE - 1.0);
++		double nz = Mth.clamp(this.getZ(), -(Level.MAX_LEVEL_SIZE - 1.0), Level.MAX_LEVEL_SIZE - 1.0);
+ 		if (nx != this.getX() || nz != this.getZ()) {
+ 			this.setPos(nx, this.getY(), nz);
+ 		}
+@@ -722,12 +722,12 @@ public abstract class Player extends Avatar implements ContainerUser {
+ 	}
+ 
+ 	@Override
+-	protected void hurtArmor(final DamageSource damageSource, final float damage) {
++	public void hurtArmor(final DamageSource damageSource, final float damage) {
+ 		this.doHurtEquipment(damageSource, damage, EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD);
+ 	}
+ 
+ 	@Override
+-	protected void hurtHelmet(final DamageSource damageSource, final float damage) {
++	public void hurtHelmet(final DamageSource damageSource, final float damage) {
+ 		this.doHurtEquipment(damageSource, damage, EquipmentSlot.HEAD);
+ 	}
+ 

@@ -1,0 +1,86 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/WoodlandMansionPieces.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/WoodlandMansionPieces.java
+@@ -154,12 +154,12 @@ public class WoodlandMansionPieces {
+ 			this.identifyRooms(this.thirdFloorGrid, this.floorRooms[2]);
+ 		}
+ 
+-		public static boolean isHouse(final WoodlandMansionPieces.SimpleGrid grid, final int x, final int y) {
++		public static boolean isHouse(final WoodlandMansionPieces.SimpleGrid grid, final long x, final long y) {
+ 			int value = grid.get(x, y);
+ 			return value == 1 || value == 2 || value == 3 || value == 4;
+ 		}
+ 
+-		public boolean isRoomId(final WoodlandMansionPieces.SimpleGrid grid, final int x, final int y, final int floor, final int roomId) {
++		public boolean isRoomId(final WoodlandMansionPieces.SimpleGrid grid, final long x, final long y, final int floor, final int roomId) {
+ 			return (this.floorRooms[floor].get(x, y) & 65535) == roomId;
+ 		}
+ 
+@@ -173,7 +173,7 @@ public class WoodlandMansionPieces {
+ 			return null;
+ 		}
+ 
+-		private void recursiveCorridor(final WoodlandMansionPieces.SimpleGrid grid, final int x, final int y, final Direction heading, final int depth) {
++		private void recursiveCorridor(final WoodlandMansionPieces.SimpleGrid grid, final long x, final long y, final Direction heading, final int depth) {
+ 			if (depth > 0) {
+ 				grid.set(x, y, 1);
+ 				grid.setif(x + heading.getStepX(), y + heading.getStepZ(), 0, 1);
+@@ -181,8 +181,8 @@ public class WoodlandMansionPieces {
+ 				for (int attempts = 0; attempts < 8; attempts++) {
+ 					Direction nextDir = Direction.from2DDataValue(this.random.nextInt(4));
+ 					if (nextDir != heading.getOpposite() && (nextDir != Direction.EAST || !this.random.nextBoolean())) {
+-						int nx = x + heading.getStepX();
+-						int ny = y + heading.getStepZ();
++						long nx = x + heading.getStepX();
++						long ny = y + heading.getStepZ();
+ 						if (grid.get(nx + nextDir.getStepX(), ny + nextDir.getStepZ()) == 0 && grid.get(nx + nextDir.getStepX() * 2, ny + nextDir.getStepZ() * 2) == 0) {
+ 							this.recursiveCorridor(grid, x + heading.getStepX() + nextDir.getStepX(), y + heading.getStepZ() + nextDir.getStepZ(), nextDir, depth - 1);
+ 							break;
+@@ -255,8 +255,8 @@ public class WoodlandMansionPieces {
+ 				int roomData = floor.get(roomPos.x(), roomPos.y());
+ 				floor.set(roomPos.x(), roomPos.y(), roomData | 4194304);
+ 				Direction roomDir = this.get1x2RoomDirection(this.baseGrid, roomPos.x(), roomPos.y(), 1, roomData & 65535);
+-				int roomEndX = roomPos.x() + roomDir.getStepX();
+-				int roomEndY = roomPos.y() + roomDir.getStepZ();
++				long roomEndX = roomPos.x() + roomDir.getStepX();
++				long roomEndY = roomPos.y() + roomDir.getStepZ();
+ 
+ 				for (int y = 0; y < this.thirdFloorGrid.height; y++) {
+ 					for (int x = 0; x < this.thirdFloorGrid.width; x++) {
+@@ -607,8 +607,8 @@ public class WoodlandMansionPieces {
+ 			final int endX,
+ 			final int endY
+ 		) {
+-			int gridX = startX;
+-			int gridY = startY;
++			long gridX = startX;
++			long gridY = startY;
+ 			Direction startDirection = gridDirection;
+ 
+ 			do {
+@@ -1099,9 +1099,9 @@ public class WoodlandMansionPieces {
+ 			this.grid = new int[width][height];
+ 		}
+ 
+-		public void set(final int x, final int y, final int value) {
++		public void set(final long x, final long y, final int value) {
+ 			if (x >= 0 && x < this.width && y >= 0 && y < this.height) {
+-				this.grid[x][y] = value;
++				this.grid[Math.toIntExact(x)][Math.toIntExact(y)] = value;
+ 			}
+ 		}
+ 
+@@ -1113,11 +1113,11 @@ public class WoodlandMansionPieces {
+ 			}
+ 		}
+ 
+-		public int get(final int x, final int y) {
+-			return x >= 0 && x < this.width && y >= 0 && y < this.height ? this.grid[x][y] : this.valueIfOutside;
++		public int get(final long x, final long y) {
++			return x >= 0 && x < this.width && y >= 0 && y < this.height ? this.grid[Math.toIntExact(x)][Math.toIntExact(y)] : this.valueIfOutside;
+ 		}
+ 
+-		public void setif(final int x, final int y, final int ifValue, final int value) {
++		public void setif(final long x, final long y, final int ifValue, final int value) {
+ 			if (this.get(x, y) == ifValue) {
+ 				this.set(x, y, value);
+ 			}

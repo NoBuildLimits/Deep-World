@@ -1,0 +1,12 @@
+--- a/net/minecraft/world/level/chunk/BlockColumn.java
++++ b/net/minecraft/world/level/chunk/BlockColumn.java
+@@ -3,7 +3,7 @@ package net.minecraft.world.level.chunk;
+ import net.minecraft.world.level.block.state.BlockState;
+ 
+ public interface BlockColumn {
+-	BlockState getBlock(final int blockY);
++	BlockState getBlock(final long blockY);
+ 
+-	void setBlock(final int blockY, final BlockState state);
++	void setBlock(final long blockY, final BlockState state);
+ }

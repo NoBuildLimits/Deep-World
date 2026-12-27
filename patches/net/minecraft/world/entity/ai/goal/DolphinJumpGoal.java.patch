@@ -1,0 +1,28 @@
+--- a/net/minecraft/world/entity/ai/goal/DolphinJumpGoal.java
++++ b/net/minecraft/world/entity/ai/goal/DolphinJumpGoal.java
+@@ -28,8 +28,8 @@ public class DolphinJumpGoal extends JumpGoal {
+ 		}
+ 
+ 		Direction motion = this.dolphin.getMotionDirection();
+-		int stepX = motion.getStepX();
+-		int stepZ = motion.getStepZ();
++		long stepX = motion.getStepX();
++		long stepZ = motion.getStepZ();
+ 		BlockPos dolphinPos = this.dolphin.blockPosition();
+ 
+ 		for (int i : STEPS_TO_CHECK) {
+@@ -41,12 +41,12 @@ public class DolphinJumpGoal extends JumpGoal {
+ 		return true;
+ 	}
+ 
+-	private boolean waterIsClear(final BlockPos dolphinPos, final int stepX, final int stepZ, final int currentStep) {
++	private boolean waterIsClear(final BlockPos dolphinPos, final long stepX, final long stepZ, final int currentStep) {
+ 		BlockPos nextPos = dolphinPos.offset(stepX * currentStep, 0, stepZ * currentStep);
+ 		return this.dolphin.level().getFluidState(nextPos).is(FluidTags.WATER) && !this.dolphin.level().getBlockState(nextPos).is(BlockTags.BLOCKS_DOLPHIN_JUMP);
+ 	}
+ 
+-	private boolean surfaceIsClear(final BlockPos dolphinPos, final int stepX, final int stepZ, final int currentStep) {
++	private boolean surfaceIsClear(final BlockPos dolphinPos, final long stepX, final long stepZ, final int currentStep) {
+ 		return this.dolphin.level().getBlockState(dolphinPos.offset(stepX * currentStep, 1, stepZ * currentStep)).isAir()
+ 			&& this.dolphin.level().getBlockState(dolphinPos.offset(stepX * currentStep, 2, stepZ * currentStep)).isAir();
+ 	}

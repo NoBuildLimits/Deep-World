@@ -1,0 +1,22 @@
+--- a/net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerStateData.java
++++ b/net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerStateData.java
+@@ -118,7 +118,7 @@ public class TrialSpawnerStateData {
+ 	}
+ 
+ 	public void tryDetectPlayers(final ServerLevel level, final BlockPos pos, final TrialSpawner trialSpawner) {
+-		boolean isThrottled = (pos.asLong() + level.getGameTime()) % 20L != 0L;
++		boolean isThrottled = (pos.asVanillaLong() + level.getGameTime()) % 20L != 0L;
+ 		if (!isThrottled) {
+ 			if (!trialSpawner.getState().equals(TrialSpawnerState.COOLDOWN) || !trialSpawner.isOminous()) {
+ 				List<UUID> inLineOfSightPlayers = trialSpawner.getPlayerDetector()
+@@ -294,8 +294,8 @@ public class TrialSpawnerStateData {
+ 	}
+ 
+ 	private static long lowResolutionPosition(final ServerLevel level, final BlockPos pos) {
+-		BlockPos lowResolutionPosition = new BlockPos(Mth.floor(pos.getX() / 30.0F), Mth.floor(pos.getY() / 20.0F), Mth.floor(pos.getZ() / 30.0F));
+-		return level.getSeed() + lowResolutionPosition.asLong();
++		BlockPos lowResolutionPosition = new BlockPos(Mth.lfloor(pos.getX() / 30.0F), Mth.lfloor(pos.getY() / 20.0F), Mth.lfloor(pos.getZ() / 30.0F));
++		return level.getSeed() + lowResolutionPosition.asVanillaLong();
+ 	}
+ 
+ 	public record Packed(

@@ -1,0 +1,45 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/IntervalSelectFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/IntervalSelectFunction.java
+@@ -114,27 +114,18 @@ public record IntervalSelectFunction(DensityFunction input, FloatList thresholds
+ 					outputBuffer.set(i, buffers[samplerIndex].get(i));
+ 				}
+ 			} finally {
+-				ScopedDensityBuffer[] var10 = buffers;
+-				int var11 = var10.length;
+-				int var12 = 0;
+-
+-				while (true) {
+-					if (var12 >= var11) {
+-						;
+-					} else {
+-						ScopedDensityBuffer buffer = var10[var12];
+-						if (buffer != null) {
+-							buffer.close();
+-						}
+-
+-						var12++;
++				// DeepWorld (Goal 3 step 1 toolchain): Vineflower's output looped here for ever (its "while (true)" had
++				// lost the exit once every buffer was closed); this is Mojang's loop, as the bytecode has it.
++				for (ScopedDensityBuffer buffer : buffers) {
++					if (buffer != null) {
++						buffer.close();
+ 					}
+ 				}
+ 			}
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float input = this.input.sampleValue(context, blockX, blockY, blockZ);
+ 			return this.samplers[this.selectSamplerIndex(input)].sampleValue(context, blockX, blockY, blockZ);
+ 		}
+@@ -170,7 +161,7 @@ public record IntervalSelectFunction(DensityFunction input, FloatList thresholds
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float input = this.input.sampleValue(context, blockX, blockY, blockZ);
+ 			return input < this.threshold ? this.ifBelow.sampleValue(context, blockX, blockY, blockZ) : this.ifAbove.sampleValue(context, blockX, blockY, blockZ);
+ 		}

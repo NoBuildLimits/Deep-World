@@ -1,0 +1,180 @@
+--- a/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
++++ b/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
+@@ -48,8 +48,8 @@ public class MapItemSavedData extends SavedData {
+ 	public static final Codec<MapItemSavedData> CODEC = RecordCodecBuilder.create(
+ 		i -> i.group(
+ 				Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(m -> m.dimension),
+-				Codec.INT.fieldOf("xCenter").forGetter(m -> m.centerX),
+-				Codec.INT.fieldOf("zCenter").forGetter(m -> m.centerZ),
++				net.minecraft.core.Vec3i.COORDINATE_CODEC.fieldOf("xCenter").forGetter(m -> m.centerX),
++				net.minecraft.core.Vec3i.COORDINATE_CODEC.fieldOf("zCenter").forGetter(m -> m.centerZ),
+ 				Codec.BYTE.optionalFieldOf("scale", (byte)0).forGetter(m -> m.scale),
+ 				Codec.BYTE_BUFFER.fieldOf("colors").forGetter(m -> ByteBuffer.wrap(m.colors)),
+ 				Codec.BOOL.optionalFieldOf("trackingPosition", true).forGetter(m -> m.trackingPosition),
+@@ -60,8 +60,8 @@ public class MapItemSavedData extends SavedData {
+ 			)
+ 			.apply(i, MapItemSavedData::new)
+ 	);
+-	public final int centerX;
+-	public final int centerZ;
++	public final long centerX;
++	public final long centerZ;
+ 	public final ResourceKey<Level> dimension;
+ 	private final boolean trackingPosition;
+ 	private final boolean unlimitedTracking;
+@@ -82,8 +82,8 @@ public class MapItemSavedData extends SavedData {
+ 	}
+ 
+ 	private MapItemSavedData(
+-		final int centerX,
+-		final int centerZ,
++		final long centerX,
++		final long centerZ,
+ 		final byte scale,
+ 		final boolean trackingPosition,
+ 		final boolean unlimitedTracking,
+@@ -101,8 +101,8 @@ public class MapItemSavedData extends SavedData {
+ 
+ 	private MapItemSavedData(
+ 		final ResourceKey<Level> dimension,
+-		final int centerX,
+-		final int centerZ,
++		final long centerX,
++		final long centerZ,
+ 		final byte scale,
+ 		final ByteBuffer colors,
+ 		final boolean trackingPosition,
+@@ -136,10 +136,10 @@ public class MapItemSavedData extends SavedData {
+ 		final ResourceKey<Level> dimension
+ 	) {
+ 		int size = 128 * (1 << scale);
+-		int areaX = Mth.floor((originX + 64.0) / size);
+-		int areaZ = Mth.floor((originY + 64.0) / size);
+-		int x = areaX * size + size / 2 - 64;
+-		int z = areaZ * size + size / 2 - 64;
++		long areaX = Mth.lfloor((originX + 64.0) / size);
++		long areaZ = Mth.lfloor((originY + 64.0) / size);
++		long x = areaX * size + size / 2 - 64;
++		long z = areaZ * size + size / 2 - 64;
+ 		return new MapItemSavedData(x, z, scale, trackingPosition, unlimitedTracking, false, dimension);
+ 	}
+ 
+@@ -356,7 +356,7 @@ public class MapItemSavedData extends SavedData {
+ 		return holdingPlayer == null ? null : holdingPlayer.nextUpdatePacket(id);
+ 	}
+ 
+-	private void setColorsDirty(final int x, final int y) {
++	private void setColorsDirty(final long x, final long y) {
+ 		this.setDirty();
+ 
+ 		for (MapItemSavedData.HoldingPlayer holdingPlayer : this.carriedBy) {
+@@ -409,7 +409,7 @@ public class MapItemSavedData extends SavedData {
+ 		return false;
+ 	}
+ 
+-	public void checkBanners(final BlockGetter level, final int x, final int z) {
++	public void checkBanners(final BlockGetter level, final long x, final long z) {
+ 		Iterator<MapBanner> iterator = this.bannerMarkers.values().iterator();
+ 
+ 		while (iterator.hasNext()) {
+@@ -435,8 +435,8 @@ public class MapItemSavedData extends SavedData {
+ 		this.setDirty();
+ 	}
+ 
+-	public boolean updateColor(final int x, final int y, final byte newColor) {
+-		byte oldColor = this.colors[x + y * 128];
++	public boolean updateColor(final long x, final long y, final byte newColor) {
++		byte oldColor = this.colors[Math.toIntExact(x + y * 128)];
+ 		if (oldColor != newColor) {
+ 			this.setColor(x, y, newColor);
+ 			return true;
+@@ -445,8 +445,8 @@ public class MapItemSavedData extends SavedData {
+ 		}
+ 	}
+ 
+-	public void setColor(final int x, final int y, final byte newColor) {
+-		this.colors[x + y * 128] = newColor;
++	public void setColor(final long x, final long y, final byte newColor) {
++		this.colors[Math.toIntExact(x + y * 128)] = newColor;
+ 		this.setColorsDirty(x, y);
+ 	}
+ 
+@@ -478,10 +478,10 @@ public class MapItemSavedData extends SavedData {
+ 	public class HoldingPlayer {
+ 		public final Player player;
+ 		private boolean dirtyData = true;
+-		private int minDirtyX;
+-		private int minDirtyY;
+-		private int maxDirtyX = 127;
+-		private int maxDirtyY = 127;
++		private long minDirtyX;
++		private long minDirtyY;
++		private long maxDirtyX = 127;
++		private long maxDirtyY = 127;
+ 		private boolean dirtyDecorations = true;
+ 		private int tick;
+ 		public int step;
+@@ -491,15 +491,15 @@ public class MapItemSavedData extends SavedData {
+ 		}
+ 
+ 		private MapItemSavedData.MapPatch createPatch() {
+-			int startX = this.minDirtyX;
+-			int startY = this.minDirtyY;
+-			int width = this.maxDirtyX + 1 - this.minDirtyX;
+-			int height = this.maxDirtyY + 1 - this.minDirtyY;
+-			byte[] patch = new byte[width * height];
++			long startX = this.minDirtyX;
++			long startY = this.minDirtyY;
++			long width = this.maxDirtyX + 1 - this.minDirtyX;
++			long height = this.maxDirtyY + 1 - this.minDirtyY;
++			byte[] patch = new byte[Math.toIntExact(width * height)];
+ 
+ 			for (int x = 0; x < width; x++) {
+ 				for (int y = 0; y < height; y++) {
+-					patch[x + y * width] = MapItemSavedData.this.colors[startX + x + (startY + y) * 128];
++					patch[Math.toIntExact(x + y * width)] = MapItemSavedData.this.colors[Math.toIntExact(startX + x + (startY + y) * 128)];
+ 				}
+ 			}
+ 
+@@ -528,7 +528,7 @@ public class MapItemSavedData extends SavedData {
+ 				: new ClientboundMapItemDataPacket(id, MapItemSavedData.this.scale, MapItemSavedData.this.locked, decorations, patch);
+ 		}
+ 
+-		private void markColorsDirty(final int x, final int y) {
++		private void markColorsDirty(final long x, final long y) {
+ 			if (this.dirtyData) {
+ 				this.minDirtyX = Math.min(this.minDirtyX, x);
+ 				this.minDirtyY = Math.min(this.minDirtyY, y);
+@@ -551,7 +551,7 @@ public class MapItemSavedData extends SavedData {
+ 	private record MapDecorationLocation(Holder<MapDecorationType> type, byte x, byte y, byte rot) {
+ 	}
+ 
+-	public record MapPatch(int startX, int startY, int width, int height, byte[] mapColors) {
++	public record MapPatch(long startX, long startY, long width, long height, byte[] mapColors) {
+ 		public static final StreamCodec<ByteBuf, Optional<MapItemSavedData.MapPatch>> STREAM_CODEC = StreamCodec.of(
+ 			MapItemSavedData.MapPatch::write, MapItemSavedData.MapPatch::read
+ 		);
+@@ -559,10 +559,10 @@ public class MapItemSavedData extends SavedData {
+ 		private static void write(final ByteBuf output, final Optional<MapItemSavedData.MapPatch> optional) {
+ 			if (optional.isPresent()) {
+ 				MapItemSavedData.MapPatch patch = optional.get();
+-				output.writeByte(patch.width);
+-				output.writeByte(patch.height);
+-				output.writeByte(patch.startX);
+-				output.writeByte(patch.startY);
++				output.writeByte(Math.toIntExact(patch.width));
++				output.writeByte(Math.toIntExact(patch.height));
++				output.writeByte(Math.toIntExact(patch.startX));
++				output.writeByte(Math.toIntExact(patch.startY));
+ 				FriendlyByteBuf.writeByteArray(output, patch.mapColors);
+ 			} else {
+ 				output.writeByte(0);
+@@ -585,7 +585,7 @@ public class MapItemSavedData extends SavedData {
+ 		public void applyToMap(final MapItemSavedData map) {
+ 			for (int x = 0; x < this.width; x++) {
+ 				for (int y = 0; y < this.height; y++) {
+-					map.setColor(this.startX + x, this.startY + y, this.mapColors[x + y * this.width]);
++					map.setColor(this.startX + x, this.startY + y, this.mapColors[Math.toIntExact(x + y * this.width)]);
+ 				}
+ 			}
+ 		}

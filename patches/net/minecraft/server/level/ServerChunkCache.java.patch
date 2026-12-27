@@ -1,0 +1,103 @@
+--- a/net/minecraft/server/level/ServerChunkCache.java
++++ b/net/minecraft/server/level/ServerChunkCache.java
+@@ -99,6 +99,8 @@ public class ServerChunkCache extends ChunkSource {
+ 
+ 		this.savedDataStorage = new SavedDataStorage(dataFolder, fixerUpper, level.registryAccess());
+ 		this.ticketStorage = this.savedDataStorage.computeIfAbsent(TicketStorage.TYPE);
++		// DeepWorld: the force-loaded chunks of a converted Minecraft world (TicketStorage#forceSavedColumns).
++		this.ticketStorage.forceSavedColumns(level.getGeneratedRange().minSectionY(), level.getGeneratedRange().maxSectionY());
+ 		this.chunkMap = new ChunkMap(
+ 			level,
+ 			levelStorage,
+@@ -140,7 +142,7 @@ public class ServerChunkCache extends ChunkSource {
+ 	}
+ 
+ 	@Override
+-	public @Nullable ChunkAccess getChunk(final int x, final int z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
++	public @Nullable ChunkAccess getChunk(final long x, final long z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
+ 		if (Thread.currentThread() != this.mainThread) {
+ 			return CompletableFuture.<ChunkAccess>supplyAsync(() -> this.getChunk(x, z, targetStatus, loadOrGenerate), this.mainThreadProcessor).join();
+ 		}
+@@ -172,7 +174,7 @@ public class ServerChunkCache extends ChunkSource {
+ 	}
+ 
+ 	@Override
+-	public @Nullable LevelChunk getChunkNow(final int x, final int z) {
++	public @Nullable LevelChunk getChunkNow(final long x, final long z) {
+ 		if (Thread.currentThread() != this.mainThread) {
+ 			return null;
+ 		}
+@@ -208,7 +210,7 @@ public class ServerChunkCache extends ChunkSource {
+ 		Arrays.fill(this.lastChunk, null);
+ 	}
+ 
+-	public CompletableFuture<ChunkResult<ChunkAccess>> getChunkFuture(final int x, final int z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
++	public CompletableFuture<ChunkResult<ChunkAccess>> getChunkFuture(final long x, final long z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
+ 		boolean isMainThread = Thread.currentThread() == this.mainThread;
+ 		CompletableFuture<ChunkResult<ChunkAccess>> serverFuture;
+ 		if (isMainThread) {
+@@ -225,7 +227,7 @@ public class ServerChunkCache extends ChunkSource {
+ 	}
+ 
+ 	private CompletableFuture<ChunkResult<ChunkAccess>> getChunkFutureMainThread(
+-		final int x, final int z, final ChunkStatus targetStatus, final boolean loadOrGenerate
++		final long x, final long z, final ChunkStatus targetStatus, final boolean loadOrGenerate
+ 	) {
+ 		ChunkPos pos = new ChunkPos(x, z);
+ 		long key = pos.pack();
+@@ -255,14 +257,19 @@ public class ServerChunkCache extends ChunkSource {
+ 	}
+ 
+ 	@Override
+-	public boolean hasChunk(final int x, final int z) {
+-		ChunkHolder chunkHolder = this.getVisibleChunkIfPresent(new ChunkPos(x, z).pack());
++	public boolean hasChunk(final long x, final long z) {
++		// DeepWorld (Goal 5): a lookup numbers no new region, so positions from clients cannot fill the table.
++		long key = ChunkPos.packIfKnown(x, z);
++		if (key == -1L) {
++			return false;
++		}
++		ChunkHolder chunkHolder = this.getVisibleChunkIfPresent(key);
+ 		int targetTicketLevel = ChunkLevel.byStatus(ChunkStatus.FULL);
+ 		return !this.chunkAbsent(chunkHolder, targetTicketLevel);
+ 	}
+ 
+ 	@Override
+-	public @Nullable LightChunk getChunkForLighting(final int x, final int z) {
++	public @Nullable LightChunk getChunkForLighting(final long x, final long z) {
+ 		long key = ChunkPos.pack(x, z);
+ 		ChunkHolder chunkHolder = this.getVisibleChunkIfPresent(key);
+ 		return chunkHolder == null ? null : chunkHolder.getChunkIfPresentUnchecked(ChunkStatus.INITIALIZE_LIGHT.getParent());
+@@ -450,8 +457,8 @@ public class ServerChunkCache extends ChunkSource {
+ 	}
+ 
+ 	public void blockChanged(final BlockPos pos) {
+-		int xc = SectionPos.blockToSectionCoord(pos.getX());
+-		int zc = SectionPos.blockToSectionCoord(pos.getZ());
++		long xc = SectionPos.blockToSectionCoord(pos.getX());
++		long zc = SectionPos.blockToSectionCoord(pos.getZ());
+ 		ChunkHolder chunk = this.getVisibleChunkIfPresent(ChunkPos.pack(xc, zc));
+ 		if (chunk != null && chunk.blockChanged(pos)) {
+ 			this.chunkHoldersToBroadcast.add(chunk);
+@@ -510,6 +517,21 @@ public class ServerChunkCache extends ChunkSource {
+ 		return this.ticketStorage.getForceLoadedChunks();
+ 	}
+ 
++	/** DeepWorld (everything-cubic step 21, decision 1): forces a cube, or stops forcing it ({@code TicketStorage#updateCubeForced}). */
++	public boolean updateCubeForced(final long sectionX, final long sectionY, final long sectionZ, final boolean forced) {
++		return this.ticketStorage.updateCubeForced(sectionX, sectionY, sectionZ, forced);
++	}
++
++	/** DeepWorld (everything-cubic step 21): whether a cube is forced. */
++	public boolean isCubeForced(final long sectionX, final long sectionY, final long sectionZ) {
++		return this.ticketStorage.isCubeForced(sectionX, sectionY, sectionZ);
++	}
++
++	/** DeepWorld (everything-cubic step 21): every forced cube, sorted by X, then Y, then Z. */
++	public java.util.List<net.minecraft.core.SectionPos> getForceLoadedCubes() {
++		return this.ticketStorage.getForceLoadedCubes();
++	}
++
+ 	public void move(final ServerPlayer player) {
+ 		if (!player.isRemoved()) {
+ 			this.chunkMap.move(player);

@@ -1,0 +1,15 @@
+--- a/net/minecraft/util/filefix/fixes/LegacyStructureFileFix.java
++++ b/net/minecraft/util/filefix/fixes/LegacyStructureFileFix.java
+@@ -175,9 +175,9 @@ public class LegacyStructureFileFix extends FileFix {
+ 			value.get("id").asString().ifSuccess(id -> {
+ 				extractedDataContainer.computeIfAbsent(pos, l -> new LegacyStructureFileFix.LegacyStructureData()).addStart(id, finalValue);
+ 
+-				for (int neighborX = ChunkPos.getX(pos) - 8; neighborX <= ChunkPos.getX(pos) + 8; neighborX++) {
+-					for (int neighborZ = ChunkPos.getZ(pos) - 8; neighborZ <= ChunkPos.getZ(pos) + 8; neighborZ++) {
+-						extractedDataContainer.computeIfAbsent(ChunkPos.pack(neighborX, neighborZ), l -> new LegacyStructureFileFix.LegacyStructureData()).addIndex(id, pos);
++				for (long neighborX = ChunkPos.getX(pos) - 8; neighborX <= ChunkPos.getX(pos) + 8; neighborX++) {
++					for (long neighborZ = ChunkPos.getZ(pos) - 8; neighborZ <= ChunkPos.getZ(pos) + 8; neighborZ++) {
++						extractedDataContainer.computeIfAbsent(ChunkPos.pack(neighborX, neighborZ), l -> new LegacyStructureFileFix.LegacyStructureData()).addIndex(id, ChunkPos.asVanillaLong(ChunkPos.getX(pos), ChunkPos.getZ(pos)));
+ 					}
+ 				}
+ 			});

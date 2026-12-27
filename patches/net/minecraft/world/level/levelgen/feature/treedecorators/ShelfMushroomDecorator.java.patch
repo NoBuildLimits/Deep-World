@@ -1,0 +1,22 @@
+--- a/net/minecraft/world/level/levelgen/feature/treedecorators/ShelfMushroomDecorator.java
++++ b/net/minecraft/world/level/levelgen/feature/treedecorators/ShelfMushroomDecorator.java
+@@ -45,7 +45,7 @@ public class ShelfMushroomDecorator extends TreeDecorator {
+ 
+ 	private static void placeOnStandingTree(final TreeDecorator.Context context, final List<BlockPos> logs, final RandomSource random) {
+ 		Direction[] directions = pickTwoPerpendicularDirections(random);
+-		int treeBaseY = logs.getFirst().getY();
++		long treeBaseY = logs.getFirst().getY();
+ 
+ 		for (BlockPos logPos : logs) {
+ 			if (isWithinDecoratableHeight(logPos, treeBaseY)) {
+@@ -111,8 +111,8 @@ public class ShelfMushroomDecorator extends TreeDecorator {
+ 		return logAxis == Direction.Axis.X ? new Direction[]{Direction.NORTH, Direction.SOUTH} : new Direction[]{Direction.EAST, Direction.WEST};
+ 	}
+ 
+-	private static boolean isWithinDecoratableHeight(final BlockPos pos, final int treeBaseY) {
+-		int dy = pos.getY() - treeBaseY;
++	private static boolean isWithinDecoratableHeight(final BlockPos pos, final long treeBaseY) {
++		long dy = pos.getY() - treeBaseY;
+ 		return dy >= 1 && dy <= 4;
+ 	}
+ 

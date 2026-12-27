@@ -1,0 +1,31 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/MineshaftStructure.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/MineshaftStructure.java
+@@ -38,11 +38,11 @@ public class MineshaftStructure extends Structure {
+ 		ChunkPos chunkPos = context.chunkPos();
+ 		BlockPos startPos = new BlockPos(chunkPos.getMiddleBlockX(), 50, chunkPos.getMinBlockZ());
+ 		StructurePiecesBuilder mineshaftPiecesBuilder = new StructurePiecesBuilder();
+-		int yOffset = this.generatePiecesAndAdjust(mineshaftPiecesBuilder, context);
++		long yOffset = this.generatePiecesAndAdjust(mineshaftPiecesBuilder, context);
+ 		return Optional.of(new Structure.GenerationStub(startPos.offset(0, yOffset, 0), Either.right(mineshaftPiecesBuilder)));
+ 	}
+ 
+-	private int generatePiecesAndAdjust(final StructurePiecesBuilder builder, final Structure.GenerationContext context) {
++	private long generatePiecesAndAdjust(final StructurePiecesBuilder builder, final Structure.GenerationContext context) {
+ 		ChunkPos chunkPos = context.chunkPos();
+ 		WorldgenRandom random = context.random();
+ 		ChunkGenerator chunkGenerator = context.chunkGenerator();
+@@ -52,11 +52,11 @@ public class MineshaftStructure extends Structure {
+ 		int seaLevel = chunkGenerator.getSeaLevel();
+ 		if (this.type == MineshaftStructure.Type.MESA) {
+ 			BlockPos center = builder.getBoundingBox().getCenter();
+-			int surfaceHeight = chunkGenerator.getBaseHeight(
++			long surfaceHeight = chunkGenerator.getBaseHeight(
+ 				center.getX(), center.getZ(), Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState()
+ 			);
+-			int targetYForCenter = surfaceHeight <= seaLevel ? seaLevel : Mth.randomBetweenInclusive(random, seaLevel, surfaceHeight);
+-			int dy = targetYForCenter - center.getY();
++			int targetYForCenter = surfaceHeight <= seaLevel ? seaLevel : Mth.randomBetweenInclusive(random, seaLevel, Math.toIntExact(surfaceHeight));
++			long dy = targetYForCenter - center.getY();
+ 			builder.offsetPiecesVertically(dy);
+ 			return dy;
+ 		} else {

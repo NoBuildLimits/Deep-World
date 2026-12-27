@@ -1,0 +1,14 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/ShipwreckStructure.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/ShipwreckStructure.java
+@@ -37,9 +37,9 @@ public class ShipwreckStructure extends Structure {
+ 		);
+ 		if (piece.isTooBigToFitInWorldGenRegion()) {
+ 			BoundingBox bb = piece.getBoundingBox();
+-			int height;
++			long height;
+ 			if (this.isBeached) {
+-				int minY = Structure.getLowestY(context, bb.minX(), bb.getXSpan(), bb.minZ(), bb.getZSpan());
++				long minY = Structure.getLowestY(context, bb.minX(), bb.getXSpan(), bb.minZ(), bb.getZSpan());
+ 				height = piece.calculateBeachedPosition(minY, context.random());
+ 			} else {
+ 				height = Structure.getMeanFirstOccupiedHeight(context, bb.minX(), bb.getXSpan(), bb.minZ(), bb.getZSpan());

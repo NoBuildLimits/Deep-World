@@ -1,0 +1,17 @@
+--- a/net/minecraft/world/level/levelgen/synth/GradientNoise.java
++++ b/net/minecraft/world/level/levelgen/synth/GradientNoise.java
+@@ -50,11 +50,11 @@ public abstract class GradientNoise implements Noise {
+ 		}
+ 	}
+ 
+-	protected int permute(final int x) {
+-		return this.perms[x & 0xFF] & 0xFF;
++	protected int permute(final long x) {
++		return this.perms[(int)(x & 0xFF)] & 0xFF;
+ 	}
+ 
+-	protected GradientNoise.Gradient permuteToGrad(final int x) {
++	protected GradientNoise.Gradient permuteToGrad(final long x) {
+ 		return GRADIENT[this.permute(x) & 15];
+ 	}
+ 

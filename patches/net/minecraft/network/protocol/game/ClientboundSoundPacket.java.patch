@@ -1,0 +1,73 @@
+--- a/net/minecraft/network/protocol/game/ClientboundSoundPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundSoundPacket.java
+@@ -15,9 +15,9 @@ public class ClientboundSoundPacket implements Packet<ClientGamePacketListener>
+ 	public static final float LOCATION_ACCURACY = 8.0F;
+ 	private final Holder<SoundEvent> sound;
+ 	private final SoundSource source;
+-	private final int x;
+-	private final int y;
+-	private final int z;
++	private final long x;
++	private final long y;
++	private final long z;
+ 	private final float volume;
+ 	private final float pitch;
+ 	private final long seed;
+@@ -34,9 +34,9 @@ public class ClientboundSoundPacket implements Packet<ClientGamePacketListener>
+ 	) {
+ 		this.sound = sound;
+ 		this.source = source;
+-		this.x = (int)(x * 8.0);
+-		this.y = (int)(y * 8.0);
+-		this.z = (int)(z * 8.0);
++		this.x = (long)(x * 8.0);
++		this.y = (long)(y * 8.0);
++		this.z = (long)(z * 8.0);
+ 		this.volume = volume;
+ 		this.pitch = pitch;
+ 		this.seed = seed;
+@@ -45,9 +45,9 @@ public class ClientboundSoundPacket implements Packet<ClientGamePacketListener>
+ 	private ClientboundSoundPacket(final RegistryFriendlyByteBuf input) {
+ 		this.sound = SoundEvent.STREAM_CODEC.decode(input);
+ 		this.source = input.readEnum(SoundSource.class);
+-		this.x = input.readInt();
+-		this.y = input.readInt();
+-		this.z = input.readInt();
++		this.x = input.readLong();
++		this.y = input.readLong();
++		this.z = input.readLong();
+ 		this.volume = input.readFloat();
+ 		this.pitch = input.readFloat();
+ 		this.seed = input.readLong();
+@@ -56,9 +56,9 @@ public class ClientboundSoundPacket implements Packet<ClientGamePacketListener>
+ 	private void write(final RegistryFriendlyByteBuf output) {
+ 		SoundEvent.STREAM_CODEC.encode(output, this.sound);
+ 		output.writeEnum(this.source);
+-		output.writeInt(this.x);
+-		output.writeInt(this.y);
+-		output.writeInt(this.z);
++		output.writeLong(this.x);
++		output.writeLong(this.y);
++		output.writeLong(this.z);
+ 		output.writeFloat(this.volume);
+ 		output.writeFloat(this.pitch);
+ 		output.writeLong(this.seed);
+@@ -82,15 +82,15 @@ public class ClientboundSoundPacket implements Packet<ClientGamePacketListener>
+ 	}
+ 
+ 	public double getX() {
+-		return this.x / 8.0F;
++		return this.x / 8.0;
+ 	}
+ 
+ 	public double getY() {
+-		return this.y / 8.0F;
++		return this.y / 8.0;
+ 	}
+ 
+ 	public double getZ() {
+-		return this.z / 8.0F;
++		return this.z / 8.0;
+ 	}
+ 
+ 	public float getVolume() {

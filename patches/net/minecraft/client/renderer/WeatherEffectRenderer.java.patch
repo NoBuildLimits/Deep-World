@@ -1,0 +1,93 @@
+--- a/net/minecraft/client/renderer/WeatherEffectRenderer.java
++++ b/net/minecraft/client/renderer/WeatherEffectRenderer.java
+@@ -69,23 +69,24 @@ public class WeatherEffectRenderer implements AutoCloseable {
+ 		renderState.intensity = level.getRainLevel(partialTicks);
+ 		if (!(renderState.intensity <= 0.0F)) {
+ 			renderState.radius = Minecraft.getInstance().options.weatherRadius().get();
+-			int cameraBlockX = Mth.floor(cameraPos.x);
+-			int cameraBlockY = Mth.floor(cameraPos.y);
+-			int cameraBlockZ = Mth.floor(cameraPos.z);
++			long cameraBlockX = Mth.lfloor(cameraPos.x);
++			long cameraBlockY = Mth.lfloor(cameraPos.y);
++			long cameraBlockZ = Mth.lfloor(cameraPos.z);
+ 			MutableBlockPos mutablePos = new MutableBlockPos();
+ 			RandomSource random = RandomSource.createThreadLocalInstance();
+ 
+-			for (int z = cameraBlockZ - renderState.radius; z <= cameraBlockZ + renderState.radius; z++) {
+-				for (int x = cameraBlockX - renderState.radius; x <= cameraBlockX + renderState.radius; x++) {
+-					int terrainHeight = level.getHeight(Types.MOTION_BLOCKING, x, z);
+-					int y0 = Math.max(cameraBlockY - renderState.radius, terrainHeight);
+-					int y1 = Math.max(cameraBlockY + renderState.radius, terrainHeight);
++			for (long z = cameraBlockZ - renderState.radius; z <= cameraBlockZ + renderState.radius; z++) {
++				for (long x = cameraBlockX - renderState.radius; x <= cameraBlockX + renderState.radius; x++) {
++					long terrainHeight = level.getHeight(Types.MOTION_BLOCKING, x, z);
++					long y0 = Math.max(cameraBlockY - renderState.radius, terrainHeight);
++					long y1 = Math.max(cameraBlockY + renderState.radius, terrainHeight);
+ 					if (y1 - y0 != 0) {
+ 						Precipitation precipitation = level.getPrecipitationAt(mutablePos.set(x, cameraBlockY, z));
+ 						if (precipitation != Precipitation.NONE) {
+-							int seed = x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761;
++							// DeepWorld (Goal 5): an int in vanilla, overflow and all.
++							long seed = (int)(x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761);
+ 							random.setSeed(seed);
+-							int lightSampleY = Math.max(cameraBlockY, terrainHeight);
++							long lightSampleY = Math.max(cameraBlockY, terrainHeight);
+ 							int lightCoords = LightCoordsUtil.getLightCoords(level, mutablePos.set(x, lightSampleY, z));
+ 							if (precipitation == Precipitation.RAIN) {
+ 								renderState.rainColumns.add(this.createRainColumnInstance(random, level.getGameTime(), x, y0, y1, z, lightCoords, partialTicks));
+@@ -170,10 +171,10 @@ public class WeatherEffectRenderer implements AutoCloseable {
+ 	}
+ 
+ 	private WeatherEffectRenderer.ColumnInstance createRainColumnInstance(
+-		final RandomSource random, final long ticks, final int x, final int bottomY, final int topY, final int z, final int lightCoords, final float partialTicks
++		final RandomSource random, final long ticks, final long x, final long bottomY, final long topY, final long z, final int lightCoords, final float partialTicks
+ 	) {
+ 		int wrappedTicks = (int)(ticks & 131071L);
+-		int tickOffset = x * x * 3121 + x * 45238971 + z * z * 418711 + z * 13761 & 0xFF;
++		long tickOffset = x * x * 3121 + x * 45238971 + z * z * 418711 + z * 13761 & 0xFF;
+ 		float blockPosRainSpeed = 3.0F + random.nextFloat();
+ 		float textureOffset = -(wrappedTicks + tickOffset + partialTicks) / 32.0F * blockPosRainSpeed;
+ 		float wrappedTextureOffset = textureOffset % 32.0F;
+@@ -181,7 +182,7 @@ public class WeatherEffectRenderer implements AutoCloseable {
+ 	}
+ 
+ 	private WeatherEffectRenderer.ColumnInstance createSnowColumnInstance(
+-		final RandomSource random, final long ticks, final int x, final int bottomY, final int topY, final int z, final int lightCoords, final float partialTicks
++		final RandomSource random, final long ticks, final long x, final long bottomY, final long topY, final long z, final int lightCoords, final float partialTicks
+ 	) {
+ 		int wrappedTicks = (int)(ticks & 131071L);
+ 		float time = wrappedTicks + partialTicks;
+@@ -209,9 +210,9 @@ public class WeatherEffectRenderer implements AutoCloseable {
+ 				float distanceSq = Mth.lengthSquared(relativeX, relativeZ);
+ 				float alpha = Mth.lerp(Math.min(distanceSq / radiusSq, 1.0F), maxAlpha, 0.5F) * intensity;
+ 				int color = ARGB.white(alpha);
+-				int index = (column.z - Mth.floor(cameraPos.z) + 16) * 32 + column.x - Mth.floor(cameraPos.x) + 16;
+-				float halfSizeX = this.columnSizeX[index] / 2.0F;
+-				float halfSizeZ = this.columnSizeZ[index] / 2.0F;
++				long index = (column.z - Mth.lfloor(cameraPos.z) + 16) * 32 + column.x - Mth.lfloor(cameraPos.x) + 16;
++				float halfSizeX = this.columnSizeX[Math.toIntExact(index)] / 2.0F;
++				float halfSizeZ = this.columnSizeZ[Math.toIntExact(index)] / 2.0F;
+ 				float x0 = relativeX - halfSizeX;
+ 				float x1 = relativeX + halfSizeX;
+ 				float y1 = (float)(column.topY - cameraPos.y);
+@@ -220,8 +221,10 @@ public class WeatherEffectRenderer implements AutoCloseable {
+ 				float z1 = relativeZ + halfSizeZ;
+ 				float u0 = column.uOffset + 0.0F;
+ 				float u1 = column.uOffset + 1.0F;
+-				float v0 = column.bottomY * 0.25F + column.vOffset;
+-				float v1 = column.topY * 0.25F + column.vOffset;
++				// DeepWorld: the texture repeats every 4 blocks; only the Y within one repeat, since a float cannot hold a far Y to
++				// a texture's row (at Y 100 000 000 snow was white stripes from top to bottom).
++				float v0 = Math.floorMod(column.bottomY, 4L) * 0.25F + column.vOffset;
++				float v1 = v0 + (column.topY - column.bottomY) * 0.25F;
+ 				builder.addVertex(x0, y1, z0).setUv(u0, v0).setColor(color).setLight(column.lightCoords);
+ 				builder.addVertex(x1, y1, z1).setUv(u1, v0).setColor(color).setLight(column.lightCoords);
+ 				builder.addVertex(x1, y0, z1).setUv(u1, v1).setColor(color).setLight(column.lightCoords);
+@@ -238,6 +241,6 @@ public class WeatherEffectRenderer implements AutoCloseable {
+ 		}
+ 	}
+ 
+-	public record ColumnInstance(int x, int z, int bottomY, int topY, float uOffset, float vOffset, int lightCoords) {
++	public record ColumnInstance(long x, long z, long bottomY, long topY, float uOffset, float vOffset, int lightCoords) {
+ 	}
+ }

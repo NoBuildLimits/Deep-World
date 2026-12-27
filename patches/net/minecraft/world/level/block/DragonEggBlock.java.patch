@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/block/DragonEggBlock.java
++++ b/net/minecraft/world/level/block/DragonEggBlock.java
+@@ -51,8 +51,8 @@ public class DragonEggBlock extends FallingBlock {
+ 					&& !level.getBlockState(testPos.below()).isAir()
+ 					&& worldBorder.isWithinBounds(testPos)
+ 					&& level.isInsideBuildHeight(testPos)) {
+-					int packedDiff = BlockUtil.packDifferenceInPosition(pos, testPos, 16, 8, 16);
+-					level.levelEvent(2015, pos, packedDiff);
++					long packedDiff = BlockUtil.packDifferenceInPosition(pos, testPos, 16, 8, 16);
++					level.levelEvent(2015, pos, Math.toIntExact(packedDiff));
+ 					level.setBlock(testPos, state, 2);
+ 					level.removeBlock(pos, false);
+ 					return;

@@ -1,0 +1,15 @@
+--- a/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
++++ b/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
+@@ -227,9 +227,9 @@ public class SectionRenderDispatcher {
+ 		public void setSectionNode(final long sectionNode) {
+ 			this.reset();
+ 			this.sectionNode = sectionNode;
+-			int x = SectionPos.sectionToBlockCoord(SectionPos.x(sectionNode));
+-			int y = SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode));
+-			int z = SectionPos.sectionToBlockCoord(SectionPos.z(sectionNode));
++			long x = SectionPos.sectionToBlockCoord(SectionPos.x(sectionNode));
++			long y = SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode));
++			long z = SectionPos.sectionToBlockCoord(SectionPos.z(sectionNode));
+ 			this.renderOrigin.set(x, y, z);
+ 			this.bb = new AABB(x, y, z, x + 16, y + 16, z + 16);
+ 		}

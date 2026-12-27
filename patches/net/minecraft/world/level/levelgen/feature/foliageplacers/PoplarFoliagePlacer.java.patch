@@ -1,0 +1,18 @@
+--- a/net/minecraft/world/level/levelgen/feature/foliageplacers/PoplarFoliagePlacer.java
++++ b/net/minecraft/world/level/levelgen/feature/foliageplacers/PoplarFoliagePlacer.java
+@@ -193,13 +193,13 @@ public class PoplarFoliagePlacer extends FoliagePlacer {
+ 
+ 	@Override
+ 	protected boolean shouldSkipLocationSigned(
+-		final RandomSource random, final int dx, final int y, final int dz, final int currentRadius, final boolean doubleTrunk
++		final RandomSource random, final long dx, final int y, final long dz, final long currentRadius, final boolean doubleTrunk
+ 	) {
+ 		throw new IllegalStateException("Overridden method needs more context");
+ 	}
+ 
+ 	@Override
+-	protected boolean shouldSkipLocation(final RandomSource random, final int dx, final int y, final int dz, final int currentRadius, final boolean doubleTrunk) {
++	protected boolean shouldSkipLocation(final RandomSource random, final long dx, final int y, final long dz, final long currentRadius, final boolean doubleTrunk) {
+ 		throw new IllegalStateException("Overridden method needs more context");
+ 	}
+ 

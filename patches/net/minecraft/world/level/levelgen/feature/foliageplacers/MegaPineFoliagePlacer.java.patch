@@ -1,0 +1,30 @@
+--- a/net/minecraft/world/level/levelgen/feature/foliageplacers/MegaPineFoliagePlacer.java
++++ b/net/minecraft/world/level/levelgen/feature/foliageplacers/MegaPineFoliagePlacer.java
+@@ -39,13 +39,13 @@ public class MegaPineFoliagePlacer extends FoliagePlacer {
+ 		final int offset
+ 	) {
+ 		BlockPos foliagePos = foliageAttachment.pos();
+-		int prevRadius = 0;
++		long prevRadius = 0;
+ 		int foliageHeightWithOffset = foliageHeight + foliageAttachment.foliageHeightOffset();
+ 
+-		for (int yy = foliagePos.getY() - foliageHeightWithOffset + offset; yy <= foliagePos.getY() + offset; yy++) {
+-			int yo = foliagePos.getY() - yy;
+-			int smoothRadius = leafRadius + foliageAttachment.radiusOffsetXZ() + Mth.floor((float)yo / foliageHeightWithOffset * 3.5F);
+-			int jaggedRadius;
++		for (long yy = foliagePos.getY() - foliageHeightWithOffset + offset; yy <= foliagePos.getY() + offset; yy++) {
++			long yo = foliagePos.getY() - yy;
++			long smoothRadius = leafRadius + foliageAttachment.radiusOffsetXZ() + Mth.lfloor((float)yo / foliageHeightWithOffset * 3.5F);
++			long jaggedRadius;
+ 			if (yo > 0 && smoothRadius == prevRadius && (yy & 1) == 0) {
+ 				jaggedRadius = smoothRadius + 1;
+ 			} else {
+@@ -65,7 +65,7 @@ public class MegaPineFoliagePlacer extends FoliagePlacer {
+ 	}
+ 
+ 	@Override
+-	protected boolean shouldSkipLocation(final RandomSource random, final int dx, final int y, final int dz, final int currentRadius, final boolean doubleTrunk) {
++	protected boolean shouldSkipLocation(final RandomSource random, final long dx, final int y, final long dz, final long currentRadius, final boolean doubleTrunk) {
+ 		return dx + dz >= 7 ? true : dx * dx + dz * dz > currentRadius * currentRadius;
+ 	}
+ }

@@ -1,0 +1,144 @@
+--- a/net/minecraft/world/level/StructureManager.java
++++ b/net/minecraft/world/level/StructureManager.java
+@@ -47,7 +47,7 @@ public class StructureManager {
+ 		}
+ 	}
+ 
+-	public List<StructureStart> startsForStructure(final int sectionX, final int sectionZ, final Predicate<Structure> matcher) {
++	public List<StructureStart> startsForStructure(final long sectionX, final long sectionZ, final Predicate<Structure> matcher) {
+ 		Map<Structure, LongSet> allReferences = this.level.getChunk(sectionX, sectionZ, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences();
+ 		Builder<StructureStart> result = ImmutableList.builder();
+ 
+@@ -61,7 +61,7 @@ public class StructureManager {
+ 		return result.build();
+ 	}
+ 
+-	public List<StructureStart> startsForStructure(final int sectionX, final int sectionZ, final Structure structure) {
++	public List<StructureStart> startsForStructure(final long sectionX, final long sectionZ, final Structure structure) {
+ 		LongSet referencesForStructure = this.level.getChunk(sectionX, sectionZ, ChunkStatus.STRUCTURE_REFERENCES).getReferencesForStructure(structure);
+ 		Builder<StructureStart> result = ImmutableList.builder();
+ 		this.fillStartsForStructure(structure, referencesForStructure, result::add);
+@@ -69,7 +69,8 @@ public class StructureManager {
+ 	}
+ 
+ 	public void fillStartsForStructure(final Structure structure, final LongSet referencesForStructure, final Consumer<StructureStart> consumer) {
+-		for (long key : referencesForStructure) {
++		// DeepWorld (Goal 5): in vanilla's order, not the set's own (see inVanillaOrder).
++		for (long key : inVanillaOrder(referencesForStructure)) {
+ 			ChunkPos chunkPos = ChunkPos.unpack(key);
+ 			StructureStart start = this.getStartForStructure(structure, this.level.getChunk(chunkPos.x(), chunkPos.z(), ChunkStatus.STRUCTURE_STARTS));
+ 			if (start != null && start.isValid()) {
+@@ -78,6 +79,47 @@ public class StructureManager {
+ 		}
+ 	}
+ 
++	/**
++	 * DeepWorld (Goal 5): the chunk nodes of {@code references} in an order fixed by their positions alone. A chunk node is
++	 * numbered per process (ChunkPos#pack), so a set of them iterates in another order after a restart; and the starts of
++	 * one structure share one random when placed (ChunkGenerator#applyBiomeDecoration), so their order is part of the world.
++	 * The order is vanilla's: that of its set of vanilla packed positions as ChunkGenerator#createReferences fills it
++	 * (X, then Z, ascending); where a position does not fit vanilla's, X then Z ascending. Called off the main thread by
++	 * generation jobs; touches only its own arrays.
++	 */
++	public static long[] inVanillaOrder(final LongSet references) {
++		long[] keys = references.toLongArray();
++		if (keys.length < 2) {
++			return keys;
++		}
++
++		ChunkPos[] positions = new ChunkPos[keys.length];
++		boolean fitVanilla = true;
++		for (int i = 0; i < keys.length; i++) {
++			positions[i] = ChunkPos.unpack(keys[i]);
++			fitVanilla &= ChunkPos.fitsVanillaLong(positions[i].x(), positions[i].z());
++		}
++
++		java.util.Arrays.sort(positions, java.util.Comparator.comparingLong(ChunkPos::x).thenComparingLong(ChunkPos::z));
++		if (fitVanilla) {
++			it.unimi.dsi.fastutil.longs.LongOpenHashSet asVanilla = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
++			for (ChunkPos pos : positions) {
++				asVanilla.add(ChunkPos.asVanillaLong(pos.x(), pos.z()));
++			}
++
++			int i = 0;
++			for (long vanilla : asVanilla) {
++				positions[i++] = ChunkPos.ofVanillaLong(vanilla);
++			}
++		}
++
++		for (int i = 0; i < keys.length; i++) {
++			keys[i] = positions[i].pack();
++		}
++
++		return keys;
++	}
++
+ 	public @Nullable StructureStart getStartForStructure(final Structure structure, final StructureAccess chunk) {
+ 		return chunk.getStartForStructure(structure);
+ 	}
+@@ -95,8 +137,8 @@ public class StructureManager {
+ 	}
+ 
+ 	public StructureStart getStructureAt(final BlockPos blockPos, final Structure structure) {
+-		int sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
+-		int sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
++		long sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
++		long sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
+ 
+ 		for (StructureStart structureStart : this.startsForStructure(sectionX, sectionZ, structure)) {
+ 			if (structureStart.getBoundingBox().isInside(blockPos)) {
+@@ -108,8 +150,8 @@ public class StructureManager {
+ 	}
+ 
+ 	public StructureStart getStructureAt(final BlockPos blockPos, final HolderSet<Structure> structures) {
+-		int sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
+-		int sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
++		long sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
++		long sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
+ 
+ 		for (StructureStart structureStart : this.startsForStructure(sectionX, sectionZ, this.matching(structures::contains))) {
+ 			if (structureStart.getBoundingBox().isInside(blockPos)) {
+@@ -129,8 +171,8 @@ public class StructureManager {
+ 	}
+ 
+ 	public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final Predicate<Holder<Structure>> predicate) {
+-		int sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
+-		int sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
++		long sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
++		long sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
+ 
+ 		for (StructureStart structureStart : this.startsForStructure(sectionX, sectionZ, this.matching(predicate))) {
+ 			if (this.structureHasPieceAt(blockPos, structureStart)) {
+@@ -147,8 +189,8 @@ public class StructureManager {
+ 	}
+ 
+ 	public StructureStart getStructureWithPieceAt(final int x, final int y, final int z, final Structure structure) {
+-		int sectionX = SectionPos.blockToSectionCoord(x);
+-		int sectionZ = SectionPos.blockToSectionCoord(z);
++		long sectionX = SectionPos.blockToSectionCoord(x);
++		long sectionZ = SectionPos.blockToSectionCoord(z);
+ 
+ 		for (StructureStart structureStart : this.startsForStructure(sectionX, sectionZ, structure)) {
+ 			if (this.structureHasPieceAt(x, y, z, structureStart)) {
+@@ -163,7 +205,7 @@ public class StructureManager {
+ 		return this.structureHasPieceAt(blockPos.getX(), blockPos.getY(), blockPos.getZ(), structureStart);
+ 	}
+ 
+-	public boolean structureHasPieceAt(final int x, final int y, final int z, final StructureStart structureStart) {
++	public boolean structureHasPieceAt(final long x, final long y, final long z, final StructureStart structureStart) {
+ 		for (StructurePiece piece : structureStart.getPieces()) {
+ 			if (piece.getBoundingBox().isInside(x, y, z)) {
+ 				return true;
+@@ -177,9 +219,9 @@ public class StructureManager {
+ 		return this.getAllStructuresAt(pos.getX(), pos.getY(), pos.getZ());
+ 	}
+ 
+-	public Map<Structure, LongSet> getAllStructuresAt(final int x, final int y, final int z) {
+-		int sectionX = SectionPos.blockToSectionCoord(x);
+-		int sectionZ = SectionPos.blockToSectionCoord(z);
++	public Map<Structure, LongSet> getAllStructuresAt(final long x, final long y, final long z) {
++		long sectionX = SectionPos.blockToSectionCoord(x);
++		long sectionZ = SectionPos.blockToSectionCoord(z);
+ 		return this.level.getChunk(sectionX, sectionZ, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences();
+ 	}
+ 

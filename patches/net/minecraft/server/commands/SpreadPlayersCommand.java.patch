@@ -1,0 +1,80 @@
+--- a/net/minecraft/server/commands/SpreadPlayersCommand.java
++++ b/net/minecraft/server/commands/SpreadPlayersCommand.java
+@@ -63,7 +63,7 @@ public class SpreadPlayersCommand {
+ 																Vec2Argument.getVec2(c, "center"),
+ 																FloatArgumentType.getFloat(c, "spreadDistance"),
+ 																FloatArgumentType.getFloat(c, "maxRange"),
+-																c.getSource().getLevel().getMaxY() + 1,
++																c.getSource().getLevel().getGeneratedMaxY() + 1,
+ 																BoolArgumentType.getBool(c, "respectTeams"),
+ 																EntityArgument.getEntities(c, "targets")
+ 															)
+@@ -104,12 +104,12 @@ public class SpreadPlayersCommand {
+ 		final Vec2 center,
+ 		final float spreadDistance,
+ 		final float maxRange,
+-		final int maxHeight,
++		final long maxHeight,
+ 		final boolean respectTeams,
+ 		final Collection<? extends Entity> entities
+ 	) throws CommandSyntaxException {
+ 		ServerLevel level = source.getLevel();
+-		int minY = level.getMinY();
++		long minY = level.getMinY();
+ 		if (maxHeight < minY) {
+ 			throw ERROR_INVALID_MAX_HEIGHT.create(maxHeight, minY);
+ 		}
+@@ -160,7 +160,7 @@ public class SpreadPlayersCommand {
+ 		final double minZ,
+ 		final double maxX,
+ 		final double maxZ,
+-		final int maxHeight,
++		final long maxHeight,
+ 		final SpreadPlayersCommand.Position[] positions,
+ 		final boolean respectTeams
+ 	) throws CommandSyntaxException {
+@@ -236,7 +236,7 @@ public class SpreadPlayersCommand {
+ 		final Collection<? extends Entity> entities,
+ 		final ServerLevel level,
+ 		final SpreadPlayersCommand.Position[] positions,
+-		final int maxHeight,
++		final long maxHeight,
+ 		final boolean respectTeams
+ 	) {
+ 		double avgDistance = 0.0;
+@@ -257,7 +257,7 @@ public class SpreadPlayersCommand {
+ 			}
+ 
+ 			entity.teleportTo(
+-				level, Mth.floor(position.x) + 0.5, position.getSpawnY(level, maxHeight), Mth.floor(position.z) + 0.5, Set.of(), entity.getYRot(), entity.getXRot(), true
++				level, Mth.lfloor(position.x) + 0.5, position.getSpawnY(level, maxHeight), Mth.lfloor(position.z) + 0.5, Set.of(), entity.getYRot(), entity.getXRot(), true
+ 			);
+ 			double closest = Double.MAX_VALUE;
+ 
+@@ -334,13 +334,15 @@ public class SpreadPlayersCommand {
+ 			return changed;
+ 		}
+ 
+-		public int getSpawnY(final BlockGetter level, final int maxHeight) {
++		public long getSpawnY(final BlockGetter level, final long maxHeight) {
+ 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(this.x, maxHeight + 1, this.z);
+ 			boolean air2Above = level.getBlockState(pos).isAir();
+ 			pos.move(Direction.DOWN);
+ 			boolean air1Above = level.getBlockState(pos).isAir();
+ 
+-			while (pos.getY() > level.getMinY()) {
++			long scanFloor = level.scanFloor(maxHeight);
++
++			while (pos.getY() > scanFloor) {
+ 				pos.move(Direction.DOWN);
+ 				boolean currentIsAir = level.getBlockState(pos).isAir();
+ 				if (!currentIsAir && air1Above && air2Above) {
+@@ -354,7 +356,7 @@ public class SpreadPlayersCommand {
+ 			return maxHeight + 1;
+ 		}
+ 
+-		public boolean isSafe(final BlockGetter level, final int maxHeight) {
++		public boolean isSafe(final BlockGetter level, final long maxHeight) {
+ 			BlockPos pos = BlockPos.containing(this.x, this.getSpawnY(level, maxHeight) - 1, this.z);
+ 			BlockState state = level.getBlockState(pos);
+ 			return pos.getY() < maxHeight && !state.liquid() && state.is(BlockTags.ENTITIES_CAN_TELEPORT_TO);

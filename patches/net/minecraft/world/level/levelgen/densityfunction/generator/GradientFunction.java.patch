@@ -1,0 +1,66 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/generator/GradientFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/generator/GradientFunction.java
+@@ -81,13 +81,13 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.compute(this.axis.choose(blockX, blockY, blockZ));
+ 		}
+ 
+ 		@Override
+-		public float compute(final int coordinate) {
+-			int relativeCoordinate = Mth.clamp(coordinate, this.minCoordinate, this.maxCoordinate) - this.fromCoordinate;
++		public float compute(final long coordinate) {
++			long relativeCoordinate = Mth.clamp(coordinate, this.minCoordinate, this.maxCoordinate) - this.fromCoordinate;
+ 			return this.fromValue + relativeCoordinate * this.coordinateFactor;
+ 		}
+ 	}
+@@ -125,7 +125,7 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
+ 
+ 		Direction.Axis axis();
+ 
+-		float compute(int coordinate);
++		float compute(long coordinate);
+ 	}
+ 
+ 	private record MirroredRepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor)
+@@ -136,15 +136,15 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.compute(this.axis.choose(blockX, blockY, blockZ));
+ 		}
+ 
+ 		@Override
+-		public float compute(final int coordinate) {
+-			int relativeCoordinate = coordinate - this.fromCoordinate;
+-			int tileIndex = Math.floorDiv(relativeCoordinate, this.coordinateRange);
+-			int localCoordinate = relativeCoordinate - tileIndex * this.coordinateRange;
++		public float compute(final long coordinate) {
++			long relativeCoordinate = coordinate - this.fromCoordinate;
++			long tileIndex = Math.floorDiv(relativeCoordinate, this.coordinateRange);
++			long localCoordinate = relativeCoordinate - tileIndex * this.coordinateRange;
+ 			return (tileIndex & 1) == 0
+ 				? this.fromValue + localCoordinate * this.coordinateFactor
+ 				: this.fromValue + (this.coordinateRange - localCoordinate) * this.coordinateFactor;
+@@ -159,13 +159,13 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.compute(this.axis.choose(blockX, blockY, blockZ));
+ 		}
+ 
+ 		@Override
+-		public float compute(final int coordinate) {
+-			int relativeCoordinate = coordinate - this.fromCoordinate;
++		public float compute(final long coordinate) {
++			long relativeCoordinate = coordinate - this.fromCoordinate;
+ 			return this.fromValue + Math.floorMod(relativeCoordinate, this.coordinateRange) * this.coordinateFactor;
+ 		}
+ 	}

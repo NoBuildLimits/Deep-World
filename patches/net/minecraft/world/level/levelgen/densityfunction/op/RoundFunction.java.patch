@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/RoundFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/RoundFunction.java
+@@ -65,7 +65,7 @@ public record RoundFunction(RoundFunction.Type type, DensityFunction input, Dens
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float input = this.input.sampleValue(context, blockX, blockY, blockZ);
+ 			return RoundFunction.roundToInteger(input, this.type);
+ 		}
+@@ -88,7 +88,7 @@ public record RoundFunction(RoundFunction.Type type, DensityFunction input, Dens
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			float input = this.input.sampleValue(context, blockX, blockY, blockZ);
+ 			float multiple = this.multiple.sampleValue(context, blockX, blockY, blockZ);
+ 			return this.apply(input, multiple);

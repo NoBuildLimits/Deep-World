@@ -1,0 +1,26 @@
+--- a/net/minecraft/server/level/ChunkGenerationTask.java
++++ b/net/minecraft/server/level/ChunkGenerationTask.java
+@@ -91,9 +91,9 @@ public class ChunkGenerationTask {
+ 			ChunkDependencies dependencies = ChunkPyramid.LOADING_PYRAMID.getStepTo(this.targetStatus).accumulatedDependencies();
+ 			int range = dependencies.getRadius();
+ 
+-			for (int x = this.pos.x() - range; x <= this.pos.x() + range; x++) {
+-				for (int z = this.pos.z() - range; z <= this.pos.z() + range; z++) {
+-					int distance = this.pos.getChessboardDistance(x, z);
++			for (long x = this.pos.x() - range; x <= this.pos.x() + range; x++) {
++				for (long z = this.pos.z() - range; z <= this.pos.z() + range; z++) {
++					long distance = this.pos.getChessboardDistance(x, z);
+ 					ChunkStatus requiredStatus = dependencies.get(distance);
+ 					ChunkStatus persistedStatus = this.cache.get(x, z).getPersistedStatus();
+ 					if (persistedStatus == null || persistedStatus.isBefore(requiredStatus)) {
+@@ -117,8 +117,8 @@ public class ChunkGenerationTask {
+ 			zone.addText(status::getName);
+ 			int radius = this.getRadiusForLayer(status, needsGeneration);
+ 
+-			for (int x = this.pos.x() - radius; x <= this.pos.x() + radius; x++) {
+-				for (int z = this.pos.z() - radius; z <= this.pos.z() + radius; z++) {
++			for (long x = this.pos.x() - radius; x <= this.pos.x() + radius; x++) {
++				for (long z = this.pos.z() - radius; z <= this.pos.z() + radius; z++) {
+ 					GenerationChunkHolder chunkHolder = this.cache.get(x, z);
+ 					if (this.markedForCancellation || !this.scheduleChunkInLayer(status, needsGeneration, chunkHolder)) {
+ 						return;

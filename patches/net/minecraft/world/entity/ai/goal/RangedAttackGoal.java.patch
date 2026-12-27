@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/ai/goal/RangedAttackGoal.java
++++ b/net/minecraft/world/entity/ai/goal/RangedAttackGoal.java
+@@ -95,7 +95,7 @@ public class RangedAttackGoal extends Goal {
+ 			this.rangedAttackMob.performRangedAttack(this.target, power);
+ 			this.attackTime = Mth.floor(dist * (this.attackIntervalMax - this.attackIntervalMin) + this.attackIntervalMin);
+ 		} else if (this.attackTime < 0) {
+-			this.attackTime = Mth.floor(Mth.lerp(Math.sqrt(targetDistSqr) / this.attackRadius, this.attackIntervalMin, this.attackIntervalMax));
++			this.attackTime = Math.toIntExact(Mth.lfloor(Mth.lerp(Math.sqrt(targetDistSqr) / this.attackRadius, this.attackIntervalMin, this.attackIntervalMax)));
+ 		}
+ 	}
+ }

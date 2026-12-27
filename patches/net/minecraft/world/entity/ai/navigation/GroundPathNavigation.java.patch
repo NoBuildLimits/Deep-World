@@ -1,0 +1,58 @@
+--- a/net/minecraft/world/entity/ai/navigation/GroundPathNavigation.java
++++ b/net/minecraft/world/entity/ai/navigation/GroundPathNavigation.java
+@@ -58,17 +58,20 @@ public class GroundPathNavigation extends PathNavigation {
+ 		if (chunk.getBlockState(pos).isAir()) {
+ 			BlockPos.MutableBlockPos columnPos = pos.mutable().move(Direction.DOWN);
+ 
+-			while (columnPos.getY() >= this.level.getMinY() && chunk.getBlockState(columnPos).isAir()) {
++			long scanFloor = this.level.scanFloor(pos.getY());
++			long scanCeiling = this.level.scanCeiling(pos.getY());
++
++			while (columnPos.getY() >= scanFloor && chunk.getBlockState(columnPos).isAir()) {
+ 				columnPos.move(Direction.DOWN);
+ 			}
+ 
+-			if (columnPos.getY() >= this.level.getMinY()) {
++			if (columnPos.getY() >= scanFloor) {
+ 				return columnPos.above();
+ 			}
+ 
+ 			columnPos.setY(pos.getY() + 1);
+ 
+-			while (columnPos.getY() <= this.level.getMaxY() && chunk.getBlockState(columnPos).isAir()) {
++			while (columnPos.getY() <= scanCeiling && chunk.getBlockState(columnPos).isAir()) {
+ 				columnPos.move(Direction.UP);
+ 			}
+ 
+@@ -80,8 +83,9 @@ public class GroundPathNavigation extends PathNavigation {
+ 		}
+ 
+ 		BlockPos.MutableBlockPos columnPos = pos.mutable().move(Direction.UP);
++		long solidCeiling = this.level.scanCeiling(pos.getY());
+ 
+-		while (columnPos.getY() <= this.level.getMaxY() && chunk.getBlockState(columnPos).isSolid()) {
++		while (columnPos.getY() <= solidCeiling && chunk.getBlockState(columnPos).isSolid()) {
+ 			columnPos.move(Direction.UP);
+ 		}
+ 
+@@ -93,9 +97,9 @@ public class GroundPathNavigation extends PathNavigation {
+ 		return this.createPath(target.blockPosition(), reachRange);
+ 	}
+ 
+-	private int getSurfaceY() {
++	private long getSurfaceY() {
+ 		if (this.mob.isInFloatableFluid() && this.canFloat()) {
+-			int surface = this.mob.getBlockY();
++			long surface = this.mob.getBlockY();
+ 			BlockState state = this.level.getBlockState(BlockPos.containing(this.mob.getX(), surface, this.mob.getZ()));
+ 			int steps = 0;
+ 
+@@ -108,7 +112,7 @@ public class GroundPathNavigation extends PathNavigation {
+ 
+ 			return surface;
+ 		} else {
+-			return Mth.floor(this.mob.getY() + 0.5);
++			return Mth.lfloor(this.mob.getY() + 0.5);
+ 		}
+ 	}
+ 

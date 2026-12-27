@@ -1,0 +1,64 @@
+# Copyright (c) 2026 Leander Kioutsoukis
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Build output and test worlds. The finished jar is on the branch "releases".
+.gradle/
+build/
+out/
+bin/
+run/
+runs/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+# The build tasks' own package has the name of the build folder
+!/buildSrc/src/**/build/
+
+# The decompiled and recompiled game: Mojang's code, never published. Only the differences in patches/ are.
+/game/
+
+# Logs, crash reports and recordings: they contain user names, folders and details of the computer
+logs/
+crash-reports/
+*.log
+hs_err_pid*
+replay_pid*
+*.jfr
+*.hprof
+
+# Passwords, keys and settings of one computer
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+secrets.*
+local.properties
+
+# Editors, tools and the operating system
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.claude/
+CLAUDE.local.md
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Tests and private notes are never published
+private/
+/src/test/
+/src/gametest/
+*.private.*

@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/JungleTemplePiece.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/JungleTemplePiece.java
+@@ -36,7 +36,7 @@ public class JungleTemplePiece extends ScatteredFeaturePiece {
+ 	private boolean placedTrap2;
+ 	private static final JungleTemplePiece.MossStoneSelector STONE_SELECTOR = new JungleTemplePiece.MossStoneSelector();
+ 
+-	public JungleTemplePiece(final RandomSource random, final int west, final int north) {
++	public JungleTemplePiece(final RandomSource random, final long west, final long north) {
+ 		super(StructurePieceType.JUNGLE_PYRAMID_PIECE, west, 64, north, 12, 10, 15, getRandomHorizontalDirection(random));
+ 	}
+ 
+@@ -357,7 +357,7 @@ public class JungleTemplePiece extends ScatteredFeaturePiece {
+ 
+ 	private static class MossStoneSelector extends StructurePiece.BlockSelector {
+ 		@Override
+-		public void next(final RandomSource random, final int worldX, final int worldY, final int worldZ, final boolean isEdge) {
++		public void next(final RandomSource random, final long worldX, final long worldY, final long worldZ, final boolean isEdge) {
+ 			if (random.nextFloat() < 0.4F) {
+ 				this.next = Blocks.COBBLESTONE.defaultBlockState();
+ 			} else {

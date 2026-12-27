@@ -1,0 +1,20 @@
+--- a/net/minecraft/network/protocol/game/ClientboundLightUpdatePacketData.java
++++ b/net/minecraft/network/protocol/game/ClientboundLightUpdatePacketData.java
+@@ -41,15 +41,8 @@ public record ClientboundLightUpdatePacketData(
+ 	) {
+ 		this(new BitSet(), new BitSet(), new BitSet(), new BitSet(), new ArrayList<>(), new ArrayList<>());
+ 
+-		for (int sectionIndex = 0; sectionIndex < lightEngine.getLightSectionCount(); sectionIndex++) {
+-			if (skyChangedLightSectionFilter == null || skyChangedLightSectionFilter.get(sectionIndex)) {
+-				this.prepareSectionData(chunkPos, lightEngine, LightLayer.SKY, sectionIndex, this.skyYMask, this.emptySkyYMask, this.skyUpdates);
+-			}
+-
+-			if (blockChangedLightSectionFilter == null || blockChangedLightSectionFilter.get(sectionIndex)) {
+-				this.prepareSectionData(chunkPos, lightEngine, LightLayer.BLOCK, sectionIndex, this.blockYMask, this.emptyBlockYMask, this.blockUpdates);
+-			}
+-		}
++		// DeepWorld (Step 1.6): no light here. Light goes cube by cube (deepworld:cube with a cube, deepworld:cube_light
++		// when it changes): a bit per section of the level's range, as these masks are, cannot span the extent.
+ 	}
+ 
+ 	private void prepareSectionData(

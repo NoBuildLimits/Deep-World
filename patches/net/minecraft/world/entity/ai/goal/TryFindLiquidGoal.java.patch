@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/entity/ai/goal/TryFindLiquidGoal.java
++++ b/net/minecraft/world/entity/ai/goal/TryFindLiquidGoal.java
+@@ -25,12 +25,12 @@ public class TryFindLiquidGoal extends Goal {
+ 		BlockPos fluidPos = null;
+ 
+ 		for (BlockPos pos : BlockPos.betweenClosed(
+-			Mth.floor(this.mob.getX() - 2.0),
+-			Mth.floor(this.mob.getY() - 2.0),
+-			Mth.floor(this.mob.getZ() - 2.0),
+-			Mth.floor(this.mob.getX() + 2.0),
++			Mth.lfloor(this.mob.getX() - 2.0),
++			Mth.lfloor(this.mob.getY() - 2.0),
++			Mth.lfloor(this.mob.getZ() - 2.0),
++			Mth.lfloor(this.mob.getX() + 2.0),
+ 			this.mob.getBlockY(),
+-			Mth.floor(this.mob.getZ() + 2.0)
++			Mth.lfloor(this.mob.getZ() + 2.0)
+ 		)) {
+ 			if (this.mob.level().getFluidState(pos).is(this.fluidTag)) {
+ 				fluidPos = pos;

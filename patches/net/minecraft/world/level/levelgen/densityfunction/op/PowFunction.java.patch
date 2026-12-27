@@ -1,0 +1,29 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/PowFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/PowFunction.java
+@@ -82,7 +82,7 @@ public record PowFunction(DensityFunction base, DensityFunction exponent) implem
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return (float)Math.pow(this.base, this.exponent.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}
+@@ -98,7 +98,7 @@ public record PowFunction(DensityFunction base, DensityFunction exponent) implem
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return (float)Math.pow(this.base.sampleValue(context, blockX, blockY, blockZ), this.exponent);
+ 		}
+ 	}
+@@ -120,7 +120,7 @@ public record PowFunction(DensityFunction base, DensityFunction exponent) implem
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return (float)Math.pow(this.base.sampleValue(context, blockX, blockY, blockZ), this.exponent.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}

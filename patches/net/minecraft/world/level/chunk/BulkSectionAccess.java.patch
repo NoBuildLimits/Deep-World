@@ -1,0 +1,36 @@
+--- a/net/minecraft/world/level/chunk/BulkSectionAccess.java
++++ b/net/minecraft/world/level/chunk/BulkSectionAccess.java
+@@ -20,16 +20,26 @@ public class BulkSectionAccess implements AutoCloseable {
+ 	}
+ 
+ 	public @Nullable LevelChunkSection getSection(final BlockPos pos) {
+-		int sectionIndex = this.level.getSectionIndex(pos.getY());
+-		if (sectionIndex >= 0 && sectionIndex < this.level.getSectionsCount()) {
++		// DeepWorld (everything-cubic step 8): inside the level's extent, by the cube's section Y below, not an index.
++		if (!this.level.isOutsideBuildHeight(pos.getY())) {
+ 			long sectionKey = SectionPos.asLong(pos);
+ 			if (this.lastSection == null || this.lastSectionKey != sectionKey) {
+-				this.lastSection = this.acquiredSections.computeIfAbsent(sectionKey, key -> {
++				LevelChunkSection section = this.acquiredSections.get(sectionKey);
++				if (section == null) {
+ 					ChunkAccess chunk = this.level.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+-					LevelChunkSection result = chunk.getSection(sectionIndex);
+-					result.acquire();
+-					return result;
+-				});
++					// DeepWorld (Goal 3): the cube by its section Y (the level's index is not the chunk's). An absent cube
++					// (outside the generated range, born empty) is none, and nothing is acquired for it: fastutil's computeIfAbsent
++					// would keep a null, which close() would then release.
++					section = chunk.getLoadedCube(SectionPos.blockToSectionCoord(pos.getY()));
++					if (section == null) {
++						return null;
++					}
++
++					section.acquire();
++					this.acquiredSections.put(sectionKey, section);
++				}
++
++				this.lastSection = section;
+ 				this.lastSectionKey = sectionKey;
+ 			}
+ 

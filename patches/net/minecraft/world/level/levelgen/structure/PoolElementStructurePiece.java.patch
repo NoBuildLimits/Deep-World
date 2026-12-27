@@ -1,0 +1,64 @@
+--- a/net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece.java
++++ b/net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece.java
+@@ -27,7 +27,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
+ public class PoolElementStructurePiece extends StructurePiece {
+ 	protected final StructurePoolElement element;
+ 	protected BlockPos position;
+-	private final int groundLevelDelta;
++	private final long groundLevelDelta;
+ 	protected final Rotation rotation;
+ 	private final List<JigsawJunction> junctions = Lists.newArrayList();
+ 	private final StructureTemplateManager structureTemplateManager;
+@@ -37,7 +37,7 @@ public class PoolElementStructurePiece extends StructurePiece {
+ 		final StructureTemplateManager structureTemplateManager,
+ 		final StructurePoolElement element,
+ 		final BlockPos position,
+-		final int groundLevelDelta,
++		final long groundLevelDelta,
+ 		final Rotation rotation,
+ 		final BoundingBox boundingBox,
+ 		final LiquidSettings liquidSettings
+@@ -54,8 +54,8 @@ public class PoolElementStructurePiece extends StructurePiece {
+ 	public PoolElementStructurePiece(final StructurePieceSerializationContext context, final CompoundTag tag) {
+ 		super(StructurePieceType.JIGSAW, tag);
+ 		this.structureTemplateManager = context.structureTemplateManager();
+-		this.position = new BlockPos(tag.getIntOr("PosX", 0), tag.getIntOr("PosY", 0), tag.getIntOr("PosZ", 0));
+-		this.groundLevelDelta = tag.getIntOr("ground_level_delta", 0);
++		this.position = new BlockPos(tag.getLongOr("PosX", 0L), tag.getLongOr("PosY", 0L), tag.getLongOr("PosZ", 0L));
++		this.groundLevelDelta = tag.getLongOr("ground_level_delta", 0L);
+ 		DynamicOps<Tag> ops = context.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+ 		this.element = tag.read("pool_element", StructurePoolElement.CODEC, ops).orElseThrow(() -> new IllegalStateException("Invalid pool element found"));
+ 		this.rotation = tag.read("rotation", Rotation.LEGACY_CODEC).orElseThrow();
+@@ -68,10 +68,10 @@ public class PoolElementStructurePiece extends StructurePiece {
+ 
+ 	@Override
+ 	protected void addAdditionalSaveData(final StructurePieceSerializationContext context, final CompoundTag tag) {
+-		tag.putInt("PosX", this.position.getX());
+-		tag.putInt("PosY", this.position.getY());
+-		tag.putInt("PosZ", this.position.getZ());
+-		tag.putInt("ground_level_delta", this.groundLevelDelta);
++		tag.putCoordinate("PosX", this.position.getX());
++		tag.putCoordinate("PosY", this.position.getY());
++		tag.putCoordinate("PosZ", this.position.getZ());
++		tag.putCoordinate("ground_level_delta", this.groundLevelDelta);
+ 		DynamicOps<Tag> ops = context.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+ 		tag.store("pool_element", StructurePoolElement.CODEC, ops, this.element);
+ 		tag.store("rotation", Rotation.LEGACY_CODEC, this.rotation);
+@@ -126,7 +126,7 @@ public class PoolElementStructurePiece extends StructurePiece {
+ 	}
+ 
+ 	@Override
+-	public void move(final int dx, final int dy, final int dz) {
++	public void move(final long dx, final long dy, final long dz) {
+ 		super.move(dx, dy, dz);
+ 		this.position = this.position.offset(dx, dy, dz);
+ 	}
+@@ -149,7 +149,7 @@ public class PoolElementStructurePiece extends StructurePiece {
+ 		return this.position;
+ 	}
+ 
+-	public int getGroundLevelDelta() {
++	public long getGroundLevelDelta() {
+ 		return this.groundLevelDelta;
+ 	}
+ 

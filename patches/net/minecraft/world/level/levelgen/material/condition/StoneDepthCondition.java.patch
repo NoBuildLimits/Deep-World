@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/material/condition/StoneDepthCondition.java
++++ b/net/minecraft/world/level/levelgen/material/condition/StoneDepthCondition.java
+@@ -29,7 +29,7 @@ public record StoneDepthCondition(int offset, boolean addSurfaceDepth, int secon
+ 		return new MaterialRuleContext.LazyYCondition(ruleContext) {
+ 			@Override
+ 			protected boolean compute() {
+-				int stoneDepth = ceiling ? this.context.stoneDepthBelow() : this.context.stoneDepthAbove();
++				long stoneDepth = ceiling ? this.context.stoneDepthBelow() : this.context.stoneDepthAbove();
+ 				int surfaceDepth = StoneDepthCondition.this.addSurfaceDepth ? this.context.surfaceDepth() : 0;
+ 				int secondarySurfaceDepth = StoneDepthCondition.this.secondaryDepthRange == 0
+ 					? 0

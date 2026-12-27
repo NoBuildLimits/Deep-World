@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/levelgen/feature/SpikeFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/SpikeFeature.java
+@@ -27,7 +27,9 @@ public record SpikeFeature(BlockState state, BlockPredicate canPlaceOn, BlockPre
+ 
+ 	@Override
+ 	public boolean place(final WorldGenLevel level, final ChunkGenerator chunkGenerator, final RandomSource random, BlockPos origin) {
+-		while (level.isEmptyBlock(origin) && origin.getY() > level.getMinY() + 2) {
++		long scanFloor = level.scanFloor(origin.getY());
++
++		while (level.isEmptyBlock(origin) && origin.getY() > scanFloor + 2) {
+ 			origin = origin.below();
+ 		}
+ 

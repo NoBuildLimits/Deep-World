@@ -1,0 +1,19 @@
+--- a/net/minecraft/util/datafix/fixes/OptionsKeyTranslationFix.java
++++ b/net/minecraft/util/datafix/fixes/OptionsKeyTranslationFix.java
+@@ -5,6 +5,7 @@ import com.mojang.datafixers.DataFix;
+ import com.mojang.datafixers.TypeRewriteRule;
+ import com.mojang.datafixers.schemas.Schema;
+ import com.mojang.datafixers.util.Pair;
++import com.mojang.serialization.Dynamic;
+ import java.util.stream.Collectors;
+ 
+ public class OptionsKeyTranslationFix extends DataFix {
+@@ -17,7 +18,7 @@ public class OptionsKeyTranslationFix extends DataFix {
+ 		return this.fixTypeEverywhereTyped(
+ 			"OptionsKeyTranslationFix",
+ 			this.getInputSchema().getType(References.OPTIONS),
+-			input -> input.update(DSL.remainderFinder(), tag -> tag.getMapValues().map(map1 -> tag.createMap(map1.entrySet().stream().map(entry -> {
++			input -> input.update(DSL.remainderFinder(), tag -> tag.getMapValues().<Dynamic<?>>map(map1 -> tag.createMap(map1.entrySet().stream().map(entry -> {
+ 				if (entry.getKey().asString("").startsWith("key_")) {
+ 					String oldValue = entry.getValue().asString("");
+ 					if (!oldValue.startsWith("key.mouse") && !oldValue.startsWith("scancode.")) {

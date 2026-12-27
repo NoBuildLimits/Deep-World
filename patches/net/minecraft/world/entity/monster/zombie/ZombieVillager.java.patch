@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/entity/monster/zombie/ZombieVillager.java
++++ b/net/minecraft/world/entity/monster/zombie/ZombieVillager.java
+@@ -280,9 +280,9 @@ public class ZombieVillager extends Zombie implements VillagerDataHolder {
+ 			int specialBlocksCount = 0;
+ 			BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+ 
+-			for (int xx = (int)this.getX() - 4; xx < (int)this.getX() + 4 && specialBlocksCount < 14; xx++) {
+-				for (int yy = (int)this.getY() - 4; yy < (int)this.getY() + 4 && specialBlocksCount < 14; yy++) {
+-					for (int zz = (int)this.getZ() - 4; zz < (int)this.getZ() + 4 && specialBlocksCount < 14; zz++) {
++			for (long xx = (long)this.getX() - 4; xx < (long)this.getX() + 4 && specialBlocksCount < 14; xx++) {
++				for (long yy = (long)this.getY() - 4; yy < (long)this.getY() + 4 && specialBlocksCount < 14; yy++) {
++					for (long zz = (long)this.getZ() - 4; zz < (long)this.getZ() + 4 && specialBlocksCount < 14; zz++) {
+ 						BlockState state = this.level().getBlockState(blockPos.set(xx, yy, zz));
+ 						if (state.is(BlockTags.SPEEDS_UP_ZOMBIE_VILLAGER_CURING)) {
+ 							if (this.random.nextFloat() < 0.3F) {

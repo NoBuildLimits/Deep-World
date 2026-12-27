@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/chunk/CarverOutput.java
++++ b/net/minecraft/world/level/chunk/CarverOutput.java
+@@ -1,9 +1,9 @@
+ package net.minecraft.world.level.chunk;
+ 
+ public interface CarverOutput {
+-	void carve(int x, int y, int z);
++	void carve(long x, long y, long z);
+ 
+-	int minY();
++	long minY();
+ 
+-	int maxY();
++	long maxY();
+ }

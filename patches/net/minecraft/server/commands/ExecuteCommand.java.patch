@@ -1,0 +1,33 @@
+--- a/net/minecraft/server/commands/ExecuteCommand.java
++++ b/net/minecraft/server/commands/ExecuteCommand.java
+@@ -190,7 +190,7 @@ public class ExecuteCommand {
+ 								throw BlockPosArgument.ERROR_NOT_LOADED.create();
+ 							}
+ 
+-							int height = level.getHeight(HeightmapTypeArgument.getHeightmap(c, "heightmap"), Mth.floor(x), Mth.floor(z));
++							long height = level.getHeight(HeightmapTypeArgument.getHeightmap(c, "heightmap"), Mth.lfloor(x), Mth.lfloor(z));
+ 							return c.getSource().withPosition(new Vec3(x, height, z));
+ 						})))
+ 				)
+@@ -813,7 +813,7 @@ public class ExecuteCommand {
+ 		BoundingBox from = BoundingBox.fromCorners(startPos, endPos);
+ 		BoundingBox destination = BoundingBox.fromCorners(destPos, destPos.offset(from.getLength()));
+ 		BlockPos offset = new BlockPos(destination.minX() - from.minX(), destination.minY() - from.minY(), destination.minZ() - from.minZ());
+-		long area = (long)from.getXSpan() * from.getYSpan() * from.getZSpan();
++		long area = from.getVolume();
+ 		if (area > 32768L) {
+ 			throw ERROR_AREA_TOO_LARGE.create(32768, area);
+ 		}
+@@ -822,9 +822,9 @@ public class ExecuteCommand {
+ 		RegistryAccess registryAccess = level.registryAccess();
+ 
+ 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
+-			for (int z = from.minZ(); z <= from.maxZ(); z++) {
+-				for (int y = from.minY(); y <= from.maxY(); y++) {
+-					for (int x = from.minX(); x <= from.maxX(); x++) {
++			for (long z = from.minZ(); z <= from.maxZ(); z++) {
++				for (long y = from.minY(); y <= from.maxY(); y++) {
++					for (long x = from.minX(); x <= from.maxX(); x++) {
+ 						BlockPos sourcePos = new BlockPos(x, y, z);
+ 						BlockPos destinationPos = sourcePos.offset(offset);
+ 						BlockState sourceBlock = level.getBlockState(sourcePos);

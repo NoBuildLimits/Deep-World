@@ -1,0 +1,515 @@
+--- a/net/minecraft/world/level/chunk/storage/SectionStorage.java
++++ b/net/minecraft/world/level/chunk/storage/SectionStorage.java
+@@ -43,9 +43,12 @@ import org.slf4j.Logger;
+ public class SectionStorage<R, P> implements AutoCloseable {
+ 	private static final Logger LOGGER = LogUtils.getLogger();
+ 	private static final String SECTIONS_TAG = "Sections";
++	private static final long[] NO_SECTION_YS = new long[0];
+ 	private final SimpleRegionStorage simpleRegionStorage;
+ 	private final Long2ObjectMap<Optional<R>> storage = new Long2ObjectOpenHashMap<>();
+-	private final LongLinkedOpenHashSet dirtyChunks = new LongLinkedOpenHashSet();
++	// DeepWorld (everything-cubic step 18): sections are read, marked dirty and saved per cube (SectionPos#asLong), each with
++	// a tag of its own, not per column.
++	private final LongLinkedOpenHashSet dirtyCubes = new LongLinkedOpenHashSet();
+ 	private final Codec<P> codec;
+ 	private final Function<R, P> packer;
+ 	private final BiFunction<P, Runnable, R> unpacker;
+@@ -53,9 +56,17 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 	private final RegistryAccess registryAccess;
+ 	private final ChunkIOErrorReporter errorReporter;
+ 	protected final LevelHeightAccessor levelHeightAccessor;
+-	private final LongSet loadedChunks = new LongOpenHashSet();
++	// DeepWorld (Step 1.5; everything-cubic step 18): sections are held sparsely and read per cube. unpackedCubes lists the
++	// cubes read, with data or without; storage holds only the sections with data, and sectionYsByChunk lists them per column,
++	// so that nothing walks the extent. storedYsByChunk holds, per column, the cubes that have data in storage, looked up once:
++	// a cube with none is never read. As storage: no lock, the thread that owns this storage; storedYsByChunk under loadLock.
++	private final LongSet unpackedCubes = new LongOpenHashSet();
++	private final Long2ObjectMap<it.unimi.dsi.fastutil.longs.LongSortedSet> sectionYsByChunk = new Long2ObjectOpenHashMap<>();
++	private final Long2ObjectMap<long[]> storedYsByChunk = new Long2ObjectOpenHashMap<>();
++	private final Long2ObjectMap<CompletableFuture<long[]>> pendingStoredYs = new Long2ObjectOpenHashMap<>();
+ 	private final Long2ObjectMap<CompletableFuture<Optional<SectionStorage.PackedChunk<P>>>> pendingLoads = new Long2ObjectOpenHashMap<>();
+ 	private final Object loadLock = new Object();
++	private volatile SectionStorage.@Nullable CubeStorage cubeStorage;
+ 
+ 	public SectionStorage(
+ 		final SimpleRegionStorage simpleRegionStorage,
+@@ -77,13 +88,43 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 		this.levelHeightAccessor = levelHeightAccessor;
+ 	}
+ 
++	/**
++	 * DeepWorld (everything-cubic step 18): reads and writes the data of one cube on its own. DeepWorld sets it for the
++	 * points of interest; without it nothing is read or written. Each cube's tag is a complete tag of vanilla's column form
++	 * ({@code DataVersion}, {@code Sections}) holding that cube's section alone, upgraded on its own when read.
++	 */
++	public interface CubeStorage {
++		/** The section Ys of the cubes stored at column {@code pos}, ascending. */
++		CompletableFuture<long[]> storedSectionYs(ChunkPos pos);
++
++		/** The tag of a cube as written, or empty if none is stored. */
++		CompletableFuture<Optional<CompoundTag>> readCube(long sectionX, long sectionY, long sectionZ);
++
++		/** Stores the tag of a cube, leaving every other cube as stored; {@code null}: the cube holds nothing any more. */
++		CompletableFuture<Void> writeCube(long sectionX, long sectionY, long sectionZ, @Nullable CompoundTag tag);
++	}
++
++	/** DeepWorld (everything-cubic step 18): where this storage reads and writes its cubes; set once, before the first read. */
++	public void setCubeStorage(final SectionStorage.CubeStorage cubeStorage) {
++		this.cubeStorage = cubeStorage;
++	}
++
++	private SectionStorage.CubeStorage cubeStorage() {
++		SectionStorage.CubeStorage cubes = this.cubeStorage;
++		if (cubes == null) {
++			throw new IllegalStateException("This section storage reads and writes its data per cube and has no cube storage");
++		}
++
++		return cubes;
++	}
++
+ 	protected void tick(final BooleanSupplier haveTime) {
+-		LongIterator iterator = this.dirtyChunks.iterator();
++		LongIterator iterator = this.dirtyCubes.iterator();
+ 
+ 		while (iterator.hasNext() && haveTime.getAsBoolean()) {
+-			ChunkPos chunkPos = ChunkPos.unpack(iterator.nextLong());
++			long sectionPos = iterator.nextLong();
+ 			iterator.remove();
+-			this.writeChunk(chunkPos);
++			this.writeCube(sectionPos);
+ 		}
+ 
+ 		this.unpackPendingLoads();
+@@ -91,34 +132,86 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 
+ 	private void unpackPendingLoads() {
+ 		synchronized (this.loadLock) {
++			Iterator<Entry<CompletableFuture<long[]>>> storedYs = Long2ObjectMaps.fastIterator(this.pendingStoredYs);
++
++			while (storedYs.hasNext()) {
++				Entry<CompletableFuture<long[]>> entry = storedYs.next();
++				long[] ys = entry.getValue().getNow(null);
++				if (ys != null) {
++					this.storedYsByChunk.put(entry.getLongKey(), ys);
++					storedYs.remove();
++				}
++			}
++
+ 			Iterator<Entry<CompletableFuture<Optional<SectionStorage.PackedChunk<P>>>>> iterator = Long2ObjectMaps.fastIterator(this.pendingLoads);
+ 
+ 			while (iterator.hasNext()) {
+ 				Entry<CompletableFuture<Optional<SectionStorage.PackedChunk<P>>>> entry = iterator.next();
+-				Optional<SectionStorage.PackedChunk<P>> chunk = entry.getValue().getNow(null);
+-				if (chunk != null) {
+-					long chunkKey = entry.getLongKey();
+-					this.unpackChunk(ChunkPos.unpack(chunkKey), chunk.orElse(null));
++				Optional<SectionStorage.PackedChunk<P>> cube = entry.getValue().getNow(null);
++				if (cube != null) {
++					long sectionPos = entry.getLongKey();
++					if (!this.unpackedCubes.contains(sectionPos)) {
++						this.unpackCube(sectionPos, cube.orElse(null));
++					}
++
+ 					iterator.remove();
+-					this.loadedChunks.add(chunkKey);
+ 				}
+ 			}
+ 		}
+ 	}
+ 
+ 	public void flushAll() {
+-		if (!this.dirtyChunks.isEmpty()) {
+-			this.dirtyChunks.forEach(pos -> this.writeChunk(ChunkPos.unpack(pos)));
+-			this.dirtyChunks.clear();
++		if (!this.dirtyCubes.isEmpty()) {
++			for (long sectionPos : this.dirtyCubes.toLongArray()) {
++				this.writeCube(sectionPos);
++			}
++
++			this.dirtyCubes.clear();
+ 		}
+ 	}
+ 
+ 	public boolean hasWork() {
+-		return !this.dirtyChunks.isEmpty();
++		return !this.dirtyCubes.isEmpty();
+ 	}
+ 
+ 	protected @Nullable Optional<R> get(final long sectionPos) {
+-		return this.storage.get(sectionPos);
++		Optional<R> r = this.storage.get(sectionPos);
++		if (r == null && this.unpackedCubes.contains(sectionPos)) {
++			// DeepWorld (Step 1.5; everything-cubic step 18): the cube was read and holds nothing.
++			return Optional.empty();
++		}
++
++		return r;
++	}
++
++	private void putSection(final long sectionPos, final R section) {
++		this.storage.put(sectionPos, Optional.of(section));
++		this.sectionYsByChunk
++			.computeIfAbsent(ChunkPos.pack(SectionPos.x(sectionPos), SectionPos.z(sectionPos)), chunk -> new it.unimi.dsi.fastutil.longs.LongRBTreeSet())
++			.add(SectionPos.y(sectionPos));
++	}
++
++	/**
++	 * DeepWorld (Step 1.5; everything-cubic step 18): the section Ys of column {@code chunkPos} that hold data, lowest first,
++	 * after reading each of its stored cubes that has not been read, cube by cube: what a walk over the column's sections
++	 * visits, instead of the level's whole range.
++	 */
++	protected long[] sectionYsWithData(final ChunkPos chunkPos) {
++		long[] stored = this.storedYs(chunkPos);
++		// Every read is started first, then each is taken in turn.
++		for (long sectionY : stored) {
++			long sectionPos = getKey(chunkPos, sectionY);
++			if (!this.unpackedCubes.contains(sectionPos)) {
++				this.requestCube(sectionPos);
++			}
++		}
++
++		for (long sectionY : stored) {
++			this.unpackCube(getKey(chunkPos, sectionY));
++		}
++
++		it.unimi.dsi.fastutil.longs.LongSortedSet ys = this.sectionYsByChunk.get(chunkPos.pack());
++		return ys == null ? NO_SECTION_YS : ys.toLongArray();
+ 	}
+ 
+ 	protected Optional<R> getOrLoad(final long sectionPos) {
+@@ -129,7 +222,8 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 			if (r != null) {
+ 				return r;
+ 			} else {
+-				this.unpackChunk(SectionPos.of(sectionPos).chunk());
++				// DeepWorld (everything-cubic step 18): this cube alone, not its column.
++				this.unpackCube(sectionPos);
+ 				r = this.get(sectionPos);
+ 				if (r == null) {
+ 					throw (IllegalStateException)Util.pauseInIde(new IllegalStateException());
+@@ -140,8 +234,30 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 		}
+ 	}
+ 
++	/**
++	 * DeepWorld: {@link #getOrLoad} for a lookup that only reads, at a position that may come from an item or a packet. A
++	 * section whose region has no number holds nothing unless its cube is stored (everything-cubic step 18: the column's
++	 * stored cubes are looked up, not read), so asking numbers no region: Y alone cannot fill the section table.
++	 */
++	protected Optional<R> getIfStored(final long sectionX, final long sectionY, final long sectionZ) {
++		if (this.levelHeightAccessor.isOutsideBuildHeight(SectionPos.sectionToBlockCoord(sectionY))) {
++			return Optional.empty();
++		}
++
++		long sectionPos = SectionPos.asLongIfKnown(sectionX, sectionY, sectionZ);
++		if (sectionPos == -1L) {
++			if (java.util.Arrays.binarySearch(this.storedYs(new ChunkPos(sectionX, sectionZ)), sectionY) < 0) {
++				return Optional.empty();
++			}
++
++			sectionPos = SectionPos.asLong(sectionX, sectionY, sectionZ);
++		}
++
++		return this.getOrLoad(sectionPos);
++	}
++
+ 	protected boolean outsideStoredRange(final long sectionPos) {
+-		int y = SectionPos.sectionToBlockCoord(SectionPos.y(sectionPos));
++		long y = SectionPos.sectionToBlockCoord(SectionPos.y(sectionPos));
+ 		return this.levelHeightAccessor.isOutsideBuildHeight(y);
+ 	}
+ 
+@@ -156,40 +272,102 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 		}
+ 
+ 		R newR = this.factory.apply(() -> this.setDirty(sectionPos));
+-		this.storage.put(sectionPos, Optional.of(newR));
++		this.putSection(sectionPos, newR);
+ 		return newR;
+ 	}
+ 
++	/**
++	 * DeepWorld (everything-cubic step 18): looks up which cubes of the column have data in storage, ahead of the reads of
++	 * its cubes (a lookup of the storage's index, no cube is read); a cube with none is then never read.
++	 */
+ 	public CompletableFuture<?> prefetch(final ChunkPos chunkPos) {
+ 		synchronized (this.loadLock) {
+ 			long chunkKey = chunkPos.pack();
+-			return this.loadedChunks.contains(chunkKey)
++			return this.storedYsByChunk.containsKey(chunkKey)
+ 				? CompletableFuture.completedFuture(null)
+-				: this.pendingLoads.computeIfAbsent(chunkKey, k -> this.tryRead(chunkPos));
++				: this.pendingStoredYs.computeIfAbsent(chunkKey, k -> this.readStoredYs(chunkPos));
+ 		}
+ 	}
+ 
+-	private void unpackChunk(final ChunkPos chunkPos) {
++	/** DeepWorld (everything-cubic step 18): the section Ys of the stored cubes of column {@code chunkPos}, ascending. */
++	private long[] storedYs(final ChunkPos chunkPos) {
+ 		long chunkKey = chunkPos.pack();
+-		CompletableFuture<Optional<SectionStorage.PackedChunk<P>>> future;
++		CompletableFuture<long[]> future;
+ 		synchronized (this.loadLock) {
+-			if (!this.loadedChunks.add(chunkKey)) {
+-				return;
++			long[] known = this.storedYsByChunk.get(chunkKey);
++			if (known != null) {
++				return known;
+ 			}
+ 
+-			future = this.pendingLoads.computeIfAbsent(chunkKey, k -> this.tryRead(chunkPos));
++			future = this.pendingStoredYs.computeIfAbsent(chunkKey, k -> this.readStoredYs(chunkPos));
+ 		}
+ 
+-		this.unpackChunk(chunkPos, future.join().orElse(null));
++		long[] ys = future.join();
+ 		synchronized (this.loadLock) {
+-			this.pendingLoads.remove(chunkKey);
++			this.storedYsByChunk.put(chunkKey, ys);
++			this.pendingStoredYs.remove(chunkKey);
+ 		}
++
++		return ys;
+ 	}
+ 
+-	private CompletableFuture<Optional<SectionStorage.PackedChunk<P>>> tryRead(final ChunkPos chunkPos) {
++	private CompletableFuture<long[]> readStoredYs(final ChunkPos chunkPos) {
++		CompletableFuture<long[]> stored;
++		try {
++			stored = this.cubeStorage().storedSectionYs(chunkPos);
++		} catch (IllegalStateException e) {
++			stored = CompletableFuture.failedFuture(e);
++		}
++
++		return stored.thenApply(ys -> {
++			if (ys.length == 0) {
++				return NO_SECTION_YS;
++			}
++
++			long[] sorted = ys.clone();
++			java.util.Arrays.sort(sorted);
++			return sorted;
++		});
++	}
++
++	/** DeepWorld (everything-cubic step 18): starts the read of cube {@code sectionPos}, if it is not on its way. */
++	private CompletableFuture<Optional<SectionStorage.PackedChunk<P>>> requestCube(final long sectionPos) {
++		synchronized (this.loadLock) {
++			return this.pendingLoads.computeIfAbsent(sectionPos, k -> this.tryReadCube(sectionPos));
++		}
++	}
++
++	/** DeepWorld (everything-cubic step 18): reads cube {@code sectionPos} if it has not been read; none stored: nothing to read. */
++	private void unpackCube(final long sectionPos) {
++		if (this.unpackedCubes.contains(sectionPos)) {
++			return;
++		}
++
++		long[] stored = this.storedYs(new ChunkPos(SectionPos.x(sectionPos), SectionPos.z(sectionPos)));
++		if (java.util.Arrays.binarySearch(stored, SectionPos.y(sectionPos)) < 0) {
++			this.unpackedCubes.add(sectionPos);
++			return;
++		}
++
++		Optional<SectionStorage.PackedChunk<P>> cube = this.requestCube(sectionPos).join();
++		synchronized (this.loadLock) {
++			this.pendingLoads.remove(sectionPos);
++		}
++
++		this.unpackCube(sectionPos, cube.orElse(null));
++	}
++
++	private CompletableFuture<Optional<SectionStorage.PackedChunk<P>>> tryReadCube(final long sectionPos) {
+ 		RegistryOps<Tag> registryOps = this.registryAccess.createSerializationContext(NbtOps.INSTANCE);
+-		return this.simpleRegionStorage
+-			.read(chunkPos)
++		ChunkPos chunkPos = new ChunkPos(SectionPos.x(sectionPos), SectionPos.z(sectionPos));
++		CompletableFuture<Optional<CompoundTag>> read;
++		try {
++			read = this.cubeStorage().readCube(SectionPos.x(sectionPos), SectionPos.y(sectionPos), SectionPos.z(sectionPos));
++		} catch (IllegalStateException e) {
++			read = CompletableFuture.failedFuture(e);
++		}
++
++		return read
+ 			.thenApplyAsync(
+ 				result -> result.map(tag -> SectionStorage.PackedChunk.parse(this.codec, registryOps, tag, this.simpleRegionStorage, this.levelHeightAccessor)),
+ 				Util.backgroundExecutor().forName("parseSection")
+@@ -209,69 +387,52 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 			});
+ 	}
+ 
+-	private void unpackChunk(final ChunkPos pos, final SectionStorage.@Nullable PackedChunk<P> packedChunk) {
+-		if (packedChunk == null) {
+-			for (int sectionY = this.levelHeightAccessor.getMinSectionY(); sectionY <= this.levelHeightAccessor.getMaxSectionY(); sectionY++) {
+-				this.storage.put(getKey(pos, sectionY), Optional.empty());
+-			}
+-		} else {
+-			boolean versionChanged = packedChunk.versionChanged();
+-
+-			for (int sectionY = this.levelHeightAccessor.getMinSectionY(); sectionY <= this.levelHeightAccessor.getMaxSectionY(); sectionY++) {
+-				long key = getKey(pos, sectionY);
+-				Optional<R> section = Optional.ofNullable(packedChunk.sectionsByY.get(sectionY)).map(packed -> this.unpacker.apply((P)packed, () -> this.setDirty(key)));
+-				this.storage.put(key, section);
+-				section.ifPresent(s -> {
+-					this.onSectionLoad(key);
+-					if (versionChanged) {
+-						this.setDirty(key);
+-					}
+-				});
++	/** DeepWorld (everything-cubic step 18): the cube's own section, from its tag; any other section in the tag is not its. */
++	private void unpackCube(final long sectionPos, final SectionStorage.@Nullable PackedChunk<P> packedCube) {
++		this.unpackedCubes.add(sectionPos);
++		if (packedCube != null) {
++			P packed = packedCube.sectionsByY.get(SectionPos.y(sectionPos));
++			if (packed != null) {
++				this.putSection(sectionPos, this.unpacker.apply(packed, () -> this.setDirty(sectionPos)));
++				this.onSectionLoad(sectionPos);
++				if (packedCube.versionChanged()) {
++					this.setDirty(sectionPos);
++				}
+ 			}
+ 		}
+ 	}
+ 
+-	private void writeChunk(final ChunkPos chunkPos) {
++	/** DeepWorld (everything-cubic step 18): one cube's tag, its section alone; none if the cube holds no section. */
++	private void writeCube(final long sectionPos) {
+ 		RegistryOps<Tag> registryOps = this.registryAccess.createSerializationContext(NbtOps.INSTANCE);
+-		Dynamic<Tag> tag = this.writeChunk(chunkPos, registryOps);
+-		Tag value = tag.getValue();
+-		if (value instanceof CompoundTag compoundTag) {
+-			this.simpleRegionStorage.write(chunkPos, compoundTag).exceptionally(throwable -> {
+-				this.errorReporter.reportChunkSaveFailure(throwable, this.simpleRegionStorage.storageInfo(), chunkPos);
+-				return null;
+-			});
+-		} else {
+-			LOGGER.error("Expected compound tag, got {}", value);
++		CompoundTag cubeTag = null;
++		Optional<R> r = this.storage.get(sectionPos);
++		if (r != null && !r.isEmpty()) {
++			Optional<Tag> section = this.codec.encodeStart(registryOps, this.packer.apply(r.get())).resultOrPartial(LOGGER::error);
++			if (section.isPresent()) {
++				CompoundTag sections = new CompoundTag();
++				sections.put(Long.toString(SectionPos.y(sectionPos)), section.get());
++				cubeTag = new CompoundTag();
++				cubeTag.put(SECTIONS_TAG, sections);
++				cubeTag.putInt("DataVersion", SharedConstants.getCurrentVersion().dataVersion().version());
++			}
+ 		}
+-	}
+ 
+-	private <T> Dynamic<T> writeChunk(final ChunkPos chunkPos, final DynamicOps<T> ops) {
+-		Map<T, T> sections = Maps.newHashMap();
+-
+-		for (int sectionY = this.levelHeightAccessor.getMinSectionY(); sectionY <= this.levelHeightAccessor.getMaxSectionY(); sectionY++) {
+-			long key = getKey(chunkPos, sectionY);
+-			Optional<R> r = this.storage.get(key);
+-			if (r != null && !r.isEmpty()) {
+-				DataResult<T> serializedSection = this.codec.encodeStart(ops, this.packer.apply(r.get()));
+-				String yName = Integer.toString(sectionY);
+-				serializedSection.resultOrPartial(LOGGER::error).ifPresent(s -> sections.put(ops.createString(yName), (T)s));
+-			}
++		ChunkPos chunkPos = new ChunkPos(SectionPos.x(sectionPos), SectionPos.z(sectionPos));
++		CompletableFuture<Void> write;
++		try {
++			write = this.cubeStorage().writeCube(SectionPos.x(sectionPos), SectionPos.y(sectionPos), SectionPos.z(sectionPos), cubeTag);
++		} catch (IllegalStateException e) {
++			write = CompletableFuture.failedFuture(e);
+ 		}
+ 
+-		return new Dynamic<>(
+-			ops,
+-			ops.createMap(
+-				ImmutableMap.of(
+-					ops.createString("Sections"),
+-					ops.createMap(sections),
+-					ops.createString("DataVersion"),
+-					ops.createInt(SharedConstants.getCurrentVersion().dataVersion().version())
+-				)
+-			)
+-		);
++		write.exceptionally(throwable -> {
++			this.errorReporter.reportChunkSaveFailure(throwable, this.simpleRegionStorage.storageInfo(), chunkPos);
++			return null;
++		});
+ 	}
+ 
+-	private static long getKey(final ChunkPos chunkPos, final int sectionY) {
++	private static long getKey(final ChunkPos chunkPos, final long sectionY) {
+ 		return SectionPos.asLong(chunkPos.x(), sectionY, chunkPos.z());
+ 	}
+ 
+@@ -281,15 +442,23 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 	protected void setDirty(final long sectionPos) {
+ 		Optional<R> r = this.storage.get(sectionPos);
+ 		if (r != null && !r.isEmpty()) {
+-			this.dirtyChunks.add(ChunkPos.pack(SectionPos.x(sectionPos), SectionPos.z(sectionPos)));
++			this.dirtyCubes.add(sectionPos);
+ 		} else {
+ 			LOGGER.warn("No data for position: {}", SectionPos.of(sectionPos));
+ 		}
+ 	}
+ 
+ 	public void flush(final ChunkPos chunkPos) {
+-		if (this.dirtyChunks.remove(chunkPos.pack())) {
+-			this.writeChunk(chunkPos);
++		// DeepWorld (everything-cubic step 18): the column's dirty cubes, each on its own.
++		long chunkKey = chunkPos.pack();
++		LongIterator iterator = this.dirtyCubes.iterator();
++
++		while (iterator.hasNext()) {
++			long sectionPos = iterator.nextLong();
++			if (SectionPos.sectionToChunk(sectionPos) == chunkKey) {
++				iterator.remove();
++				this.writeCube(sectionPos);
++			}
+ 		}
+ 	}
+ 
+@@ -298,7 +467,7 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 		this.simpleRegionStorage.close();
+ 	}
+ 
+-	private record PackedChunk<T>(Int2ObjectMap<T> sectionsByY, boolean versionChanged) {
++	private record PackedChunk<T>(it.unimi.dsi.fastutil.longs.Long2ObjectMap<T> sectionsByY, boolean versionChanged) {
+ 		public static <T> SectionStorage.PackedChunk<T> parse(
+ 			final Codec<T> codec, final DynamicOps<Tag> ops, final Tag tag, final SimpleRegionStorage simpleRegionStorage, final LevelHeightAccessor levelHeightAccessor
+ 		) {
+@@ -306,16 +475,27 @@ public class SectionStorage<R, P> implements AutoCloseable {
+ 			Dynamic<Tag> fixedTag = simpleRegionStorage.upgradeChunkTag(originalTag, 1945);
+ 			boolean versionChanged = originalTag != fixedTag;
+ 			OptionalDynamic<Tag> sections = fixedTag.get("Sections");
+-			Int2ObjectMap<T> sectionsByY = new Int2ObjectOpenHashMap<>();
+-
+-			for (int sectionY = levelHeightAccessor.getMinSectionY(); sectionY <= levelHeightAccessor.getMaxSectionY(); sectionY++) {
+-				Optional<T> section = sections.get(Integer.toString(sectionY))
+-					.result()
+-					.flatMap(sectionData -> codec.parse((Dynamic<Tag>)sectionData).resultOrPartial(SectionStorage.LOGGER::error));
+-				if (section.isPresent()) {
+-					sectionsByY.put(sectionY, section.get());
++			it.unimi.dsi.fastutil.longs.Long2ObjectMap<T> sectionsByY = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
++
++			// DeepWorld (Step 1.5): the sections the tag holds, each checked against the level's range, instead of asking
++			// the tag for every section Y of the range. A key that is no section Y of the level is skipped, as vanilla
++			// never asked for it.
++			long minSectionY = levelHeightAccessor.getMinSectionY();
++			long maxSectionY = levelHeightAccessor.getMaxSectionY();
++			sections.result().ifPresent(sectionsTag -> sectionsTag.asMap(key -> key.asString(""), value -> value).forEach((yName, sectionData) -> {
++				long sectionY;
++				try {
++					sectionY = Long.parseLong(yName);
++				} catch (NumberFormatException e) {
++					return;
+ 				}
+-			}
++
++				if (sectionY < minSectionY || sectionY > maxSectionY || !Long.toString(sectionY).equals(yName)) {
++					return;
++				}
++
++				codec.parse((Dynamic<Tag>)sectionData).resultOrPartial(SectionStorage.LOGGER::error).ifPresent(section -> sectionsByY.put(sectionY, section));
++			}));
+ 
+ 			return new SectionStorage.PackedChunk<>(sectionsByY, versionChanged);
+ 		}

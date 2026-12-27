@@ -1,0 +1,225 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/StrongholdPieces.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/StrongholdPieces.java
+@@ -100,9 +100,9 @@ public class StrongholdPieces {
+ 		final Class<? extends StrongholdPieces.StrongholdPiece> pieceClass,
+ 		final StructurePiecesBuilder builder,
+ 		final RandomSource random,
+-		final int footX,
+-		final int footY,
+-		final int footZ,
++		final long footX,
++		final long footY,
++		final long footZ,
+ 		final Direction direction,
+ 		final int depth
+ 	) {
+@@ -138,9 +138,9 @@ public class StrongholdPieces {
+ 		final StrongholdPieces.StartPiece startPiece,
+ 		final StructurePiecesBuilder builder,
+ 		final RandomSource random,
+-		final int footX,
+-		final int footY,
+-		final int footZ,
++		final long footX,
++		final long footY,
++		final long footZ,
+ 		final Direction direction,
+ 		final int depth
+ 	) {
+@@ -191,9 +191,9 @@ public class StrongholdPieces {
+ 		final StrongholdPieces.StartPiece startPiece,
+ 		final StructurePiecesBuilder builder,
+ 		final RandomSource random,
+-		final int footX,
+-		final int footY,
+-		final int footZ,
++		final long footX,
++		final long footY,
++		final long footZ,
+ 		final Direction direction,
+ 		final int depth
+ 	) {
+@@ -245,9 +245,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable ChestCorridor createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -291,7 +291,7 @@ public class StrongholdPieces {
+ 		public FillerCorridor(final int genDepth, final BoundingBox boundingBox, final Direction direction) {
+ 			super(StructurePieceType.STRONGHOLD_FILLER_CORRIDOR, genDepth, boundingBox);
+ 			this.setOrientation(direction);
+-			this.steps = direction != Direction.NORTH && direction != Direction.SOUTH ? boundingBox.getXSpan() : boundingBox.getZSpan();
++			this.steps = Math.toIntExact(direction != Direction.NORTH && direction != Direction.SOUTH ? boundingBox.getXSpan() : boundingBox.getZSpan());
+ 		}
+ 
+ 		public FillerCorridor(final CompoundTag tag) {
+@@ -306,7 +306,7 @@ public class StrongholdPieces {
+ 		}
+ 
+ 		public static @Nullable BoundingBox findPieceBox(
+-			final StructurePiecesBuilder builder, final RandomSource random, final int footX, final int footY, final int footZ, final Direction direction
++			final StructurePiecesBuilder builder, final RandomSource random, final long footX, final long footY, final long footZ, final Direction direction
+ 		) {
+ 			int maxLength = 3;
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -1, -1, 0, 5, 5, 4, direction);
+@@ -428,9 +428,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable FiveCrossing createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -520,9 +520,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable LeftTurn createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -579,9 +579,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable Library createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -761,7 +761,7 @@ public class StrongholdPieces {
+ 		}
+ 
+ 		public static StrongholdPieces.@Nullable PortalRoom createPiece(
+-			final StructurePiecesBuilder builder, final int footX, final int footY, final int footZ, final Direction direction, final int genDepth
++			final StructurePiecesBuilder builder, final long footX, final long footY, final long footZ, final Direction direction, final int genDepth
+ 		) {
+ 			BoundingBox box = BoundingBox.orientBox(footX, footY, footZ, -4, -1, 0, 11, 8, 16, direction);
+ 			return isOkBox(box) && builder.findCollisionPiece(box) == null ? new StrongholdPieces.PortalRoom(genDepth, box, direction) : null;
+@@ -886,9 +886,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable PrisonHall createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -965,9 +965,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable RightTurn createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -1030,9 +1030,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable RoomCrossing createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -1139,7 +1139,7 @@ public class StrongholdPieces {
+ 
+ 	private static class SmoothStoneSelector extends StructurePiece.BlockSelector {
+ 		@Override
+-		public void next(final RandomSource random, final int worldX, final int worldY, final int worldZ, final boolean isEdge) {
++		public void next(final RandomSource random, final long worldX, final long worldY, final long worldZ, final boolean isEdge) {
+ 			if (isEdge) {
+ 				float selection = random.nextFloat();
+ 				if (selection < 0.2F) {
+@@ -1163,7 +1163,7 @@ public class StrongholdPieces {
+ 		private static final int DEPTH = 5;
+ 		private final boolean isSource;
+ 
+-		public StairsDown(final StructurePieceType type, final int genDepth, final int west, final int north, final Direction direction) {
++		public StairsDown(final StructurePieceType type, final int genDepth, final long west, final long north, final Direction direction) {
+ 			super(type, genDepth, makeBoundingBox(west, 64, north, direction, 5, 11, 5));
+ 			this.isSource = true;
+ 			this.setOrientation(direction);
+@@ -1204,9 +1204,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable StairsDown createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -1252,7 +1252,7 @@ public class StrongholdPieces {
+ 		public StrongholdPieces.@Nullable PortalRoom portalRoomPiece;
+ 		public final List<StructurePiece> pendingChildren = Lists.newArrayList();
+ 
+-		public StartPiece(final RandomSource random, final int west, final int north) {
++		public StartPiece(final RandomSource random, final long west, final long north) {
+ 			super(StructurePieceType.STRONGHOLD_START, 0, west, north, getRandomHorizontalDirection(random));
+ 		}
+ 
+@@ -1309,9 +1309,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable Straight createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {
+@@ -1371,9 +1371,9 @@ public class StrongholdPieces {
+ 		public static StrongholdPieces.@Nullable StraightStairsDown createPiece(
+ 			final StructurePiecesBuilder builder,
+ 			final RandomSource random,
+-			final int footX,
+-			final int footY,
+-			final int footZ,
++			final long footX,
++			final long footY,
++			final long footZ,
+ 			final Direction direction,
+ 			final int genDepth
+ 		) {

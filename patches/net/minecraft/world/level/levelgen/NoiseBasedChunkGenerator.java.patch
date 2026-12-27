@@ -1,0 +1,155 @@
+--- a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
++++ b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+@@ -132,12 +132,14 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 	}
+ 
+ 	@Override
+-	public int getBaseHeight(final int x, final int z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
+-		return this.iterateNoiseColumn(heightAccessor, randomState, x, z, null, type.isOpaque()).orElse(heightAccessor.getMinY());
++	public long getBaseHeight(final long x, final long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
++		// DeepWorld (Goal 5): no terrain: the accessor's lowest Y, a long.
++		java.util.OptionalInt top = this.iterateNoiseColumn(heightAccessor, randomState, x, z, null, type.isOpaque());
++		return top.isPresent() ? top.getAsInt() : heightAccessor.getGeneratedMinY();
+ 	}
+ 
+ 	@Override
+-	public NoiseColumn getBaseColumn(final int x, final int z, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
++	public NoiseColumn getBaseColumn(final long x, final long z, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
+ 		MutableObject<NoiseColumn> result = new MutableObject<>();
+ 		this.iterateNoiseColumn(heightAccessor, randomState, x, z, result, null);
+ 		return result.get();
+@@ -164,8 +166,8 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 	private OptionalInt iterateNoiseColumn(
+ 		final LevelHeightAccessor heightAccessor,
+ 		final RandomState randomState,
+-		final int blockX,
+-		final int blockZ,
++		final long blockX,
++		final long blockZ,
+ 		final @Nullable MutableObject<NoiseColumn> columnReference,
+ 		final @Nullable Predicate<BlockState> tester
+ 	) {
+@@ -179,7 +181,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 		if (columnReference == null) {
+ 			writeTo = null;
+ 		} else {
+-			writeTo = new BlockState[volume.sizeY()];
++			writeTo = new BlockState[Math.toIntExact(volume.sizeY())];
+ 			columnReference.setValue(new NoiseColumn(volume.minBlockY(), writeTo));
+ 		}
+ 
+@@ -189,17 +191,17 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 			DensitySampler.Bound finalDensity = noiseChunk.cachingSamplers().get(this.settings.value().noiseRouter().finalDensity());
+ 
+ 			try (ScopedDensityBuffer densityBuffer = finalDensity.sampleVolume(noiseChunk.volume())) {
+-				for (int y = volume.sizeY() - 1; y >= 0; y--) {
+-					float density = densityBuffer.get(volume.indexUnchecked(0, y, 0));
+-					int blockY = volume.blockY(y);
++				for (long y = volume.sizeY() - 1; y >= 0; y--) {
++					float density = densityBuffer.get(volume.indexUnchecked(0, Math.toIntExact(y), 0));
++					long blockY = volume.blockY(y);
+ 					BlockState baseState = aquifer.computeSubstance(blockX, blockY, blockZ, density);
+ 					BlockState state = baseState == null ? defaultState : baseState;
+ 					if (writeTo != null) {
+-						writeTo[y] = state;
++						writeTo[Math.toIntExact(y)] = state;
+ 					}
+ 
+ 					if (tester != null && tester.test(state)) {
+-						return OptionalInt.of(blockY + 1);
++						return OptionalInt.of(Math.toIntExact(blockY + 1));
+ 					}
+ 				}
+ 			}
+@@ -238,7 +240,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 			ChunkPos pos = chunk.getPos();
+ 			WorldGenerationContext context = new WorldGenerationContext(this, chunk.getHeightAccessorForGeneration());
+ 			int protectedBlocksOnTop = chunk.isUpgrading() ? 0 : 7;
+-			int maxY = context.getMinGenY() + context.getGenDepth() - 1 - protectedBlocksOnTop;
++			long maxY = context.getMinGenY() + context.getGenDepth() - 1 - protectedBlocksOnTop;
+ 			CarvingMask mask = new CarvingMask(context.getMinGenY() + 1, maxY);
+ 
+ 			for (int dx = -8; dx <= 8; dx++) {
+@@ -293,10 +295,10 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 		mask.visit(
+ 			(x, z, bottomY, topY) -> {
+ 				boolean hasGrass = false;
+-				int worldX = chunkPos.getBlockX(x);
+-				int worldZ = chunkPos.getBlockZ(z);
++				long worldX = chunkPos.getBlockX(x);
++				long worldZ = chunkPos.getBlockZ(z);
+ 
+-				for (int worldY = topY; worldY >= bottomY; worldY--) {
++				for (long worldY = topY; worldY >= bottomY; worldY--) {
+ 					if (filter == null || filter.test(x, worldY, z)) {
+ 						blockPos.set(worldX, worldY, worldZ);
+ 						BlockState blockState = chunk.getBlockState(blockPos);
+@@ -334,8 +336,8 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 	}
+ 
+ 	private BiomeGenerationSettings getBiomeGenerationSettingsForCarver(final BiomeResolver biomeResolver, final ChunkPos sourcePos) {
+-		int quartX = QuartPos.fromBlock(sourcePos.getMinBlockX());
+-		int quartZ = QuartPos.fromBlock(sourcePos.getMinBlockZ());
++		long quartX = QuartPos.fromBlock(sourcePos.getMinBlockX());
++		long quartZ = QuartPos.fromBlock(sourcePos.getMinBlockZ());
+ 		return this.getBiomeGenerationSettings(biomeResolver.getNoiseBiome(quartX, 0, quartZ));
+ 	}
+ 
+@@ -398,15 +400,15 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 
+ 		try (ScopedDensityBuffer densityBuffer = finalDensity.sampleVolume(volume)) {
+ 			for (int z = 0; z < volume.sizeZ(); z++) {
+-				int blockZ = volume.blockZ(z);
++				long blockZ = volume.blockZ(z);
+ 
+ 				for (int x = 0; x < volume.sizeX(); x++) {
+-					int blockX = volume.blockX(x);
++					long blockX = volume.blockX(x);
+ 
+-					for (int y = volume.sizeY() - 1; y >= 0; y--) {
+-						int blockY = volume.blockY(y);
++					for (long y = volume.sizeY() - 1; y >= 0; y--) {
++						long blockY = volume.blockY(y);
+ 						LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(blockY));
+-						float density = densityBuffer.get(volume.indexUnchecked(x, y, z));
++						float density = densityBuffer.get(volume.indexUnchecked(x, Math.toIntExact(y), z));
+ 						BlockState state = aquifer.computeSubstance(blockX, blockY, blockZ, density);
+ 						if (state == null) {
+ 							state = this.settings.value().defaultBlock();
+@@ -428,15 +430,15 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 		}
+ 	}
+ 
+-	private BlockState debugPreliminarySurfaceLevel(final NoiseChunk noiseChunk, final int posX, final int posY, final int posZ, BlockState state) {
++	private BlockState debugPreliminarySurfaceLevel(final NoiseChunk noiseChunk, final long posX, final long posY, final long posZ, BlockState state) {
+ 		if (SharedConstants.DEBUG_AQUIFERS && posZ >= 0 && posZ % 4 == 0) {
+ 			DensityFunction surfaceLevelFunction = this.settings.value().aquifers().map(Aquifer.Config::surfaceLevel).orElse(null);
+ 			if (surfaceLevelFunction == null) {
+ 				return state;
+ 			}
+ 
+-			int preliminarySurfaceLevel = Mth.floor(noiseChunk.cachingSamplers().sampleValue(surfaceLevelFunction, posX, 0, posZ));
+-			int adjustedSurfaceLevel = preliminarySurfaceLevel + 8;
++			long preliminarySurfaceLevel = Mth.lfloor(noiseChunk.cachingSamplers().sampleValue(surfaceLevelFunction, posX, 0, posZ));
++			long adjustedSurfaceLevel = preliminarySurfaceLevel + 8;
+ 			if (posY == adjustedSurfaceLevel) {
+ 				state = adjustedSurfaceLevel < this.getSeaLevel() ? Blocks.SLIME_BLOCK.defaultBlockState() : Blocks.HONEY_BLOCK.defaultBlockState();
+ 			}
+@@ -446,7 +448,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 	}
+ 
+ 	@Override
+-	public int getGenDepth() {
++	public long getGenDepth() {
+ 		return this.settings.value().noiseSettings().height();
+ 	}
+ 
+@@ -456,7 +458,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 	}
+ 
+ 	@Override
+-	public int getMinY() {
++	public long getMinY() {
+ 		return this.settings.value().noiseSettings().minY();
+ 	}
+ 

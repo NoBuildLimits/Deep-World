@@ -1,0 +1,22 @@
+--- a/net/minecraft/client/renderer/WorldBorderRenderer.java
++++ b/net/minecraft/client/renderer/WorldBorderRenderer.java
+@@ -72,13 +72,13 @@ public class WorldBorderRenderer implements AutoCloseable {
+ 			double borderMaxX = state.maxX - 0.01;
+ 			double borderMinZ = state.minZ + 0.01;
+ 			double borderMaxZ = state.maxZ - 0.01;
+-			double minZ = Math.max(Mth.floor(cameraZ - renderDistance), borderMinZ);
+-			double maxZ = Math.min(Mth.ceil(cameraZ + renderDistance), borderMaxZ);
+-			float u0z = (Mth.floor(minZ) & 1) * 0.5F;
++			double minZ = Math.max((double)Mth.lfloor(cameraZ - renderDistance), borderMinZ);
++			double maxZ = Math.min((double)Mth.ceilLong(cameraZ + renderDistance), borderMaxZ);
++			float u0z = (Mth.lfloor(minZ) & 1) * 0.5F;
+ 			float u1z = (float)(maxZ - minZ) / 2.0F;
+-			double minX = Math.max(Mth.floor(cameraX - renderDistance), borderMinX);
+-			double maxX = Math.min(Mth.ceil(cameraX + renderDistance), borderMaxX);
+-			float u0x = (Mth.floor(minX) & 1) * 0.5F;
++			double minX = Math.max((double)Mth.lfloor(cameraX - renderDistance), borderMinX);
++			double maxX = Math.min((double)Mth.ceilLong(cameraX + renderDistance), borderMaxX);
++			float u0x = (Mth.lfloor(minX) & 1) * 0.5F;
+ 			float u1x = (float)(maxX - minX) / 2.0F;
+ 			BufferBuilder bufferBuilder = new BufferBuilder(byteBufferBuilder, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX);
+ 			bufferBuilder.addVertex(0.0F, -halfHeightY, (float)(borderMaxZ - minZ)).setUv(u0x, v1);

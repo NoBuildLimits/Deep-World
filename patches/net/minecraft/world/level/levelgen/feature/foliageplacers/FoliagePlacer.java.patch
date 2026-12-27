@@ -1,0 +1,40 @@
+--- a/net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer.java
++++ b/net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer.java
+@@ -70,14 +70,14 @@ public abstract class FoliagePlacer {
+ 	}
+ 
+ 	protected abstract boolean shouldSkipLocation(
+-		final RandomSource random, final int dx, final int y, final int dz, final int currentRadius, final boolean doubleTrunk
++		final RandomSource random, final long dx, final int y, final long dz, final long currentRadius, final boolean doubleTrunk
+ 	);
+ 
+ 	protected boolean shouldSkipLocationSigned(
+-		final RandomSource random, final int dx, final int y, final int dz, final int currentRadius, final boolean doubleTrunk
++		final RandomSource random, final long dx, final int y, final long dz, final long currentRadius, final boolean doubleTrunk
+ 	) {
+-		int minDx;
+-		int minDz;
++		long minDx;
++		long minDz;
+ 		if (doubleTrunk) {
+ 			minDx = Math.min(Math.abs(dx), Math.abs(dx - 1));
+ 			minDz = Math.min(Math.abs(dz), Math.abs(dz - 1));
+@@ -95,15 +95,15 @@ public abstract class FoliagePlacer {
+ 		final RandomSource random,
+ 		final TreeFeature tree,
+ 		final BlockPos origin,
+-		final int currentRadius,
++		final long currentRadius,
+ 		final int y,
+ 		final boolean doubleTrunk
+ 	) {
+ 		int offset = doubleTrunk ? 1 : 0;
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 
+-		for (int dx = -currentRadius; dx <= currentRadius + offset; dx++) {
+-			for (int dz = -currentRadius; dz <= currentRadius + offset; dz++) {
++		for (long dx = -currentRadius; dx <= currentRadius + offset; dx++) {
++			for (long dz = -currentRadius; dz <= currentRadius + offset; dz++) {
+ 				if (!this.shouldSkipLocationSigned(random, dx, y, dz, currentRadius, doubleTrunk)) {
+ 					pos.setWithOffset(origin, dx, y, dz);
+ 					tryPlaceLeaf(level, foliageSetter, random, tree, pos);

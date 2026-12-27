@@ -1,0 +1,62 @@
+--- a/net/minecraft/network/FriendlyByteBuf.java
++++ b/net/minecraft/network/FriendlyByteBuf.java
+@@ -289,8 +289,23 @@ public class FriendlyByteBuf extends ByteBuf {
+ 		return readBlockPos(this);
+ 	}
+ 
++	// DeepWorld (Goal 5): a position goes over the network as its coordinates, each a variable-length long with the
++	// sign folded into the lowest bit (a coordinate near 0 takes a byte, the key's furthest six). Vanilla sent the block
++	// node, 26/26/12 bits in a long; DeepWorld's block node means nothing outside its process (see BlockPos).
++	public static long readCoordinate(final ByteBuf input) {
++		long folded = VarLong.read(input);
++		return folded >>> 1 ^ -(folded & 1L);
++	}
++
++	public static void writeCoordinate(final ByteBuf output, final long coordinate) {
++		VarLong.write(output, coordinate << 1 ^ coordinate >> 63);
++	}
++
+ 	public static BlockPos readBlockPos(final ByteBuf input) {
+-		return BlockPos.of(input.readLong());
++		long x = readCoordinate(input);
++		long y = readCoordinate(input);
++		long z = readCoordinate(input);
++		return new BlockPos(x, y, z);
+ 	}
+ 
+ 	public FriendlyByteBuf writeBlockPos(final BlockPos pos) {
+@@ -299,24 +314,29 @@ public class FriendlyByteBuf extends ByteBuf {
+ 	}
+ 
+ 	public static void writeBlockPos(final ByteBuf output, final BlockPos pos) {
+-		output.writeLong(pos.asLong());
++		writeCoordinate(output, pos.getX());
++		writeCoordinate(output, pos.getY());
++		writeCoordinate(output, pos.getZ());
+ 	}
+ 
+ 	public ChunkPos readChunkPos() {
+-		return ChunkPos.unpack(this.readLong());
++		return readChunkPos(this);
+ 	}
+ 
+ 	public FriendlyByteBuf writeChunkPos(final ChunkPos pos) {
+-		this.writeLong(pos.pack());
++		writeChunkPos(this, pos);
+ 		return this;
+ 	}
+ 
+ 	public static ChunkPos readChunkPos(final ByteBuf input) {
+-		return ChunkPos.unpack(input.readLong());
++		long x = readCoordinate(input);
++		long z = readCoordinate(input);
++		return new ChunkPos(x, z);
+ 	}
+ 
+ 	public static void writeChunkPos(final ByteBuf output, final ChunkPos chunkPos) {
+-		output.writeLong(chunkPos.pack());
++		writeCoordinate(output, chunkPos.x());
++		writeCoordinate(output, chunkPos.z());
+ 	}
+ 
+ 	public GlobalPos readGlobalPos() {

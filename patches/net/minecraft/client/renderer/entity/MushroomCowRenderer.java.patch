@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/entity/MushroomCowRenderer.java
++++ b/net/minecraft/client/renderer/entity/MushroomCowRenderer.java
+@@ -16,7 +16,7 @@ import net.minecraft.world.entity.animal.cow.MushroomCow.Variant;
+ 
+ public class MushroomCowRenderer extends AgeableMobRenderer<MushroomCow, MushroomCowRenderState, CowModel> {
+ 	public static final BlockDisplayContext BLOCK_DISPLAY_CONTEXT = BlockDisplayContext.create();
+-	private static final Map<Variant, MushroomCowRenderer.MushroomCowTexture> TEXTURES = (Map<Variant, MushroomCowRenderer.MushroomCowTexture>)Util.make(
++	private static final Map<Variant, MushroomCowRenderer.MushroomCowTexture> TEXTURES = Util.make(
+ 		Maps.newHashMap(),
+ 		map -> {
+ 			map.put(

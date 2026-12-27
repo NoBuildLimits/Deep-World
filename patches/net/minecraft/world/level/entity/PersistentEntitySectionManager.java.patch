@@ -1,0 +1,370 @@
+--- a/net/minecraft/world/level/entity/PersistentEntitySectionManager.java
++++ b/net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
++import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+ import it.unimi.dsi.fastutil.longs.LongSet;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry;
+@@ -38,15 +39,24 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 	private final EntitySectionStorage<T> sectionStorage;
+ 	private final LevelEntityGetter<T> entityGetter;
+ 	private final Long2ObjectMap<Visibility> chunkVisibility = new Long2ObjectOpenHashMap<>();
+-	private final Long2ObjectMap<PersistentEntitySectionManager.ChunkLoadStatus> chunkLoadStatuses = new Long2ObjectOpenHashMap<>();
+-	private final LongSet chunksToUnload = new LongOpenHashSet();
+-	private final Queue<ChunkEntities<T>> loadingInbox = Queues.newConcurrentLinkedQueue();
++	// DeepWorld (everything-cubic step 18): entities are loaded, stored and unloaded per cube (a 16×16×16 section, keyed by
++	// SectionPos#asLong), not per column. A cube's visibility is the lower of its column's (chunkVisibility, vanilla's) and its
++	// own, which its tickets give it (updateCubeStatus). visibleCubesByChunk lists, per column, the cubes whose own visibility
++	// is more than hidden, so that a change of the column reaches them.
++	private final Long2ObjectMap<Visibility> cubeVisibility = new Long2ObjectOpenHashMap<>();
++	private final Long2ObjectMap<LongSet> visibleCubesByChunk = new Long2ObjectOpenHashMap<>();
++	private final Long2ObjectMap<PersistentEntitySectionManager.ChunkLoadStatus> cubeLoadStatuses = new Long2ObjectOpenHashMap<>();
++	private final LongSet cubesToUnload = new LongOpenHashSet();
++	private final Queue<PersistentEntitySectionManager.CubeEntities<T>> loadingInbox = Queues.newConcurrentLinkedQueue();
+ 
+ 	public PersistentEntitySectionManager(final Class<T> entityClass, final LevelCallback<T> callbacks, final EntityPersistentStorage<T> permanentStorage) {
+ 		this.visibleEntityStorage = new EntityLookup<>();
+ 		this.sectionStorage = new EntitySectionStorage<>(entityClass, this.chunkVisibility);
+ 		this.chunkVisibility.defaultReturnValue(Visibility.HIDDEN);
+-		this.chunkLoadStatuses.defaultReturnValue(PersistentEntitySectionManager.ChunkLoadStatus.FRESH);
++		this.cubeVisibility.defaultReturnValue(Visibility.HIDDEN);
++		this.cubeLoadStatuses.defaultReturnValue(PersistentEntitySectionManager.ChunkLoadStatus.FRESH);
++		// DeepWorld (everything-cubic step 18): a section is its cube; its visibility is the cube's.
++		this.sectionStorage.setSectionVisibility((sectionKey, chunkStatus) -> lower(this.cubeVisibility.get(sectionKey), chunkStatus));
+ 		this.callbacks = callbacks;
+ 		this.permanentStorage = permanentStorage;
+ 		this.entityGetter = new LevelEntityGetterAdapter<>(this.visibleEntityStorage, this.sectionStorage);
+@@ -139,84 +149,137 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 		long chunkPosKey = pos.pack();
+ 		if (chunkStatus == Visibility.HIDDEN) {
+ 			this.chunkVisibility.remove(chunkPosKey);
+-			this.chunksToUnload.add(chunkPosKey);
+ 		} else {
+ 			this.chunkVisibility.put(chunkPosKey, chunkStatus);
+-			this.chunksToUnload.remove(chunkPosKey);
+-			this.ensureChunkQueuedForLoad(chunkPosKey);
+ 		}
+ 
+-		this.sectionStorage.getExistingSectionsInChunk(chunkPosKey).forEach(section -> {
+-			Visibility previousStatus = section.updateChunkStatus(chunkStatus);
+-			boolean wasAccessible = previousStatus.isAccessible();
+-			boolean isAccessible = chunkStatus.isAccessible();
+-			boolean wasTicking = previousStatus.isTicking();
+-			boolean isTicking = chunkStatus.isTicking();
+-			if (wasTicking && !isTicking) {
+-				section.getEntities().filter(e -> !e.isAlwaysTicking()).forEach(this::stopTicking);
+-			}
++		// DeepWorld (everything-cubic step 18): every cube of the column the change can reach, each loaded or unloaded on its
++		// own: those with entities in memory (in vanilla's order), then those its tickets make visible.
++		LongLinkedOpenHashSet cubes = new LongLinkedOpenHashSet();
++		this.sectionStorage.getExistingSectionPositionsInChunk(chunkPosKey).forEach(cubes::add);
++		LongSet visibleCubes = this.visibleCubesByChunk.get(chunkPosKey);
++		if (visibleCubes != null) {
++			cubes.addAll(visibleCubes);
++		}
+ 
+-			if (wasAccessible && !isAccessible) {
+-				section.getEntities().filter(e -> !e.isAlwaysTicking()).forEach(this::stopTracking);
+-			} else if (!wasAccessible && isAccessible) {
+-				section.getEntities().filter(e -> !e.isAlwaysTicking()).forEach(this::startTracking);
+-			}
++		for (long cubeKey : cubes.toLongArray()) {
++			this.updateCubeStatus(cubeKey);
++		}
++	}
+ 
+-			if (!wasTicking && isTicking) {
+-				section.getEntities().filter(e -> !e.isAlwaysTicking()).forEach(this::startTicking);
++	/**
++	 * DeepWorld (everything-cubic step 18): cube {@code cubeKey} ({@code SectionPos#asLong}) has visibility {@code cubeStatus}
++	 * by its own tickets now; its entities are loaded, made visible, ticked or stored and unloaded as the lower of that
++	 * and its column's says.
++	 */
++	public void updateCubeStatus(final long cubeKey, final Visibility cubeStatus) {
++		long chunkKey = SectionPos.sectionToChunk(cubeKey);
++		if (cubeStatus == Visibility.HIDDEN) {
++			this.cubeVisibility.remove(cubeKey);
++			LongSet visibleCubes = this.visibleCubesByChunk.get(chunkKey);
++			if (visibleCubes != null && visibleCubes.remove(cubeKey) && visibleCubes.isEmpty()) {
++				this.visibleCubesByChunk.remove(chunkKey);
+ 			}
+-		});
++		} else {
++			this.cubeVisibility.put(cubeKey, cubeStatus);
++			this.visibleCubesByChunk.computeIfAbsent(chunkKey, k -> new LongOpenHashSet()).add(cubeKey);
++		}
++
++		this.updateCubeStatus(cubeKey);
++	}
++
++	/** DeepWorld (everything-cubic step 18): the visibility of cube {@code cubeKey}: the lower of its own and its column's. */
++	private Visibility cubeStatus(final long cubeKey) {
++		return lower(this.cubeVisibility.get(cubeKey), this.chunkVisibility.get(SectionPos.sectionToChunk(cubeKey)));
++	}
++
++	private static Visibility lower(final Visibility a, final Visibility b) {
++		return a.ordinal() < b.ordinal() ? a : b;
++	}
++
++	/** DeepWorld (everything-cubic step 18): vanilla's column status change, for one cube: its loading and its section. */
++	private void updateCubeStatus(final long cubeKey) {
++		Visibility cubeStatus = this.cubeStatus(cubeKey);
++		if (cubeStatus == Visibility.HIDDEN) {
++			this.cubesToUnload.add(cubeKey);
++		} else {
++			this.cubesToUnload.remove(cubeKey);
++			this.ensureCubeQueuedForLoad(cubeKey);
++		}
++
++		EntitySection<T> section = this.sectionStorage.getSection(cubeKey);
++		if (section == null) {
++			return;
++		}
++
++		Visibility previousStatus = section.updateChunkStatus(cubeStatus);
++		boolean wasAccessible = previousStatus.isAccessible();
++		boolean isAccessible = cubeStatus.isAccessible();
++		boolean wasTicking = previousStatus.isTicking();
++		boolean isTicking = cubeStatus.isTicking();
++		if (wasTicking && !isTicking) {
++			section.getEntities().filter(e -> !e.isAlwaysTicking()).forEach(this::stopTicking);
++		}
++
++		if (wasAccessible && !isAccessible) {
++			section.getEntities().filter(e -> !e.isAlwaysTicking()).forEach(this::stopTracking);
++		} else if (!wasAccessible && isAccessible) {
++			section.getEntities().filter(e -> !e.isAlwaysTicking()).forEach(this::startTracking);
++		}
++
++		if (!wasTicking && isTicking) {
++			section.getEntities().filter(e -> !e.isAlwaysTicking()).forEach(this::startTicking);
++		}
+ 	}
+ 
+-	private void ensureChunkQueuedForLoad(final long chunkPos) {
+-		PersistentEntitySectionManager.ChunkLoadStatus chunkLoadStatus = this.chunkLoadStatuses.get(chunkPos);
+-		if (chunkLoadStatus == PersistentEntitySectionManager.ChunkLoadStatus.FRESH) {
+-			this.requestChunkLoad(chunkPos);
++	private void ensureCubeQueuedForLoad(final long cubeKey) {
++		PersistentEntitySectionManager.ChunkLoadStatus cubeLoadStatus = this.cubeLoadStatuses.get(cubeKey);
++		if (cubeLoadStatus == PersistentEntitySectionManager.ChunkLoadStatus.FRESH) {
++			this.requestCubeLoad(cubeKey);
+ 		}
+ 	}
+ 
+-	private boolean storeChunkSections(final long chunkPos, final Consumer<T> savedEntityVisitor) {
+-		PersistentEntitySectionManager.ChunkLoadStatus chunkLoadStatus = this.chunkLoadStatuses.get(chunkPos);
+-		if (chunkLoadStatus == PersistentEntitySectionManager.ChunkLoadStatus.PENDING) {
++	private boolean storeCubeSection(final long cubeKey, final Consumer<T> savedEntityVisitor) {
++		PersistentEntitySectionManager.ChunkLoadStatus cubeLoadStatus = this.cubeLoadStatuses.get(cubeKey);
++		if (cubeLoadStatus == PersistentEntitySectionManager.ChunkLoadStatus.PENDING) {
+ 			return false;
+ 		}
+ 
+-		List<T> rootEntitiesToSave = this.sectionStorage
+-			.getExistingSectionsInChunk(chunkPos)
+-			.flatMap(section -> section.getEntities().filter(EntityAccess::shouldBeSaved))
+-			.collect(Collectors.toList());
++		EntitySection<T> section = this.sectionStorage.getSection(cubeKey);
++		List<T> rootEntitiesToSave = section == null
++			? List.of()
++			: section.getEntities().filter(EntityAccess::shouldBeSaved).collect(Collectors.toList());
+ 		if (rootEntitiesToSave.isEmpty()) {
+-			if (chunkLoadStatus == PersistentEntitySectionManager.ChunkLoadStatus.LOADED) {
+-				this.permanentStorage.storeEntities(new ChunkEntities<>(ChunkPos.unpack(chunkPos), ImmutableList.of()));
++			if (cubeLoadStatus == PersistentEntitySectionManager.ChunkLoadStatus.LOADED) {
++				this.permanentStorage.storeCubeEntities(cubeKey, ImmutableList.of());
+ 			}
+ 
+ 			return true;
+-		} else if (chunkLoadStatus == PersistentEntitySectionManager.ChunkLoadStatus.FRESH) {
+-			this.requestChunkLoad(chunkPos);
++		} else if (cubeLoadStatus == PersistentEntitySectionManager.ChunkLoadStatus.FRESH) {
++			this.requestCubeLoad(cubeKey);
+ 			return false;
+ 		} else {
+-			this.permanentStorage.storeEntities(new ChunkEntities<>(ChunkPos.unpack(chunkPos), rootEntitiesToSave));
++			this.permanentStorage.storeCubeEntities(cubeKey, rootEntitiesToSave);
+ 			rootEntitiesToSave.forEach(savedEntityVisitor);
+ 			return true;
+ 		}
+ 	}
+ 
+-	private void requestChunkLoad(final long chunkKey) {
+-		this.chunkLoadStatuses.put(chunkKey, PersistentEntitySectionManager.ChunkLoadStatus.PENDING);
+-		ChunkPos pos = ChunkPos.unpack(chunkKey);
+-		this.permanentStorage.loadEntities(pos).thenAccept(this.loadingInbox::add).exceptionally(t -> {
+-			LOGGER.error("Failed to read chunk {}", pos, t);
++	private void requestCubeLoad(final long cubeKey) {
++		this.cubeLoadStatuses.put(cubeKey, PersistentEntitySectionManager.ChunkLoadStatus.PENDING);
++		this.permanentStorage.loadCubeEntities(cubeKey).thenAccept(entities -> this.loadingInbox.add(new PersistentEntitySectionManager.CubeEntities<>(cubeKey, entities))).exceptionally(t -> {
++			LOGGER.error("Failed to read the entities of cube {}", SectionPos.of(cubeKey), t);
+ 			return null;
+ 		});
+ 	}
+ 
+-	private boolean processChunkUnload(final long chunkKey) {
+-		boolean storeSuccessful = this.storeChunkSections(chunkKey, entity -> entity.getPassengersAndSelf().forEach(this::unloadEntity));
++	private boolean processCubeUnload(final long cubeKey) {
++		boolean storeSuccessful = this.storeCubeSection(cubeKey, entity -> entity.getPassengersAndSelf().forEach(this::unloadEntity));
+ 		if (!storeSuccessful) {
+ 			return false;
+ 		}
+ 
+-		this.chunkLoadStatuses.remove(chunkKey);
++		this.cubeLoadStatuses.remove(cubeKey);
+ 		return true;
+ 	}
+ 
+@@ -226,14 +289,14 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 	}
+ 
+ 	private void processUnloads() {
+-		this.chunksToUnload.removeIf(chunkKey -> this.chunkVisibility.get(chunkKey) != Visibility.HIDDEN ? true : this.processChunkUnload(chunkKey));
++		this.cubesToUnload.removeIf(cubeKey -> this.cubeStatus(cubeKey) != Visibility.HIDDEN ? true : this.processCubeUnload(cubeKey));
+ 	}
+ 
+ 	public void processPendingLoads() {
+-		ChunkEntities<T> loadedChunk;
+-		while ((loadedChunk = this.loadingInbox.poll()) != null) {
+-			loadedChunk.getEntities().forEach(e -> this.addEntity((T)e, true));
+-			this.chunkLoadStatuses.put(loadedChunk.getPos().pack(), PersistentEntitySectionManager.ChunkLoadStatus.LOADED);
++		PersistentEntitySectionManager.CubeEntities<T> loadedCube;
++		while ((loadedCube = this.loadingInbox.poll()) != null) {
++			loadedCube.entities().forEach(e -> this.addEntity((T)e, true));
++			this.cubeLoadStatuses.put(loadedCube.cubeKey(), PersistentEntitySectionManager.ChunkLoadStatus.LOADED);
+ 		}
+ 	}
+ 
+@@ -242,10 +305,11 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 		this.processUnloads();
+ 	}
+ 
+-	private LongSet getAllChunksToSave() {
+-		LongSet result = this.sectionStorage.getAllChunksWithExistingSections();
++	private LongSet getAllCubesToSave() {
++		LongSet result = new LongOpenHashSet();
++		this.sectionStorage.getAllChunksWithExistingSections().forEach(chunkKey -> this.sectionStorage.getExistingSectionPositionsInChunk(chunkKey).forEach(result::add));
+ 
+-		for (Entry<PersistentEntitySectionManager.ChunkLoadStatus> entry : Long2ObjectMaps.fastIterable(this.chunkLoadStatuses)) {
++		for (Entry<PersistentEntitySectionManager.ChunkLoadStatus> entry : Long2ObjectMaps.fastIterable(this.cubeLoadStatuses)) {
+ 			if (entry.getValue() == PersistentEntitySectionManager.ChunkLoadStatus.LOADED) {
+ 				result.add(entry.getLongKey());
+ 			}
+@@ -255,25 +319,25 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 	}
+ 
+ 	public void autoSave() {
+-		this.getAllChunksToSave().forEach(chunkKey -> {
+-			boolean shouldUnload = this.chunkVisibility.get(chunkKey) == Visibility.HIDDEN;
++		this.getAllCubesToSave().forEach(cubeKey -> {
++			boolean shouldUnload = this.cubeStatus(cubeKey) == Visibility.HIDDEN;
+ 			if (shouldUnload) {
+-				this.processChunkUnload(chunkKey);
++				this.processCubeUnload(cubeKey);
+ 			} else {
+-				this.storeChunkSections(chunkKey, e -> {});
++				this.storeCubeSection(cubeKey, e -> {});
+ 			}
+ 		});
+ 	}
+ 
+ 	public void saveAll() {
+-		LongSet chunksToSave = this.getAllChunksToSave();
++		LongSet cubesToSave = this.getAllCubesToSave();
+ 
+-		while (!chunksToSave.isEmpty()) {
++		while (!cubesToSave.isEmpty()) {
+ 			this.permanentStorage.flush(false);
+ 			this.processPendingLoads();
+-			chunksToSave.removeIf(chunkKey -> {
+-				boolean shouldUnload = this.chunkVisibility.get(chunkKey) == Visibility.HIDDEN;
+-				return shouldUnload ? this.processChunkUnload(chunkKey) : this.storeChunkSections(chunkKey, e -> {});
++			cubesToSave.removeIf(cubeKey -> {
++				boolean shouldUnload = this.cubeStatus(cubeKey) == Visibility.HIDDEN;
++				return shouldUnload ? this.processCubeUnload(cubeKey) : this.storeCubeSection(cubeKey, e -> {});
+ 			});
+ 		}
+ 
+@@ -295,7 +359,11 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 	}
+ 
+ 	public boolean canPositionTick(final BlockPos pos) {
+-		return this.chunkVisibility.get(ChunkPos.pack(pos)).isTicking();
++		// DeepWorld (everything-cubic step 18): the position's cube, not its column; a lookup, so no new section region is numbered.
++		long cubeKey = SectionPos.asLongIfKnown(
++			SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ())
++		);
++		return cubeKey != -1L && this.cubeStatus(cubeKey).isTicking();
+ 	}
+ 
+ 	public boolean canPositionTick(final ChunkPos pos) {
+@@ -303,7 +371,26 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 	}
+ 
+ 	public boolean areEntitiesLoaded(final long chunkKey) {
+-		return this.chunkLoadStatuses.get(chunkKey) == PersistentEntitySectionManager.ChunkLoadStatus.LOADED;
++		// DeepWorld (everything-cubic step 18): a column's entities are loaded when those of every cube of it that is visible
++		// are; a column with no visible cube has none loaded.
++		LongSet visibleCubes = this.visibleCubesByChunk.get(chunkKey);
++		if (visibleCubes == null || this.chunkVisibility.get(chunkKey) == Visibility.HIDDEN) {
++			return false;
++		}
++
++		it.unimi.dsi.fastutil.longs.LongIterator cubes = visibleCubes.iterator();
++		while (cubes.hasNext()) {
++			if (!this.areCubeEntitiesLoaded(cubes.nextLong())) {
++				return false;
++			}
++		}
++
++		return true;
++	}
++
++	/** DeepWorld (everything-cubic step 18): whether the entities of cube {@code cubeKey} ({@code SectionPos#asLong}) are loaded. */
++	public boolean areCubeEntitiesLoaded(final long cubeKey) {
++		return this.cubeLoadStatuses.get(cubeKey) == PersistentEntitySectionManager.ChunkLoadStatus.LOADED;
+ 	}
+ 
+ 	public void dumpSections(final Writer output) throws IOException {
+@@ -316,10 +403,11 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 			.addColumn("entity_count")
+ 			.build(output);
+ 		this.sectionStorage.getAllChunksWithExistingSections().forEach(chunkKey -> {
+-			PersistentEntitySectionManager.ChunkLoadStatus loadStatus = this.chunkLoadStatuses.get(chunkKey);
+ 			this.sectionStorage.getExistingSectionPositionsInChunk(chunkKey).forEach(sectionKey -> {
+ 				EntitySection<T> section = this.sectionStorage.getSection(sectionKey);
+ 				if (section != null) {
++					// DeepWorld (everything-cubic step 18): the load status is the cube's.
++					PersistentEntitySectionManager.ChunkLoadStatus loadStatus = this.cubeLoadStatuses.get(sectionKey);
+ 					try {
+ 						csvOutput.writeRow(SectionPos.x(sectionKey), SectionPos.y(sectionKey), SectionPos.z(sectionKey), section.getStatus(), loadStatus, section.size());
+ 					} catch (IOException e) {
+@@ -338,13 +426,13 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 			+ ","
+ 			+ this.sectionStorage.count()
+ 			+ ","
+-			+ this.chunkLoadStatuses.size()
++			+ this.cubeLoadStatuses.size()
+ 			+ ","
+ 			+ this.chunkVisibility.size()
+ 			+ ","
+ 			+ this.loadingInbox.size()
+ 			+ ","
+-			+ this.chunksToUnload.size();
++			+ this.cubesToUnload.size();
+ 	}
+ 
+ 	@VisibleForDebug
+@@ -444,4 +532,8 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
+ 		PENDING,
+ 		LOADED;
+ 	}
++
++	/** DeepWorld (everything-cubic step 18): the entities read from storage for one cube. */
++	private record CubeEntities<T>(long cubeKey, List<T> entities) {
++	}
+ }

@@ -1,0 +1,358 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces.java
+@@ -48,9 +48,9 @@ public class MineshaftPieces {
+ 	private static MineshaftPieces.@Nullable MineShaftPiece createRandomShaftPiece(
+ 		final StructurePiecesBuilder builder,
+ 		final RandomSource random,
+-		final int footX,
+-		final int footY,
+-		final int footZ,
++		final long footX,
++		final long footY,
++		final long footZ,
+ 		final Direction direction,
+ 		final int genDepth,
+ 		final MineshaftStructure.Type type
+@@ -80,9 +80,9 @@ public class MineshaftPieces {
+ 		final StructurePiece startPiece,
+ 		final StructurePiecesBuilder builder,
+ 		final RandomSource random,
+-		final int footX,
+-		final int footY,
+-		final int footZ,
++		final long footX,
++		final long footY,
++		final long footZ,
+ 		final Direction direction,
+ 		final int depth
+ 	) {
+@@ -108,7 +108,7 @@ public class MineshaftPieces {
+ 		private final boolean hasRails;
+ 		private final boolean spiderCorridor;
+ 		private boolean hasPlacedSpider;
+-		private final int numSections;
++		private final long numSections;
+ 
+ 		public MineShaftCorridor(final CompoundTag tag) {
+ 			super(StructurePieceType.MINE_SHAFT_CORRIDOR, tag);
+@@ -124,7 +124,7 @@ public class MineshaftPieces {
+ 			tag.putBoolean("hr", this.hasRails);
+ 			tag.putBoolean("sc", this.spiderCorridor);
+ 			tag.putBoolean("hps", this.hasPlacedSpider);
+-			tag.putInt("Num", this.numSections);
++			tag.putInt("Num", Math.toIntExact(this.numSections));
+ 		}
+ 
+ 		public MineShaftCorridor(
+@@ -142,7 +142,7 @@ public class MineshaftPieces {
+ 		}
+ 
+ 		public static @Nullable BoundingBox findCorridorSize(
+-			final StructurePiecesBuilder builder, final RandomSource random, final int footX, final int footY, final int footZ, final Direction direction
++			final StructurePiecesBuilder builder, final RandomSource random, final long footX, final long footY, final long footZ, final Direction direction
+ 		) {
+ 			for (int corridorLength = random.nextInt(3) + 2; corridorLength > 0; corridorLength--) {
+ 				int blockLength = corridorLength * 5;
+@@ -290,7 +290,7 @@ public class MineshaftPieces {
+ 
+ 			if (depth < 8) {
+ 				if (orientation != Direction.NORTH && orientation != Direction.SOUTH) {
+-					for (int x = this.boundingBox.minX() + 3; x + 3 <= this.boundingBox.maxX(); x += 5) {
++					for (long x = this.boundingBox.minX() + 3; x + 3 <= this.boundingBox.maxX(); x += 5) {
+ 						int selection = random.nextInt(5);
+ 						if (selection == 0) {
+ 							MineshaftPieces.generateAndAddPiece(startPiece, builder, random, x, this.boundingBox.minY(), this.boundingBox.minZ() - 1, Direction.NORTH, depth + 1);
+@@ -299,7 +299,7 @@ public class MineshaftPieces {
+ 						}
+ 					}
+ 				} else {
+-					for (int z = this.boundingBox.minZ() + 3; z + 3 <= this.boundingBox.maxZ(); z += 5) {
++					for (long z = this.boundingBox.minZ() + 3; z + 3 <= this.boundingBox.maxZ(); z += 5) {
+ 						int selection = random.nextInt(5);
+ 						if (selection == 0) {
+ 							MineshaftPieces.generateAndAddPiece(startPiece, builder, random, this.boundingBox.minX() - 1, this.boundingBox.minY(), z, Direction.WEST, depth + 1);
+@@ -316,9 +316,9 @@ public class MineshaftPieces {
+ 			final WorldGenLevel level,
+ 			final BoundingBox chunkBB,
+ 			final RandomSource random,
+-			final int x,
++			final long x,
+ 			final int y,
+-			final int z,
++			final long z,
+ 			final ResourceKey<LootTable> lootTable
+ 		) {
+ 			BlockPos pos = this.getWorldPos(x, y, z);
+@@ -353,7 +353,7 @@ public class MineshaftPieces {
+ 				int x1 = 2;
+ 				int y0 = 0;
+ 				int y1 = 2;
+-				int length = this.numSections * 5 - 1;
++				long length = this.numSections * 5 - 1;
+ 				BlockState planks = this.type.getPlanksState();
+ 				this.generateBox(level, chunkBB, 0, 0, 0, 2, 1, length, CAVE_AIR, CAVE_AIR, false);
+ 				this.generateMaybeBox(level, chunkBB, random, 0.8F, 0, 2, 0, 2, 2, length, CAVE_AIR, CAVE_AIR, false, false);
+@@ -403,7 +403,7 @@ public class MineshaftPieces {
+ 				int supportPillarIndent = 2;
+ 				this.placeDoubleLowerOrUpperSupport(level, chunkBB, 0, -1, 2);
+ 				if (this.numSections > 1) {
+-					int lastSupportPillar = length - 2;
++					long lastSupportPillar = length - 2;
+ 					this.placeDoubleLowerOrUpperSupport(level, chunkBB, 0, -1, lastSupportPillar);
+ 				}
+ 
+@@ -421,7 +421,7 @@ public class MineshaftPieces {
+ 			}
+ 		}
+ 
+-		private void placeDoubleLowerOrUpperSupport(final WorldGenLevel level, final BoundingBox chunkBB, final int x, final int y, final int z) {
++		private void placeDoubleLowerOrUpperSupport(final WorldGenLevel level, final BoundingBox chunkBB, final int x, final int y, final long z) {
+ 			BlockState woodBlock = this.type.getWoodState();
+ 			BlockState plankBlock = this.type.getPlanksState();
+ 			if (this.getBlock(level, x, y, z, chunkBB).is(plankBlock.getBlock())) {
+@@ -437,9 +437,10 @@ public class MineshaftPieces {
+ 		protected void fillColumnDown(final WorldGenLevel level, final BlockState columnState, final int x, final int startY, final int z, final BoundingBox chunkBB) {
+ 			BlockPos.MutableBlockPos pos = this.getWorldPos(x, startY, z);
+ 			if (chunkBB.isInside(pos)) {
+-				int worldY = pos.getY();
++				long worldY = pos.getY();
++				long scanFloor = level.scanFloor(worldY);
+ 
+-				while (this.isReplaceableByStructures(level.getBlockState(pos)) && pos.getY() > level.getMinY() + 1) {
++				while (this.isReplaceableByStructures(level.getBlockState(pos)) && pos.getY() > scanFloor + 1) {
+ 					pos.move(Direction.DOWN);
+ 				}
+ 
+@@ -453,11 +454,11 @@ public class MineshaftPieces {
+ 		}
+ 
+ 		protected void fillPillarDownOrChainUp(
+-			final WorldGenLevel level, final BlockState pillarState, final int x, final int y, final int z, final BoundingBox chunkBB
++			final WorldGenLevel level, final BlockState pillarState, final int x, final int y, final long z, final BoundingBox chunkBB
+ 		) {
+ 			BlockPos.MutableBlockPos pos = this.getWorldPos(x, y, z);
+ 			if (chunkBB.isInside(pos)) {
+-				int worldY = pos.getY();
++				long worldY = pos.getY();
+ 				int distanceFromWorldY = 1;
+ 				boolean checkBelow = true;
+ 
+@@ -491,9 +492,9 @@ public class MineshaftPieces {
+ 		}
+ 
+ 		private static void fillColumnBetween(
+-			final WorldGenLevel level, final BlockState pillarState, final BlockPos.MutableBlockPos pos, final int bottomInclusive, final int topExclusive
++			final WorldGenLevel level, final BlockState pillarState, final BlockPos.MutableBlockPos pos, final long bottomInclusive, final long topExclusive
+ 		) {
+-			for (int pillarY = bottomInclusive; pillarY < topExclusive; pillarY++) {
++			for (long pillarY = bottomInclusive; pillarY < topExclusive; pillarY++) {
+ 				level.setBlock(pos.setY(pillarY), pillarState, 2);
+ 			}
+ 		}
+@@ -580,7 +581,7 @@ public class MineshaftPieces {
+ 		}
+ 
+ 		public static @Nullable BoundingBox findCrossing(
+-			final StructurePiecesBuilder builder, final RandomSource random, final int footX, final int footY, final int footZ, final Direction direction
++			final StructurePiecesBuilder builder, final RandomSource random, final long footX, final long footY, final long footZ, final Direction direction
+ 		) {
+ 			int y1;
+ 			if (random.nextInt(4) == 0) {
+@@ -786,17 +787,17 @@ public class MineshaftPieces {
+ 				this.placeSupportPillar(level, chunkBB, this.boundingBox.minX() + 1, this.boundingBox.minY(), this.boundingBox.maxZ() - 1, this.boundingBox.maxY());
+ 				this.placeSupportPillar(level, chunkBB, this.boundingBox.maxX() - 1, this.boundingBox.minY(), this.boundingBox.minZ() + 1, this.boundingBox.maxY());
+ 				this.placeSupportPillar(level, chunkBB, this.boundingBox.maxX() - 1, this.boundingBox.minY(), this.boundingBox.maxZ() - 1, this.boundingBox.maxY());
+-				int y = this.boundingBox.minY() - 1;
++				long y = this.boundingBox.minY() - 1;
+ 
+-				for (int x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
+-					for (int z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
++				for (long x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
++					for (long z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
+ 						this.setPlanksBlock(level, chunkBB, planks, x, y, z);
+ 					}
+ 				}
+ 			}
+ 		}
+ 
+-		private void placeSupportPillar(final WorldGenLevel level, final BoundingBox chunkBB, final int x, final int y0, final int z, final int y1) {
++		private void placeSupportPillar(final WorldGenLevel level, final BoundingBox chunkBB, final long x, final long y0, final long z, final long y1) {
+ 			if (!this.getBlock(level, x, y1 + 1, z, chunkBB).isAir()) {
+ 				this.generateBox(level, chunkBB, x, y0, z, x, y1, z, this.type.getPlanksState(), CAVE_AIR, false);
+ 			}
+@@ -817,7 +818,7 @@ public class MineshaftPieces {
+ 		}
+ 
+ 		@Override
+-		protected boolean canBeReplaced(final LevelReader level, final int x, final int y, final int z, final BoundingBox chunkBB) {
++		protected boolean canBeReplaced(final LevelReader level, final long x, final long y, final long z, final BoundingBox chunkBB) {
+ 			BlockState state = this.getBlock(level, x, y, z, chunkBB);
+ 			return !state.is(this.type.getPlanksState().getBlock())
+ 				&& !state.is(this.type.getWoodState().getBlock())
+@@ -841,19 +842,19 @@ public class MineshaftPieces {
+ 		}
+ 
+ 		protected boolean isInInvalidLocation(final LevelAccessor level, final BoundingBox chunkBB) {
+-			int x0 = Math.max(this.boundingBox.minX() - 1, chunkBB.minX());
+-			int y0 = Math.max(this.boundingBox.minY() - 1, chunkBB.minY());
+-			int z0 = Math.max(this.boundingBox.minZ() - 1, chunkBB.minZ());
+-			int x1 = Math.min(this.boundingBox.maxX() + 1, chunkBB.maxX());
+-			int y1 = Math.min(this.boundingBox.maxY() + 1, chunkBB.maxY());
+-			int z1 = Math.min(this.boundingBox.maxZ() + 1, chunkBB.maxZ());
++			long x0 = Math.max(this.boundingBox.minX() - 1, chunkBB.minX());
++			long y0 = Math.max(this.boundingBox.minY() - 1, chunkBB.minY());
++			long z0 = Math.max(this.boundingBox.minZ() - 1, chunkBB.minZ());
++			long x1 = Math.min(this.boundingBox.maxX() + 1, chunkBB.maxX());
++			long y1 = Math.min(this.boundingBox.maxY() + 1, chunkBB.maxY());
++			long z1 = Math.min(this.boundingBox.maxZ() + 1, chunkBB.maxZ());
+ 			BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+ 			if (level.getBiome(blockPos).is(BiomeTags.MINESHAFT_BLOCKING)) {
+ 				return true;
+ 			}
+ 
+-			for (int x = x0; x <= x1; x++) {
+-				for (int z = z0; z <= z1; z++) {
++			for (long x = x0; x <= x1; x++) {
++				for (long z = z0; z <= z1; z++) {
+ 					if (level.getBlockState(blockPos.set(x, y0, z)).liquid()) {
+ 						return true;
+ 					}
+@@ -864,8 +865,8 @@ public class MineshaftPieces {
+ 				}
+ 			}
+ 
+-			for (int x = x0; x <= x1; x++) {
+-				for (int y = y0; y <= y1; y++) {
++			for (long x = x0; x <= x1; x++) {
++				for (long y = y0; y <= y1; y++) {
+ 					if (level.getBlockState(blockPos.set(x, y, z0)).liquid()) {
+ 						return true;
+ 					}
+@@ -876,8 +877,8 @@ public class MineshaftPieces {
+ 				}
+ 			}
+ 
+-			for (int z = z0; z <= z1; z++) {
+-				for (int y = y0; y <= y1; y++) {
++			for (long z = z0; z <= z1; z++) {
++				for (long y = y0; y <= y1; y++) {
+ 					if (level.getBlockState(blockPos.set(x0, y, z)).liquid()) {
+ 						return true;
+ 					}
+@@ -891,7 +892,7 @@ public class MineshaftPieces {
+ 			return false;
+ 		}
+ 
+-		protected void setPlanksBlock(final WorldGenLevel level, final BoundingBox chunkBB, final BlockState planksBlock, final int x, final int y, final int z) {
++		protected void setPlanksBlock(final WorldGenLevel level, final BoundingBox chunkBB, final BlockState planksBlock, final long x, final long y, final long z) {
+ 			if (this.isInterior(level, x, y, z, chunkBB)) {
+ 				BlockPos pos = this.getWorldPos(x, y, z);
+ 				BlockState existingState = level.getBlockState(pos);
+@@ -905,7 +906,7 @@ public class MineshaftPieces {
+ 	public static class MineShaftRoom extends MineshaftPieces.MineShaftPiece {
+ 		private final List<BoundingBox> childEntranceBoxes = Lists.newLinkedList();
+ 
+-		public MineShaftRoom(final int genDepth, final RandomSource random, final int west, final int north, final MineshaftStructure.Type type) {
++		public MineShaftRoom(final int genDepth, final RandomSource random, final long west, final long north, final MineshaftStructure.Type type) {
+ 			super(
+ 				StructurePieceType.MINE_SHAFT_ROOM,
+ 				genDepth,
+@@ -923,7 +924,7 @@ public class MineshaftPieces {
+ 		@Override
+ 		public void addChildren(final StructurePiece startPiece, final StructurePiecesBuilder builder, final RandomSource random) {
+ 			int depth = this.getGenDepth();
+-			int heightSpace = this.boundingBox.getYSpan() - 3 - 1;
++			long heightSpace = this.boundingBox.getYSpan() - 3 - 1;
+ 			if (heightSpace <= 0) {
+ 				heightSpace = 1;
+ 			}
+@@ -931,7 +932,7 @@ public class MineshaftPieces {
+ 			int pos = 0;
+ 
+ 			while (pos < this.boundingBox.getXSpan()) {
+-				pos += random.nextInt(this.boundingBox.getXSpan());
++				pos += random.nextInt(Math.toIntExact(this.boundingBox.getXSpan()));
+ 				if (pos + 3 > this.boundingBox.getXSpan()) {
+ 					break;
+ 				}
+@@ -941,7 +942,7 @@ public class MineshaftPieces {
+ 					builder,
+ 					random,
+ 					this.boundingBox.minX() + pos,
+-					this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
++					this.boundingBox.minY() + random.nextInt(Math.toIntExact(heightSpace)) + 1,
+ 					this.boundingBox.minZ() - 1,
+ 					Direction.NORTH,
+ 					depth
+@@ -958,7 +959,7 @@ public class MineshaftPieces {
+ 			pos = 0;
+ 
+ 			while (pos < this.boundingBox.getXSpan()) {
+-				pos += random.nextInt(this.boundingBox.getXSpan());
++				pos += random.nextInt(Math.toIntExact(this.boundingBox.getXSpan()));
+ 				if (pos + 3 > this.boundingBox.getXSpan()) {
+ 					break;
+ 				}
+@@ -968,7 +969,7 @@ public class MineshaftPieces {
+ 					builder,
+ 					random,
+ 					this.boundingBox.minX() + pos,
+-					this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
++					this.boundingBox.minY() + random.nextInt(Math.toIntExact(heightSpace)) + 1,
+ 					this.boundingBox.maxZ() + 1,
+ 					Direction.SOUTH,
+ 					depth
+@@ -985,7 +986,7 @@ public class MineshaftPieces {
+ 			pos = 0;
+ 
+ 			while (pos < this.boundingBox.getZSpan()) {
+-				pos += random.nextInt(this.boundingBox.getZSpan());
++				pos += random.nextInt(Math.toIntExact(this.boundingBox.getZSpan()));
+ 				if (pos + 3 > this.boundingBox.getZSpan()) {
+ 					break;
+ 				}
+@@ -995,7 +996,7 @@ public class MineshaftPieces {
+ 					builder,
+ 					random,
+ 					this.boundingBox.minX() - 1,
+-					this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
++					this.boundingBox.minY() + random.nextInt(Math.toIntExact(heightSpace)) + 1,
+ 					this.boundingBox.minZ() + pos,
+ 					Direction.WEST,
+ 					depth
+@@ -1012,7 +1013,7 @@ public class MineshaftPieces {
+ 			pos = 0;
+ 
+ 			while (pos < this.boundingBox.getZSpan()) {
+-				pos += random.nextInt(this.boundingBox.getZSpan());
++				pos += random.nextInt(Math.toIntExact(this.boundingBox.getZSpan()));
+ 				if (pos + 3 > this.boundingBox.getZSpan()) {
+ 					break;
+ 				}
+@@ -1022,7 +1023,7 @@ public class MineshaftPieces {
+ 					builder,
+ 					random,
+ 					this.boundingBox.maxX() + 1,
+-					this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
++					this.boundingBox.minY() + random.nextInt(Math.toIntExact(heightSpace)) + 1,
+ 					this.boundingBox.minZ() + pos,
+ 					Direction.EAST,
+ 					depth
+@@ -1094,7 +1095,7 @@ public class MineshaftPieces {
+ 		}
+ 
+ 		@Override
+-		public void move(final int dx, final int dy, final int dz) {
++		public void move(final long dx, final long dy, final long dz) {
+ 			super.move(dx, dy, dz);
+ 
+ 			for (BoundingBox bb : this.childEntranceBoxes) {
+@@ -1120,7 +1121,7 @@ public class MineshaftPieces {
+ 		}
+ 
+ 		public static @Nullable BoundingBox findStairs(
+-			final StructurePiecesBuilder builder, final RandomSource random, final int footX, final int footY, final int footZ, final Direction direction
++			final StructurePiecesBuilder builder, final RandomSource random, final long footX, final long footY, final long footZ, final Direction direction
+ 		) {
+ 			BoundingBox box = switch (direction) {
+ 				default -> new BoundingBox(0, -5, -8, 2, 2, 0);

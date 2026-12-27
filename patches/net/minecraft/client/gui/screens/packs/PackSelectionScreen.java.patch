@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java
++++ b/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java
+@@ -220,7 +220,7 @@ public class PackSelectionScreen extends Screen {
+ 					try {
+ 						Util.copyBetweenDirs(pack.getParent(), targetDir, path);
+ 					} catch (IOException e) {
+-						LOGGER.warn("Failed to copy datapack file  from {} to {}", path, targetDir, ex);
++						LOGGER.warn("Failed to copy datapack file  from {} to {}", path, targetDir, e);
+ 						showErrorToast.setTrue();
+ 					}
+ 				});

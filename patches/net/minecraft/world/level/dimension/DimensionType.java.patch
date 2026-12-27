@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/dimension/DimensionType.java
++++ b/net/minecraft/world/level/dimension/DimensionType.java
+@@ -43,7 +43,9 @@ public record DimensionType(
+ 	HolderSet<Timeline> timelines,
+ 	Optional<Holder<WorldClock>> defaultClock
+ ) {
+-	public static final int BITS_FOR_Y = BlockPos.PACKED_Y_LENGTH;
++	// DeepWorld (Goal 5): vanilla's 12 bits, the limit of a dimension type's own height (the generated range); a block node's
++	// layout no longer sets it.
++	public static final int BITS_FOR_Y = 12;
+ 	public static final int MIN_HEIGHT = 16;
+ 	public static final int Y_SIZE = (1 << BITS_FOR_Y) - 32;
+ 	public static final int MAX_Y = (Y_SIZE >> 1) - 1;

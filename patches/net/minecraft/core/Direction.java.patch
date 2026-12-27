@@ -1,0 +1,61 @@
+--- a/net/minecraft/core/Direction.java
++++ b/net/minecraft/core/Direction.java
+@@ -253,18 +253,21 @@ public enum Direction implements Directional, StringRepresentable {
+ 	}
+ 
+ 	@Override
+-	public int getStepX() {
+-		return this.normal.getX();
++	public long getStepX() {
++		// DeepWorld (Goal 5): a step is -1, 0 or 1, an int whatever a coordinate is.
++		return (int)this.normal.getX();
+ 	}
+ 
+ 	@Override
+-	public int getStepY() {
+-		return this.normal.getY();
++	public long getStepY() {
++		// DeepWorld (Goal 5): a step is -1, 0 or 1, an int whatever a coordinate is.
++		return (int)this.normal.getY();
+ 	}
+ 
+ 	@Override
+-	public int getStepZ() {
+-		return this.normal.getZ();
++	public long getStepZ() {
++		// DeepWorld (Goal 5): a step is -1, 0 or 1, an int whatever a coordinate is.
++		return (int)this.normal.getZ();
+ 	}
+ 
+ 	@Override
+@@ -340,10 +343,10 @@ public enum Direction implements Directional, StringRepresentable {
+ 	}
+ 
+ 	@Contract("_,_,_,!null->!null;_,_,_,_->_")
+-	public static @Nullable Direction getNearest(final int x, final int y, final int z, final @Nullable Direction orElse) {
+-		int absX = Math.abs(x);
+-		int absY = Math.abs(y);
+-		int absZ = Math.abs(z);
++	public static @Nullable Direction getNearest(final long x, final long y, final long z, final @Nullable Direction orElse) {
++		long absX = Math.abs(x);
++		long absY = Math.abs(y);
++		long absZ = Math.abs(z);
+ 		if (absX > absZ && absX > absY) {
+ 			return x < 0 ? WEST : EAST;
+ 		} else if (absZ > absX && absZ > absY) {
+@@ -489,6 +492,15 @@ public enum Direction implements Directional, StringRepresentable {
+ 			};
+ 		}
+ 
++		// DeepWorld (Goal 5): for coordinates, which are longs.
++		public long choose(final long x, final long y, final long z) {
++			return switch (this) {
++				case X -> x;
++				case Y -> y;
++				case Z -> z;
++			};
++		}
++
+ 		public double choose(final double x, final double y, final double z) {
+ 			return switch (this) {
+ 				case X -> x;

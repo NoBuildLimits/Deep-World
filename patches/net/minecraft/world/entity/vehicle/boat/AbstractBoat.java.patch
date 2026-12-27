@@ -1,0 +1,157 @@
+--- a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
++++ b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
+@@ -409,21 +409,26 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
+ 	}
+ 
+ 	public float getWaterLevelAbove() {
++		return (float)this.waterLevelAbove();
++	}
++
++	// DeepWorld: in doubles; a block's Y as a float is blocks off beyond 16 777 216.
++	private double waterLevelAbove() {
+ 		AABB aabb = this.getBoundingBox();
+-		int minX = Mth.floor(aabb.minX);
+-		int maxX = Mth.ceil(aabb.maxX);
+-		int minY = Mth.floor(aabb.maxY);
+-		int maxY = Mth.ceil(aabb.maxY - this.lastYd);
+-		int minZ = Mth.floor(aabb.minZ);
+-		int maxZ = Mth.ceil(aabb.maxZ);
++		long minX = Mth.lfloor(aabb.minX);
++		long maxX = Mth.ceilLong(aabb.maxX);
++		long minY = Mth.lfloor(aabb.maxY);
++		long maxY = Mth.ceilLong(aabb.maxY - this.lastYd);
++		long minZ = Mth.lfloor(aabb.minZ);
++		long maxZ = Mth.ceilLong(aabb.maxZ);
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 
+ 		label39:
+-		for (int y = minY; y < maxY; y++) {
++		for (long y = minY; y < maxY; y++) {
+ 			float blockHeight = 0.0F;
+ 
+-			for (int x = minX; x < maxX; x++) {
+-				for (int z = minZ; z < maxZ; z++) {
++			for (long x = minX; x < maxX; x++) {
++				for (long z = minZ; z < maxZ; z++) {
+ 					pos.set(x, y, z);
+ 					FluidState fluidState = this.level().getFluidState(pos);
+ 					if (fluidState.is(FluidTags.WATER)) {
+@@ -437,32 +442,32 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
+ 			}
+ 
+ 			if (blockHeight < 1.0F) {
+-				return pos.getY() + blockHeight;
++				return (double)pos.getY() + blockHeight;
+ 			}
+ 		}
+ 
+-		return maxY + 1;
++		return maxY + 1.0;
+ 	}
+ 
+ 	public float getGroundFriction() {
+ 		AABB bb = this.getBoundingBox();
+ 		AABB box = new AABB(bb.minX, bb.minY - 0.001, bb.minZ, bb.maxX, bb.minY, bb.maxZ);
+-		int x0 = Mth.floor(box.minX) - 1;
+-		int x1 = Mth.ceil(box.maxX) + 1;
+-		int y0 = Mth.floor(box.minY) - 1;
+-		int y1 = Mth.ceil(box.maxY) + 1;
+-		int z0 = Mth.floor(box.minZ) - 1;
+-		int z1 = Mth.ceil(box.maxZ) + 1;
++		long x0 = Mth.lfloor(box.minX) - 1;
++		long x1 = Mth.ceilLong(box.maxX) + 1;
++		long y0 = Mth.lfloor(box.minY) - 1;
++		long y1 = Mth.ceilLong(box.maxY) + 1;
++		long z0 = Mth.lfloor(box.minZ) - 1;
++		long z1 = Mth.ceilLong(box.maxZ) + 1;
+ 		VoxelShape boatShape = Shapes.create(box);
+ 		float friction = 0.0F;
+ 		int count = 0;
+ 		BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+ 
+-		for (int x = x0; x < x1; x++) {
+-			for (int z = z0; z < z1; z++) {
++		for (long x = x0; x < x1; x++) {
++			for (long z = z0; z < z1; z++) {
+ 				int edges = (x != x0 && x != x1 - 1 ? 0 : 1) + (z != z0 && z != z1 - 1 ? 0 : 1);
+ 				if (edges != 2) {
+-					for (int y = y0; y < y1; y++) {
++					for (long y = y0; y < y1; y++) {
+ 						if (edges <= 0 || y != y0 && y != y1 - 1) {
+ 							blockPos.set(x, y, z);
+ 							BlockState blockState = this.level().getBlockState(blockPos);
+@@ -482,23 +487,23 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
+ 
+ 	private boolean checkInWater() {
+ 		AABB bb = this.getBoundingBox();
+-		int minX = Mth.floor(bb.minX);
+-		int maxX = Mth.ceil(bb.maxX);
+-		int minY = Mth.floor(bb.minY);
+-		int maxY = Mth.ceil(bb.minY + 0.001);
+-		int minZ = Mth.floor(bb.minZ);
+-		int maxZ = Mth.ceil(bb.maxZ);
++		long minX = Mth.lfloor(bb.minX);
++		long maxX = Mth.ceilLong(bb.maxX);
++		long minY = Mth.lfloor(bb.minY);
++		long maxY = Mth.ceilLong(bb.minY + 0.001);
++		long minZ = Mth.lfloor(bb.minZ);
++		long maxZ = Mth.ceilLong(bb.maxZ);
+ 		boolean inWater = false;
+ 		this.waterLevel = -Double.MAX_VALUE;
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 
+-		for (int x = minX; x < maxX; x++) {
+-			for (int y = minY; y < maxY; y++) {
+-				for (int z = minZ; z < maxZ; z++) {
++		for (long x = minX; x < maxX; x++) {
++			for (long y = minY; y < maxY; y++) {
++				for (long z = minZ; z < maxZ; z++) {
+ 					pos.set(x, y, z);
+ 					FluidState fluidState = this.level().getFluidState(pos);
+ 					if (fluidState.is(FluidTags.WATER)) {
+-						float height = y + fluidState.getHeight(this.level(), pos);
++						double height = (double)y + fluidState.getHeight(this.level(), pos);
+ 						this.waterLevel = Math.max(height, this.waterLevel);
+ 						inWater |= bb.minY < height;
+ 					}
+@@ -512,21 +517,21 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
+ 	private AbstractBoat.@Nullable Status isUnderwater() {
+ 		AABB aabb = this.getBoundingBox();
+ 		double maxY = aabb.maxY + 0.001;
+-		int x0 = Mth.floor(aabb.minX);
+-		int x1 = Mth.ceil(aabb.maxX);
+-		int y0 = Mth.floor(aabb.maxY);
+-		int y1 = Mth.ceil(maxY);
+-		int z0 = Mth.floor(aabb.minZ);
+-		int z1 = Mth.ceil(aabb.maxZ);
++		long x0 = Mth.lfloor(aabb.minX);
++		long x1 = Mth.ceilLong(aabb.maxX);
++		long y0 = Mth.lfloor(aabb.maxY);
++		long y1 = Mth.ceilLong(maxY);
++		long z0 = Mth.lfloor(aabb.minZ);
++		long z1 = Mth.ceilLong(aabb.maxZ);
+ 		boolean underWater = false;
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 
+-		for (int x = x0; x < x1; x++) {
+-			for (int y = y0; y < y1; y++) {
+-				for (int z = z0; z < z1; z++) {
++		for (long x = x0; x < x1; x++) {
++			for (long y = y0; y < y1; y++) {
++				for (long z = z0; z < z1; z++) {
+ 					pos.set(x, y, z);
+ 					FluidState fluidState = this.level().getFluidState(pos);
+-					if (fluidState.is(FluidTags.WATER) && maxY < pos.getY() + fluidState.getHeight(this.level(), pos)) {
++					if (fluidState.is(FluidTags.WATER) && maxY < (double)pos.getY() + fluidState.getHeight(this.level(), pos)) {
+ 						if (!fluidState.isSource()) {
+ 							return AbstractBoat.Status.UNDER_FLOWING_WATER;
+ 						}
+@@ -551,7 +556,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
+ 		float invFriction = 0.05F;
+ 		if (this.oldStatus == AbstractBoat.Status.IN_AIR && this.status != AbstractBoat.Status.IN_AIR && this.status != AbstractBoat.Status.ON_LAND) {
+ 			this.waterLevel = this.getY(1.0);
+-			double targetY = this.getWaterLevelAbove() - this.getBbHeight() + 0.101;
++			double targetY = this.waterLevelAbove() - this.getBbHeight() + 0.101;
+ 			if (this.level().noCollision(this, this.getBoundingBox().move(0.0, targetY - this.getY(), 0.0))) {
+ 				this.setPos(this.getX(), targetY, this.getZ());
+ 				this.setDeltaMovement(this.getDeltaMovement().multiply(1.0, 0.0, 1.0));

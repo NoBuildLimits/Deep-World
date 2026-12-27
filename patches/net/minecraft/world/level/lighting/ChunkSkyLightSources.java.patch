@@ -1,0 +1,464 @@
+--- a/net/minecraft/world/level/lighting/ChunkSkyLightSources.java
++++ b/net/minecraft/world/level/lighting/ChunkSkyLightSources.java
+@@ -1,140 +1,281 @@
+ package net.minecraft.world.level.lighting;
+ 
++import io.github.leanderk007.deepworld.core.chunk.SurfaceTracker;
++import io.github.leanderk007.deepworld.core.world.VerticalExtent;
++import java.util.Map;
++import java.util.function.Predicate;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+-import net.minecraft.core.SectionPos;
+-import net.minecraft.util.BitStorage;
+-import net.minecraft.util.Mth;
+-import net.minecraft.util.SimpleBitStorage;
+ import net.minecraft.world.level.BlockGetter;
+ import net.minecraft.world.level.LevelHeightAccessor;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.chunk.ChunkAccess;
+ import net.minecraft.world.level.chunk.LevelChunkSection;
++import net.minecraft.world.level.levelgen.Heightmap;
+ import net.minecraft.world.phys.shapes.Shapes;
+ import net.minecraft.world.phys.shapes.VoxelShape;
+ 
+ public class ChunkSkyLightSources {
+ 	private static final int SIZE = 16;
+-	public static final int NEGATIVE_INFINITY = Integer.MIN_VALUE;
+-	private final int minY;
+-	private final BitStorage heightmap;
++	public static final long NEGATIVE_INFINITY = Long.MIN_VALUE;
++	/**
++	 * DeepWorld (everything-cubic step 16, Q5): the light-blocking kinds of the X/Z's surface index, which the sources come
++	 * from. Vanilla's edge between two blocks is closed when the lower block dampens light or the two faces that meet there
++	 * cover the face between them. So: a block that closes the edge above it on its own (it dampens light, or its upper face
++	 * is full), a block that closes the edge below it on its own (a full lower face), and a block with any lower face, the
++	 * only kind of block that can close an edge together with the block below it. SAVE: storage format 7, in the 2D data's
++	 * surface part and each cube's contributions.
++	 */
++	public static final String CLOSES_ABOVE = "deepworld:sky_closes_above";
++	public static final String CLOSES_BELOW = "deepworld:sky_closes_below";
++	public static final String LOWER_FACE = "deepworld:sky_lower_face";
++	private static final String[] KINDS = {CLOSES_ABOVE, CLOSES_BELOW, LOWER_FACE};
++	private static final java.util.List<Predicate<BlockState>> MATCHES = java.util.List.of(
++		ChunkSkyLightSources::closesAbove, ChunkSkyLightSources::closesBelow, ChunkSkyLightSources::hasLowerFace
++	);
++	private final long minY;
++	// DeepWorld (Goal 4, "Daylight"): the sources span whatever the accessor spans, which for a chunk is its extent, not
++	// the generated range: a block anywhere in the column can stand between a position and the sky. One long per x/z, the lowest Y
++	// that sees the sky (vanilla packs the same numbers into a BitStorage), worked out from the index below.
++	private final long[] lowestSourceYs = new long[256];
++	// DeepWorld (everything-cubic step 16, Q5): this X/Z's part of the surface index for the kinds above, by KINDS. Held
++	// with the chunk, stored in its 2D data and fed by its cubes' contributions, so stored cubes that are not in memory
++	// still shade what lies below them, and no cube is read to find a source. Not known (a proto-chunk before its light, a
++	// client, an X/Z stored without it) until set or built from the cubes in memory (fillFrom).
++	private final VerticalExtent extent;
++	private final SurfaceTracker[] index = new SurfaceTracker[KINDS.length];
++	private boolean indexKnown;
++	// DeepWorld (Goal 4): whether a value changed since the server last sent these sources to the clients, which take
++	// them from the server instead of working them out from the cubes they happen to hold.
++	private boolean changedForClients;
+ 	private final BlockPos.MutableBlockPos mutablePos1 = new BlockPos.MutableBlockPos();
+-	private final BlockPos.MutableBlockPos mutablePos2 = new BlockPos.MutableBlockPos();
+ 
+ 	public ChunkSkyLightSources(final LevelHeightAccessor level) {
+ 		this.minY = level.getMinY() - 1;
+-		int maxY = level.getMaxY() + 1;
+-		int bits = Mth.ceillog2(maxY - this.minY + 1);
+-		this.heightmap = new SimpleBitStorage(bits, 256);
++		this.extent = VerticalExtent.ofSections(VerticalExtent.sectionOf(level.getMinY()), VerticalExtent.sectionOf(level.getMaxY()));
++		for (int kind = 0; kind < KINDS.length; kind++) {
++			this.index[kind] = new SurfaceTracker(this.extent);
++		}
++
++		java.util.Arrays.fill(this.lowestSourceYs, this.minY);
+ 	}
+ 
+-	public void fillFrom(final ChunkAccess chunk) {
+-		int maxSectionIndex = chunk.getHighestFilledSectionIndex();
+-		if (maxSectionIndex == -1) {
+-			this.fill(this.minY);
+-		} else {
+-			for (int z = 0; z < 16; z++) {
+-				for (int x = 0; x < 16; x++) {
+-					int initialEdgeY = Math.max(this.findLowestSourceY(chunk, maxSectionIndex, x, z), this.minY);
+-					this.set(index(x, z), initialEdgeY);
+-				}
++	/** DeepWorld (step 16): whether {@code state}, the lower block of an edge, closes it whatever lies above. */
++	public static boolean closesAbove(final BlockState state) {
++		return state.getLightDampening() != 0 || Shapes.faceShapeOccludes(Shapes.empty(), LightEngine.getOcclusionShape(state, Direction.UP));
++	}
++
++	/** DeepWorld (step 16): whether {@code state}, the upper block of an edge, closes it whatever lies below. */
++	public static boolean closesBelow(final BlockState state) {
++		return Shapes.faceShapeOccludes(LightEngine.getOcclusionShape(state, Direction.DOWN), Shapes.empty());
++	}
++
++	/** DeepWorld (step 16): whether {@code state} has a lower face that can close an edge, alone or with the block below. */
++	public static boolean hasLowerFace(final BlockState state) {
++		return !LightEngine.getOcclusionShape(state, Direction.DOWN).isEmpty();
++	}
++
++	/** DeepWorld (step 16): whether {@code kind} is one of the index kinds the sources come from. */
++	public static boolean isIndexKind(final String kind) {
++		for (String own : KINDS) {
++			if (own.equals(kind)) {
++				return true;
+ 			}
+ 		}
++
++		return false;
+ 	}
+ 
+-	private int findLowestSourceY(final ChunkAccess chunk, final int topSectionIndex, final int x, final int z) {
+-		int topY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(topSectionIndex) + 1);
+-		BlockPos.MutableBlockPos topPos = this.mutablePos1.set(x, topY, z);
+-		BlockPos.MutableBlockPos bottomPos = this.mutablePos2.setWithOffset(topPos, Direction.DOWN);
+-		BlockState topState = Blocks.AIR.defaultBlockState();
+-
+-		for (int sectionIndex = topSectionIndex; sectionIndex >= 0; sectionIndex--) {
+-			LevelChunkSection section = chunk.getSection(sectionIndex);
+-			if (section.hasOnlyAir()) {
+-				topState = Blocks.AIR.defaultBlockState();
+-				int sectionY = chunk.getSectionYFromSectionIndex(sectionIndex);
+-				topPos.setY(SectionPos.sectionToBlockCoord(sectionY));
+-				bottomPos.setY(topPos.getY() - 1);
+-			} else {
+-				for (int y = 15; y >= 0; y--) {
+-					BlockState bottomState = section.getBlockState(x, y, z);
+-					if (isEdgeOccluded(topState, bottomState)) {
+-						return topPos.getY();
+-					}
++	/** DeepWorld (step 16): what {@code section} gives the index of its X/Z for the sources' kinds, read from its blocks only. */
++	public static Map<String, SurfaceTracker.Contribution> contributions(final LevelChunkSection section) {
++		Map<String, SurfaceTracker.Contribution> byKind = new java.util.TreeMap<>();
++		for (int kind = 0; kind < KINDS.length; kind++) {
++			byKind.put(KINDS[kind], Heightmap.contribution(section, MATCHES.get(kind)));
++		}
+ 
+-					topState = bottomState;
+-					topPos.set(bottomPos);
+-					bottomPos.move(Direction.DOWN);
+-				}
++		return byKind;
++	}
++
++	/**
++	 * DeepWorld (step 16): takes the sources' kinds of a stored index ({@code byKind}, the trackers taken as they are) as
++	 * this X/Z's index. An index that lacks one of them, or covers another extent, is not taken: the sources are then
++	 * built from the cubes in memory ({@link #fillFrom}).
++	 */
++	public void setIndex(final Map<String, SurfaceTracker> byKind) {
++		SurfaceTracker[] taken = new SurfaceTracker[KINDS.length];
++		for (int kind = 0; kind < KINDS.length; kind++) {
++			taken[kind] = byKind.get(KINDS[kind]);
++			if (taken[kind] == null || !taken[kind].extent().equals(this.extent)) {
++				return;
+ 			}
+ 		}
+ 
+-		return this.minY;
++		System.arraycopy(taken, 0, this.index, 0, KINDS.length);
++		this.indexKnown = true;
+ 	}
+ 
+-	public boolean update(final BlockGetter level, final int x, final int y, final int z) {
+-		int upperEdgeY = y + 1;
+-		int index = index(x, z);
+-		int currentLowestSourceY = this.get(index);
+-		if (upperEdgeY < currentLowestSourceY) {
+-			return false;
++	/** DeepWorld (step 16): copies of this X/Z's index for the sources' kinds, by kind; empty while it is not known. */
++	public Map<String, SurfaceTracker> copyIndex() {
++		Map<String, SurfaceTracker> byKind = new java.util.TreeMap<>();
++		if (this.indexKnown) {
++			for (int kind = 0; kind < KINDS.length; kind++) {
++				byKind.put(KINDS[kind], this.index[kind].copy());
++			}
+ 		}
+ 
+-		BlockPos topPos = this.mutablePos1.set(x, y + 1, z);
+-		BlockState topState = level.getBlockState(topPos);
+-		BlockPos middlePos = this.mutablePos2.set(x, y, z);
+-		BlockState middleState = level.getBlockState(middlePos);
+-		if (this.updateEdge(level, index, currentLowestSourceY, topPos, topState, middlePos, middleState)) {
+-			return true;
++		return byKind;
++	}
++
++	/**
++	 * DeepWorld (step 16): puts cube {@code cubeY}'s contributions ({@code byKind}; a kind not named contributes nothing) into
++	 * the index in place of what it held for that cube, for a cube read, generated or replaced as a whole. Nothing changes
++	 * where the index already holds them; where it did not, the sources are worked out again. Nothing while the index is not
++	 * known: it is built from the cubes later.
++	 */
++	public void putContributions(final ChunkAccess chunk, final long cubeY, final Map<String, SurfaceTracker.Contribution> byKind) {
++		if (!this.indexKnown) {
++			return;
+ 		}
+ 
+-		BlockPos bottomPos = this.mutablePos1.set(x, y - 1, z);
+-		BlockState bottomState = level.getBlockState(bottomPos);
+-		return this.updateEdge(level, index, currentLowestSourceY, middlePos, middleState, bottomPos, bottomState);
+-	}
+-
+-	private boolean updateEdge(
+-		final BlockGetter level,
+-		final int index,
+-		final int oldTopEdgeY,
+-		final BlockPos topPos,
+-		final BlockState topState,
+-		final BlockPos bottomPos,
+-		final BlockState bottomState
+-	) {
+-		int checkedEdgeY = topPos.getY();
+-		if (isEdgeOccluded(topState, bottomState)) {
+-			if (checkedEdgeY > oldTopEdgeY) {
+-				this.set(index, checkedEdgeY);
+-				return true;
++		boolean changed = false;
++		for (int kind = 0; kind < KINDS.length; kind++) {
++			SurfaceTracker.Contribution contribution = byKind.get(KINDS[kind]);
++			changed |= this.index[kind].putContribution(
++				cubeY, contribution != null ? contribution : new SurfaceTracker.Contribution(), Heightmap.cubesOf(chunk, MATCHES.get(kind))
++			);
++		}
++
++		if (changed) {
++			this.fillFromIndex(chunk);
++		}
++	}
++
++	public void fillFrom(final ChunkAccess chunk) {
++		// DeepWorld (everything-cubic step 16, Q5): from the index; built first from the cubes in memory if it is not known
++		// (a proto-chunk, whose generated cubes are all in memory). A cube only stored then reads as air, as before.
++		if (!this.indexKnown) {
++			Map<Long, Map<String, SurfaceTracker.Contribution>> byCube = new java.util.HashMap<>();
++			for (long sectionY : chunk.getLoadedCubeYs()) {
++				LevelChunkSection section = chunk.getLoadedCube(sectionY);
++				if (section != null && !section.hasOnlyAir()) {
++					byCube.put(sectionY, contributions(section));
++				}
+ 			}
+-		} else if (checkedEdgeY == oldTopEdgeY) {
+-			this.set(index, this.findLowestSourceBelow(level, bottomPos, bottomState));
+-			return true;
++
++			boolean unread = chunk.getStoredOnlyCubeYs().length > 0;
++			for (int kind = 0; kind < KINDS.length; kind++) {
++				Map<Long, SurfaceTracker.Contribution> contributions = new java.util.HashMap<>();
++				for (Map.Entry<Long, Map<String, SurfaceTracker.Contribution>> entry : byCube.entrySet()) {
++					contributions.put(entry.getKey(), entry.getValue().get(KINDS[kind]));
++				}
++
++				this.index[kind] = SurfaceTracker.build(this.extent, contributions);
++				if (unread) {
++					this.index[kind].forgetMasks();
++				}
++			}
++
++			this.indexKnown = true;
+ 		}
+ 
+-		return false;
++		this.fillFromIndex(chunk);
++	}
++
++	private void fillFromIndex(final BlockGetter level) {
++		for (int z = 0; z < 16; z++) {
++			for (int x = 0; x < 16; x++) {
++				this.set(index(x, z), this.lowestSourceYFromIndex(level, x, z));
++			}
++		}
+ 	}
+ 
+-	private int findLowestSourceBelow(final BlockGetter level, final BlockPos startPos, final BlockState startState) {
+-		BlockPos.MutableBlockPos topPos = this.mutablePos1.set(startPos);
+-		BlockPos.MutableBlockPos bottomPos = this.mutablePos2.setWithOffset(startPos, Direction.DOWN);
+-		BlockState topState = startState;
++	/**
++	 * DeepWorld (step 16): vanilla's lowest source at {@code x}/{@code z}, the upper Y of the highest closed edge, from the
++	 * index: the edge above the highest block that closes it on its own, or below the highest block that closes it on its
++	 * own, whichever is higher. Only where a block with a lower face lies higher still can two faces close an edge
++	 * together; there, and only between those two heights, the blocks are read as vanilla's scan reads them.
++	 */
++	private long lowestSourceYFromIndex(final BlockGetter level, final int x, final int z) {
++		long none = this.extent.minBlockY();
++		long lowestSourceY = this.minY;
++		long abovesTop = this.index[0].firstAvailable(x, z);
++		if (abovesTop != none) {
++			lowestSourceY = Math.max(lowestSourceY, abovesTop);
++		}
+ 
+-		while (bottomPos.getY() >= this.minY) {
+-			BlockState bottomState = level.getBlockState(bottomPos);
+-			if (isEdgeOccluded(topState, bottomState)) {
+-				return topPos.getY();
++		long belowsTop = this.index[1].firstAvailable(x, z);
++		if (belowsTop != none) {
++			lowestSourceY = Math.max(lowestSourceY, belowsTop - 1);
++		}
++
++		long facesTop = this.index[2].firstAvailable(x, z);
++		if (facesTop != none && facesTop - 1 > lowestSourceY) {
++			BlockPos.MutableBlockPos pos = this.mutablePos1;
++			BlockState upper = level.getBlockState(pos.set(x, facesTop - 1, z));
++			// DeepWorld (I5): an absent cube is air, and an edge whose upper block is air closes only on a lower block that
++			// closes it on its own, which lies below lowestSourceY. So from an absent cube the scan jumps to the edge on top
++			// of the next present cube (stored or loaded) instead of reading the void between them block by block; the same
++			// edges are read as before. May run on a generation or light thread (fillFrom): the shape is thread-safe.
++			io.github.leanderk007.deepworld.core.chunk.ChunkShape<?> shape = level instanceof ChunkAccess chunk ? chunk.getShape() : null;
++			for (long y = facesTop - 1; y > lowestSourceY; y--) {
++				long cubeY = VerticalExtent.sectionOf(y);
++				if (shape != null && (y == facesTop - 1 || (y & 15) == 15)
++					&& shape.state(cubeY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.ABSENT) {
++					long below = shape.nextPresentBelow(cubeY);
++					if (below == io.github.leanderk007.deepworld.core.chunk.SectionColumn.NONE || VerticalExtent.bottomBlockOf(below + 1) <= lowestSourceY) {
++						return lowestSourceY;
++					}
++
++					if (VerticalExtent.bottomBlockOf(below + 1) < y) {
++						y = VerticalExtent.bottomBlockOf(below + 1);
++						upper = Blocks.AIR.defaultBlockState();
++					}
++				}
++
++				BlockState lower = y - 1 < this.extent.minBlockY() ? Blocks.AIR.defaultBlockState() : level.getBlockState(pos.set(x, y - 1, z));
++				if (isEdgeOccluded(upper, lower)) {
++					return y;
++				}
++
++				upper = lower;
+ 			}
++		}
++
++		return lowestSourceY;
++	}
+ 
+-			topState = bottomState;
+-			topPos.set(bottomPos);
+-			bottomPos.move(Direction.DOWN);
++	public boolean update(final BlockGetter level, final long x, final long y, final long z) {
++		// DeepWorld (everything-cubic step 16, Q5): the index first, for every change it is told of; then the source, worked out
++		// again from the index where the change can move it (vanilla's rule: a block lower than the edge under the source
++		// cannot). Nothing while the index is not known: it is built from the cubes later.
++		if (!this.indexKnown) {
++			return false;
++		}
++
++		int localX = (int)(x & 15L);
++		int localZ = (int)(z & 15L);
++		BlockState state = level.getBlockState(this.mutablePos1.set(x, y, z));
++		ChunkAccess chunk = level instanceof ChunkAccess access ? access : null;
++		for (int kind = 0; kind < KINDS.length; kind++) {
++			Predicate<BlockState> matches = MATCHES.get(kind);
++			SurfaceTracker.Cubes cubes = chunk != null ? Heightmap.cubesOf(chunk, matches) : (cubeY, cubeX, cubeZ, maxLocalY) -> SurfaceTracker.Cubes.UNREADABLE;
++			this.index[kind].update(localX, y, localZ, matches.test(state), cubes);
++		}
++
++		int index = index(x, z);
++		long current = this.get(index);
++		if (y + 1 < current) {
++			return false;
++		}
++
++		long lowestSourceY = this.lowestSourceYFromIndex(level, localX, localZ);
++		if (lowestSourceY == current) {
++			return false;
+ 		}
+ 
+-		return this.minY;
++		this.set(index, lowestSourceY);
++		return true;
+ 	}
+ 
+ 	private static boolean isEdgeOccluded(final BlockState topState, final BlockState bottomState) {
+@@ -147,45 +288,68 @@ public class ChunkSkyLightSources {
+ 		return Shapes.faceShapeOccludes(topShape, bottomShape);
+ 	}
+ 
+-	public int getLowestSourceY(final int x, final int z) {
+-		int value = this.get(index(x, z));
++	public long getLowestSourceY(final int x, final int z) {
++		long value = this.get(index(x, z));
+ 		return this.extendSourcesBelowWorld(value);
+ 	}
+ 
+-	public int getHighestLowestSourceY() {
+-		int maxValue = Integer.MIN_VALUE;
++	public long getHighestLowestSourceY() {
++		long maxValue = Long.MIN_VALUE;
+ 
+-		for (int i = 0; i < this.heightmap.getSize(); i++) {
+-			int value = this.heightmap.get(i);
++		for (long value : this.lowestSourceYs) {
+ 			if (value > maxValue) {
+ 				maxValue = value;
+ 			}
+ 		}
+ 
+-		return this.extendSourcesBelowWorld(maxValue + this.minY);
++		return this.extendSourcesBelowWorld(maxValue);
+ 	}
+ 
+-	private void fill(final int lowestSourceY) {
+-		int value = lowestSourceY - this.minY;
++	private void fill(final long lowestSourceY) {
++		for (int i = 0; i < this.lowestSourceYs.length; i++) {
++			this.set(i, lowestSourceY);
++		}
++	}
+ 
+-		for (int i = 0; i < this.heightmap.getSize(); i++) {
+-			this.heightmap.set(i, value);
++	private void set(final int index, final long value) {
++		if (this.lowestSourceYs[index] != value) {
++			this.lowestSourceYs[index] = value;
++			this.changedForClients = true;
+ 		}
+ 	}
+ 
+-	private void set(final int index, final int value) {
+-		this.heightmap.set(index, value - this.minY);
++	private long get(final int index) {
++		return this.lowestSourceYs[index];
+ 	}
+ 
+-	private int get(final int index) {
+-		return this.heightmap.get(index) + this.minY;
++	/** DeepWorld (Goal 4): whether a value changed since the last call. Server thread. */
++	public boolean takeChangedForClients() {
++		boolean changed = this.changedForClients;
++		this.changedForClients = false;
++		return changed;
++	}
++
++	/** DeepWorld (Goal 4): the 256 values (x + z * 16), each the lowest Y that sees the sky; a copy, for the clients. */
++	public long[] copyLowestSourceYs() {
++		return this.lowestSourceYs.clone();
++	}
++
++	/** DeepWorld (Goal 4): the client takes the server's values ({@link #copyLowestSourceYs}). */
++	public void setLowestSourceYs(final long[] values) {
++		if (values.length != this.lowestSourceYs.length) {
++			throw new IllegalArgumentException(values.length + " sky light sources for a chunk");
++		}
++
++		for (int i = 0; i < values.length; i++) {
++			this.lowestSourceYs[i] = Math.max(values[i], this.minY);
++		}
+ 	}
+ 
+-	private int extendSourcesBelowWorld(final int value) {
+-		return value == this.minY ? Integer.MIN_VALUE : value;
++	private long extendSourcesBelowWorld(final long value) {
++		return value == this.minY ? Long.MIN_VALUE : value;
+ 	}
+ 
+-	private static int index(final int x, final int z) {
+-		return x + z * 16;
++	private static int index(final long x, final long z) {
++		return (int)(x & 15L) + (int)(z & 15L) * 16;
+ 	}
+ }

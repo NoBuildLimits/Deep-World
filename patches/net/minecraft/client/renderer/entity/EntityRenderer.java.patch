@@ -1,0 +1,33 @@
+--- a/net/minecraft/client/renderer/entity/EntityRenderer.java
++++ b/net/minecraft/client/renderer/entity/EntityRenderer.java
+@@ -281,21 +281,21 @@ public abstract class EntityRenderer<T extends Entity, S extends EntityRenderSta
+ 				double distSq = state.distanceToCameraSq;
+ 				float pow = (float)((1.0 - distSq / 256.0) * this.getShadowStrength(state));
+ 				if (pow > 0.0F) {
+-					int x0 = Mth.floor(state.x - shadowRadius);
+-					int x1 = Mth.floor(state.x + shadowRadius);
+-					int z0 = Mth.floor(state.z - shadowRadius);
+-					int z1 = Mth.floor(state.z + shadowRadius);
++					long x0 = Mth.lfloor(state.x - shadowRadius);
++					long x1 = Mth.lfloor(state.x + shadowRadius);
++					long z0 = Mth.lfloor(state.z - shadowRadius);
++					long z1 = Mth.lfloor(state.z + shadowRadius);
+ 					float depth = Math.min(pow / 0.5F - 1.0F, shadowRadius);
+-					int y0 = Mth.floor(state.y - depth);
+-					int y1 = Mth.floor(state.y);
++					long y0 = Mth.lfloor(state.y - depth);
++					long y1 = Mth.lfloor(state.y);
+ 					MutableBlockPos pos = new MutableBlockPos();
+ 
+-					for (int z = z0; z <= z1; z++) {
+-						for (int x = x0; x <= x1; x++) {
++					for (long z = z0; z <= z1; z++) {
++						for (long x = x0; x <= x1; x++) {
+ 							pos.set(x, 0, z);
+ 							ChunkAccess chunk = level.getChunk(pos);
+ 
+-							for (int y = y0; y <= y1; y++) {
++							for (long y = y0; y <= y1; y++) {
+ 								pos.setY(y);
+ 								this.extractShadowPiece(state, level, pow, pos, chunk);
+ 							}

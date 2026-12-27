@@ -1,0 +1,43 @@
+--- a/net/minecraft/world/level/biome/MultiNoiseBiomeSource.java
++++ b/net/minecraft/world/level/biome/MultiNoiseBiomeSource.java
+@@ -65,12 +65,12 @@ public class MultiNoiseBiomeSource extends BiomeSource {
+ 	@Override
+ 	public BiomeResolver createResolverForChunk(
+ 		final Climate.Sampler sampler,
+-		final int minQuartX,
+-		final int minQuartY,
+-		final int minQuartZ,
+-		final int quartSizeX,
+-		final int quartSizeY,
+-		final int quartSizeZ
++		final long minQuartX,
++		final long minQuartY,
++		final long minQuartZ,
++		final long quartSizeX,
++		final long quartSizeY,
++		final long quartSizeZ
+ 	) {
+ 		DensityVolume volume = new DensityVolume(
+ 			quartSizeX, quartSizeY, quartSizeZ, QuartPos.toBlock(minQuartX), QuartPos.toBlock(minQuartY), QuartPos.toBlock(minQuartZ), 4, 4, 4
+@@ -88,7 +88,7 @@ public class MultiNoiseBiomeSource extends BiomeSource {
+ 		sampler.depth().sampleVolume(depth, volume);
+ 		sampler.weirdness().sampleVolume(ridges, volume);
+ 		return (quartX, quartY, quartZ) -> {
+-			int index = volume.indexUnchecked(quartX - minQuartX, quartY - minQuartY, quartZ - minQuartZ);
++			int index = volume.indexUnchecked(Math.toIntExact(quartX - minQuartX), Math.toIntExact(quartY - minQuartY), Math.toIntExact(quartZ - minQuartZ));
+ 			return this.getNoiseBiome(
+ 				Climate.target(temperature.get(index), vegetation.get(index), continents.get(index), erosion.get(index), depth.get(index), ridges.get(index))
+ 			);
+@@ -102,9 +102,9 @@ public class MultiNoiseBiomeSource extends BiomeSource {
+ 
+ 	@Override
+ 	public void addDebugInfo(final List<String> result, final BlockPos feetPos, final Climate.Sampler sampler) {
+-		int quartX = QuartPos.fromBlock(feetPos.getX());
+-		int quartY = QuartPos.fromBlock(feetPos.getY());
+-		int quartZ = QuartPos.fromBlock(feetPos.getZ());
++		long quartX = QuartPos.fromBlock(feetPos.getX());
++		long quartY = QuartPos.fromBlock(feetPos.getY());
++		long quartZ = QuartPos.fromBlock(feetPos.getZ());
+ 		Climate.TargetPoint sampleQuantized = sampler.sample(quartX, quartY, quartZ);
+ 		float continentalness = Climate.unquantizeCoord(sampleQuantized.continentalness());
+ 		float erosion = Climate.unquantizeCoord(sampleQuantized.erosion());

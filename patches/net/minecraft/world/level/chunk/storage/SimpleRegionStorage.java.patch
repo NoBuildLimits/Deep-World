@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
++++ b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
+@@ -31,7 +31,7 @@ public class SimpleRegionStorage implements AutoCloseable {
+ 		this.worker = new IOWorker(info, folder, syncWrites);
+ 	}
+ 
+-	public boolean isOldChunkAround(final ChunkPos pos, final int range) {
++	public boolean isOldChunkAround(final ChunkPos pos, final long range) {
+ 		return this.worker.isOldChunkAround(pos, range);
+ 	}
+ 

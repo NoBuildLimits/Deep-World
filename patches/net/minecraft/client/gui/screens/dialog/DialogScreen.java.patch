@@ -1,0 +1,21 @@
+--- a/net/minecraft/client/gui/screens/dialog/DialogScreen.java
++++ b/net/minecraft/client/gui/screens/dialog/DialogScreen.java
+@@ -174,17 +174,7 @@ public abstract class DialogScreen<T extends Dialog> extends Screen {
+ 
+ 	private void handleDialogClickEvent(final ClickEvent event, final @Nullable Screen activeScreen) {
+ 		switch (event) {
+-			case RunCommand var5:
+-				RunCommand var10000 = var5;
+-
+-				try {
+-					var11 = var10000.command();
+-				} catch (Throwable var9) {
+-					throw new MatchException(var9.toString(), var9);
+-				}
+-
+-				String var10 = var11;
+-				String command = var10;
++			case RunCommand(String command):
+ 				this.connectionAccess.runCommand(Commands.trimOptionalPrefix(command), activeScreen);
+ 				break;
+ 			case ShowDialog dialog:

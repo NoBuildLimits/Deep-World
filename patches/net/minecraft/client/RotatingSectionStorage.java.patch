@@ -1,0 +1,145 @@
+--- a/net/minecraft/client/RotatingSectionStorage.java
++++ b/net/minecraft/client/RotatingSectionStorage.java
+@@ -12,18 +12,35 @@ import org.jspecify.annotations.Nullable;
+ public class RotatingSectionStorage<T extends RotatingSectionStorage.Value> implements Iterable<T> {
+ 	private final RotatingSectionStorage.Node<T>[] nodes;
+ 	private final int radius;
+-	private final int minY;
+-	private final int maxY;
++	// DeepWorld (Goal 5): the level's section range, longs.
++	private final long minY;
++	private final long maxY;
+ 	private final int sectionGridSizeY;
+ 	private final int sectionGridSizeXZ;
++	// DeepWorld (Step 1.6, "Vertical view distance"): where the level is taller than the view (2 * verticalRadius + 1 sections),
++	// the grid turns on Y as it does on X and Z, around the centre's section Y: it holds the sections within the
++	// radius of the centre on all three axes, never the level's whole height.
++	private final boolean rotatesY;
++	// DeepWorld (world settings): how far up and down of the centre the grid reaches, the radius unless the world says otherwise.
++	private final int verticalRadius;
+ 	private SectionPos centerSectionPos = SectionPos.of(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+ 
+-	public RotatingSectionStorage(final int radius, final int minY, final int maxY, final RotatingSectionStorage.ValueCreator<T> valueCreator) {
++	public RotatingSectionStorage(final int radius, final long minY, final long maxY, final RotatingSectionStorage.ValueCreator<T> valueCreator) {
++		this(radius, radius, minY, maxY, valueCreator);
++	}
++
++	/** DeepWorld (world settings): a grid that reaches {@code verticalRadius} sections up and down. */
++	public RotatingSectionStorage(
++		final int radius, final int verticalRadius, final long minY, final long maxY, final RotatingSectionStorage.ValueCreator<T> valueCreator
++	) {
+ 		this.radius = radius;
++		this.verticalRadius = verticalRadius;
+ 		this.minY = minY;
+ 		this.maxY = maxY;
+-		this.sectionGridSizeY = maxY - minY + 1;
+ 		this.sectionGridSizeXZ = radius * 2 + 1;
++		int verticalGridSize = verticalRadius * 2 + 1;
++		this.rotatesY = maxY - minY + 1L > verticalGridSize;
++		this.sectionGridSizeY = this.rotatesY ? verticalGridSize : (int)(maxY - minY + 1L);
+ 		int totalSections = this.sectionGridSizeXZ * this.sectionGridSizeXZ * this.sectionGridSizeY;
+ 		this.nodes = new RotatingSectionStorage.Node[totalSections];
+ 
+@@ -43,17 +60,18 @@ public class RotatingSectionStorage<T extends RotatingSectionStorage.Value> impl
+ 			return false;
+ 		}
+ 
+-		int lowestX = newCenterSectionPos.x() - this.radius;
+-		int lowestZ = newCenterSectionPos.z() - this.radius;
++		long lowestX = newCenterSectionPos.x() - this.radius;
++		long lowestZ = newCenterSectionPos.z() - this.radius;
++		long lowestY = this.rotatesY ? newCenterSectionPos.y() - this.verticalRadius : this.minY;
+ 
+ 		for (int gridX = 0; gridX < this.sectionGridSizeXZ; gridX++) {
+-			int newSectionX = lowestX + Math.floorMod(gridX - lowestX, this.sectionGridSizeXZ);
++			long newSectionX = lowestX + Math.floorMod(gridX - lowestX, this.sectionGridSizeXZ);
+ 
+ 			for (int gridZ = 0; gridZ < this.sectionGridSizeXZ; gridZ++) {
+-				int newSectionZ = lowestZ + Math.floorMod(gridZ - lowestZ, this.sectionGridSizeXZ);
++				long newSectionZ = lowestZ + Math.floorMod(gridZ - lowestZ, this.sectionGridSizeXZ);
+ 
+ 				for (int gridY = 0; gridY < this.sectionGridSizeY; gridY++) {
+-					int newSectionY = this.minY + gridY;
++					long newSectionY = this.rotatesY ? lowestY + Math.floorMod(gridY - lowestY, this.sectionGridSizeY) : this.minY + gridY;
+ 					T value = this.nodes[this.getSectionIndex(gridX, gridY, gridZ)].value;
+ 					long sectionNode = value.getSectionNode();
+ 					if (sectionNode != SectionPos.asLong(newSectionX, newSectionY, newSectionZ)) {
+@@ -71,16 +89,32 @@ public class RotatingSectionStorage<T extends RotatingSectionStorage.Value> impl
+ 		return this.radius;
+ 	}
+ 
+-	public int minY() {
++	/** DeepWorld (world settings): how far up and down of the centre the grid reaches. */
++	public int verticalRadius() {
++		return this.verticalRadius;
++	}
++
++	public long minY() {
+ 		return this.minY;
+ 	}
+ 
+-	public int maxY() {
++	public long maxY() {
+ 		return this.maxY;
+ 	}
+ 
+-	public int height() {
+-		return this.sectionGridSizeY;
++	/** The level's height in sections (DeepWorld: not the grid's, which may be the view's; see {@link #lowestY}). */
++	public long height() {
++		return this.maxY - this.minY + 1;
++	}
++
++	/** DeepWorld (Step 1.6): the lowest section Y the grid holds now. */
++	public long lowestY() {
++		return this.rotatesY ? Math.max(this.minY, this.centerSectionPos.y() - this.verticalRadius) : this.minY;
++	}
++
++	/** DeepWorld (Step 1.6): the highest section Y the grid holds now. */
++	public long highestY() {
++		return this.rotatesY ? Math.min(this.maxY, this.centerSectionPos.y() + this.verticalRadius) : this.maxY;
+ 	}
+ 
+ 	public SectionPos centerSectionPos() {
+@@ -92,25 +126,25 @@ public class RotatingSectionStorage<T extends RotatingSectionStorage.Value> impl
+ 	}
+ 
+ 	public @Nullable T getValue(final long sectionNode) {
+-		int sectionX = SectionPos.x(sectionNode);
+-		int sectionY = SectionPos.y(sectionNode);
+-		int sectionZ = SectionPos.z(sectionNode);
++		long sectionX = SectionPos.x(sectionNode);
++		long sectionY = SectionPos.y(sectionNode);
++		long sectionZ = SectionPos.z(sectionNode);
+ 		return this.getValue(sectionX, sectionY, sectionZ);
+ 	}
+ 
+-	public @Nullable T getValue(final int sectionX, final int sectionY, final int sectionZ) {
++	public @Nullable T getValue(final long sectionX, final long sectionY, final long sectionZ) {
+ 		if (!this.containsSection(sectionX, sectionY, sectionZ)) {
+ 			return null;
+ 		}
+ 
+-		int y = sectionY - this.minY;
++		int y = this.rotatesY ? Math.floorMod(sectionY, this.sectionGridSizeY) : (int)(sectionY - this.minY);
+ 		int x = Math.floorMod(sectionX, this.sectionGridSizeXZ);
+ 		int z = Math.floorMod(sectionZ, this.sectionGridSizeXZ);
+ 		return this.nodes[this.getSectionIndex(x, y, z)].value;
+ 	}
+ 
+-	private boolean containsSection(final int sectionX, final int sectionY, final int sectionZ) {
+-		if (sectionY >= this.minY && sectionY <= this.maxY) {
++	private boolean containsSection(final long sectionX, final long sectionY, final long sectionZ) {
++		if (sectionY >= this.minY && sectionY <= this.maxY && (!this.rotatesY || Math.abs((long)sectionY - this.centerSectionPos.y()) <= this.verticalRadius)) {
+ 			return sectionX < this.centerSectionPos.x() - this.radius || sectionX > this.centerSectionPos.x() + this.radius
+ 				? false
+ 				: sectionZ >= this.centerSectionPos.z() - this.radius && sectionZ <= this.centerSectionPos.z() + this.radius;
+@@ -120,7 +154,7 @@ public class RotatingSectionStorage<T extends RotatingSectionStorage.Value> impl
+ 	}
+ 
+ 	private int getSectionIndex(final int x, final int y, final int z) {
+-		return (z * this.sectionGridSizeY + y) * this.sectionGridSizeXZ + x;
++		return Math.toIntExact((z * this.sectionGridSizeY + y) * this.sectionGridSizeXZ + x);
+ 	}
+ 
+ 	@Override

@@ -1,0 +1,28 @@
+--- a/net/minecraft/world/level/levelgen/NoiseSettings.java
++++ b/net/minecraft/world/level/levelgen/NoiseSettings.java
+@@ -7,11 +7,11 @@ import java.util.function.Function;
+ import net.minecraft.world.level.LevelHeightAccessor;
+ import net.minecraft.world.level.dimension.DimensionType;
+ 
+-public record NoiseSettings(int minY, int height) {
++public record NoiseSettings(long minY, long height) {
+ 	public static final Codec<NoiseSettings> CODEC = RecordCodecBuilder.<NoiseSettings>create(
+ 			i -> i.group(
+-					Codec.intRange(DimensionType.MIN_Y, DimensionType.MAX_Y).fieldOf("min_y").forGetter(NoiseSettings::minY),
+-					Codec.intRange(0, DimensionType.Y_SIZE).fieldOf("height").forGetter(NoiseSettings::height)
++					Codec.intRange(DimensionType.MIN_Y, DimensionType.MAX_Y).fieldOf("min_y").forGetter(settings -> Math.toIntExact(settings.minY())),
++					Codec.intRange(0, DimensionType.Y_SIZE).fieldOf("height").forGetter(settings -> Math.toIntExact(settings.height()))
+ 				)
+ 				.apply(i, NoiseSettings::new)
+ 		)
+@@ -41,8 +41,8 @@ public record NoiseSettings(int minY, int height) {
+ 	}
+ 
+ 	public NoiseSettings clampToHeightAccessor(final LevelHeightAccessor heightAccessor) {
+-		int newMinY = Math.max(this.minY, heightAccessor.getMinY());
+-		int newHeight = Math.min(this.minY + this.height, heightAccessor.getMaxY() + 1) - newMinY;
++		long newMinY = Math.max(this.minY, heightAccessor.getMinY());
++		long newHeight = Math.min(this.minY + this.height, heightAccessor.getMaxY() + 1) - newMinY;
+ 		return new NoiseSettings(newMinY, newHeight);
+ 	}
+ }

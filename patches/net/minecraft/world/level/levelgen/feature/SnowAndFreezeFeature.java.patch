@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/levelgen/feature/SnowAndFreezeFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/SnowAndFreezeFeature.java
+@@ -27,9 +27,9 @@ public record SnowAndFreezeFeature() implements Feature {
+ 
+ 		for (int dx = 0; dx < 16; dx++) {
+ 			for (int dz = 0; dz < 16; dz++) {
+-				int x = origin.getX() + dx;
+-				int z = origin.getZ() + dz;
+-				int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
++				long x = origin.getX() + dx;
++				long z = origin.getZ() + dz;
++				long y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+ 				topPos.set(x, y, z);
+ 				belowPos.set(topPos).move(Direction.DOWN, 1);
+ 				Biome biome = level.getBiome(topPos).value();

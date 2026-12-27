@@ -1,0 +1,21 @@
+--- a/net/minecraft/core/BlockBox.java
++++ b/net/minecraft/core/BlockBox.java
+@@ -57,15 +57,15 @@ public record BlockBox(BlockPos min, BlockPos max) implements Iterable<BlockPos>
+ 		return BlockPos.betweenClosed(this.min, this.max).iterator();
+ 	}
+ 
+-	public int sizeX() {
++	public long sizeX() {
+ 		return this.max.getX() - this.min.getX() + 1;
+ 	}
+ 
+-	public int sizeY() {
++	public long sizeY() {
+ 		return this.max.getY() - this.min.getY() + 1;
+ 	}
+ 
+-	public int sizeZ() {
++	public long sizeZ() {
+ 		return this.max.getZ() - this.min.getZ() + 1;
+ 	}
+ 

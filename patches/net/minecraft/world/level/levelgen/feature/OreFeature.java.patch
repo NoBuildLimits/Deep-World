@@ -1,0 +1,82 @@
+--- a/net/minecraft/world/level/levelgen/feature/OreFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/OreFeature.java
+@@ -47,14 +47,14 @@ public class OreFeature extends AbstractOreFeature {
+ 		int spreadY = 2;
+ 		double y0 = origin.getY() + random.nextInt(3) - 2;
+ 		double y1 = origin.getY() + random.nextInt(3) - 2;
+-		int xStart = origin.getX() - Mth.ceil(spreadXY) - maxRadius;
+-		int yStart = origin.getY() - 2 - maxRadius;
+-		int zStart = origin.getZ() - Mth.ceil(spreadXY) - maxRadius;
+-		int sizeXZ = 2 * (Mth.ceil(spreadXY) + maxRadius);
++		long xStart = origin.getX() - Mth.ceilLong(spreadXY) - maxRadius;
++		long yStart = origin.getY() - 2 - maxRadius;
++		long zStart = origin.getZ() - Mth.ceilLong(spreadXY) - maxRadius;
++		long sizeXZ = 2 * (Mth.ceilLong(spreadXY) + maxRadius);
+ 		int sizeY = 2 * (2 + maxRadius);
+ 
+-		for (int xprobe = xStart; xprobe <= xStart + sizeXZ; xprobe++) {
+-			for (int zprobe = zStart; zprobe <= zStart + sizeXZ; zprobe++) {
++		for (long xprobe = xStart; xprobe <= xStart + sizeXZ; xprobe++) {
++			for (long zprobe = zStart; zprobe <= zStart + sizeXZ; zprobe++) {
+ 				if (yStart <= level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, xprobe, zprobe)) {
+ 					return this.doPlace(level, random, x0, x1, z0, z1, y0, y1, xStart, yStart, zStart, sizeXZ, sizeY);
+ 				}
+@@ -73,14 +73,14 @@ public class OreFeature extends AbstractOreFeature {
+ 		final double z1,
+ 		final double y0,
+ 		final double y1,
+-		final int xStart,
+-		final int yStart,
+-		final int zStart,
+-		final int sizeXZ,
++		final long xStart,
++		final long yStart,
++		final long zStart,
++		final long sizeXZ,
+ 		final int sizeY
+ 	) {
+ 		int placed = 0;
+-		BitSet tested = new BitSet(sizeXZ * sizeY * sizeXZ);
++		BitSet tested = new BitSet(Math.toIntExact(sizeXZ * sizeY * sizeXZ));
+ 		BlockPos.MutableBlockPos orePos = new BlockPos.MutableBlockPos();
+ 		double[] data = new double[this.size * 4];
+ 
+@@ -124,25 +124,25 @@ public class OreFeature extends AbstractOreFeature {
+ 					double xx = data[i * 4 + 0];
+ 					double yy = data[i * 4 + 1];
+ 					double zz = data[i * 4 + 2];
+-					int xMin = Math.max(Mth.floor(xx - r), xStart);
+-					int yMin = Math.max(Mth.floor(yy - r), yStart);
+-					int zMin = Math.max(Mth.floor(zz - r), zStart);
+-					int xMax = Math.max(Mth.floor(xx + r), xMin);
+-					int yMax = Math.max(Mth.floor(yy + r), yMin);
+-					int zMax = Math.max(Mth.floor(zz + r), zMin);
+-
+-					for (int x = xMin; x <= xMax; x++) {
++					long xMin = Math.max(Mth.lfloor(xx - r), xStart);
++					long yMin = Math.max(Mth.lfloor(yy - r), yStart);
++					long zMin = Math.max(Mth.lfloor(zz - r), zStart);
++					long xMax = Math.max(Mth.lfloor(xx + r), xMin);
++					long yMax = Math.max(Mth.lfloor(yy + r), yMin);
++					long zMax = Math.max(Mth.lfloor(zz + r), zMin);
++
++					for (long x = xMin; x <= xMax; x++) {
+ 						double xd = (x + 0.5 - xx) / r;
+ 						if (xd * xd < 1.0) {
+-							for (int y = yMin; y <= yMax; y++) {
++							for (long y = yMin; y <= yMax; y++) {
+ 								double yd = (y + 0.5 - yy) / r;
+ 								if (xd * xd + yd * yd < 1.0) {
+-									for (int z = zMin; z <= zMax; z++) {
++									for (long z = zMin; z <= zMax; z++) {
+ 										double zd = (z + 0.5 - zz) / r;
+ 										if (xd * xd + yd * yd + zd * zd < 1.0 && !level.isOutsideBuildHeight(y)) {
+-											int bitSetIndex = x - xStart + (y - yStart) * sizeXZ + (z - zStart) * sizeXZ * sizeY;
+-											if (!tested.get(bitSetIndex)) {
+-												tested.set(bitSetIndex);
++											long bitSetIndex = x - xStart + (y - yStart) * sizeXZ + (z - zStart) * sizeXZ * sizeY;
++											if (!tested.get(Math.toIntExact(bitSetIndex))) {
++												tested.set(Math.toIntExact(bitSetIndex));
+ 												orePos.set(x, y, z);
+ 												if (level.ensureCanWrite(orePos)) {
+ 													LevelChunkSection section = sectionGetter.getSection(orePos);

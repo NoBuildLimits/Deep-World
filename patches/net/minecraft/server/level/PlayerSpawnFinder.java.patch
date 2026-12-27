@@ -1,0 +1,128 @@
+--- a/net/minecraft/server/level/PlayerSpawnFinder.java
++++ b/net/minecraft/server/level/PlayerSpawnFinder.java
+@@ -30,14 +30,14 @@ public class PlayerSpawnFinder {
+ 	private static final int ABSOLUTE_MAX_ATTEMPTS = 1024;
+ 	private final ServerLevel level;
+ 	private final BlockPos spawnSuggestion;
+-	private final int radius;
++	private final long radius;
+ 	private final int candidateCount;
+ 	private final int coprime;
+ 	private final int offset;
+ 	private int nextCandidateIndex;
+ 	private final CompletableFuture<Vec3> finishedFuture = new CompletableFuture<>();
+ 
+-	private PlayerSpawnFinder(final ServerLevel level, final BlockPos spawnSuggestion, final int radius) {
++	private PlayerSpawnFinder(final ServerLevel level, final BlockPos spawnSuggestion, final long radius) {
+ 		this.level = level;
+ 		this.spawnSuggestion = spawnSuggestion;
+ 		this.radius = radius;
+@@ -52,8 +52,8 @@ public class PlayerSpawnFinder {
+ 			return CompletableFuture.completedFuture(fixupSpawnHeight(level, spawnSuggestion));
+ 		}
+ 
+-		int radius = Math.max(0, level.getGameRules().get(GameRules.RESPAWN_RADIUS));
+-		int distToBorder = Mth.floor(level.getWorldBorder().getDistanceToBorder(spawnSuggestion.getX(), spawnSuggestion.getZ()));
++		long radius = Math.max(0, level.getGameRules().get(GameRules.RESPAWN_RADIUS));
++		long distToBorder = Mth.lfloor(level.getWorldBorder().getDistanceToBorder(spawnSuggestion.getX(), spawnSuggestion.getZ()));
+ 		if (distToBorder < radius) {
+ 			radius = distToBorder;
+ 		}
+@@ -71,10 +71,10 @@ public class PlayerSpawnFinder {
+ 		int candidateIndex = this.nextCandidateIndex++;
+ 		if (candidateIndex < this.candidateCount) {
+ 			int value = (this.offset + this.coprime * candidateIndex) % this.candidateCount;
+-			int deltaX = value % (this.radius * 2 + 1);
+-			int deltaZ = value / (this.radius * 2 + 1);
+-			int targetX = this.spawnSuggestion.getX() + deltaX - this.radius;
+-			int targetZ = this.spawnSuggestion.getZ() + deltaZ - this.radius;
++			long deltaX = value % (this.radius * 2 + 1);
++			long deltaZ = value / (this.radius * 2 + 1);
++			long targetX = this.spawnSuggestion.getX() + deltaX - this.radius;
++			long targetZ = this.spawnSuggestion.getZ() + deltaZ - this.radius;
+ 			this.scheduleCandidate(targetX, targetZ, candidateIndex, () -> {
+ 				BlockPos spawnPos = getLevelRespawnPos(this.level, targetX, targetZ);
+ 				return spawnPos != null && noCollisionNoLiquid(this.level, spawnPos) ? Optional.of(Vec3.atBottomCenterOf(spawnPos)) : Optional.empty();
+@@ -89,13 +89,17 @@ public class PlayerSpawnFinder {
+ 	private static Vec3 fixupSpawnHeight(final CollisionGetter level, final BlockPos spawnPos) {
+ 		BlockPos.MutableBlockPos mutablePos = spawnPos.mutable();
+ 
+-		while (!noCollisionNoLiquid(level, mutablePos) && mutablePos.getY() < level.getMaxY()) {
++		long scanCeiling = level.scanCeiling(spawnPos.getY());
++
++		while (!noCollisionNoLiquid(level, mutablePos) && mutablePos.getY() < scanCeiling) {
+ 			mutablePos.move(Direction.UP);
+ 		}
+ 
+ 		mutablePos.move(Direction.DOWN);
+ 
+-		while (noCollisionNoLiquid(level, mutablePos) && mutablePos.getY() > level.getMinY()) {
++		long scanFloor = level.scanFloor(mutablePos.getY());
++
++		while (noCollisionNoLiquid(level, mutablePos) && mutablePos.getY() > scanFloor) {
+ 			mutablePos.move(Direction.DOWN);
+ 		}
+ 
+@@ -111,10 +115,10 @@ public class PlayerSpawnFinder {
+ 		return possibleOrigins <= 16 ? possibleOrigins - 1 : 17;
+ 	}
+ 
+-	private void scheduleCandidate(final int candidateX, final int candidateZ, final int candidateIndex, final Supplier<Optional<Vec3>> candidateChecker) {
++	private void scheduleCandidate(final long candidateX, final long candidateZ, final int candidateIndex, final Supplier<Optional<Vec3>> candidateChecker) {
+ 		if (!this.finishedFuture.isDone()) {
+-			int chunkX = SectionPos.blockToSectionCoord(candidateX);
+-			int chunkZ = SectionPos.blockToSectionCoord(candidateZ);
++			long chunkX = SectionPos.blockToSectionCoord(candidateX);
++			long chunkZ = SectionPos.blockToSectionCoord(candidateZ);
+ 			this.level.getChunkSource().addTicketAndLoadWithRadius(TicketType.SPAWN_SEARCH, new ChunkPos(chunkX, chunkZ), 0).whenCompleteAsync((ignored, throwable) -> {
+ 				if (throwable == null) {
+ 					try {
+@@ -133,7 +137,7 @@ public class PlayerSpawnFinder {
+ 					CrashReport report = CrashReport.forThrowable(throwable, "Searching for spawn");
+ 					CrashReportCategory details = report.addCategory("Spawn Lookup");
+ 					details.setDetail("Origin", this.spawnSuggestion::toString);
+-					details.setDetail("Radius", () -> Integer.toString(this.radius));
++					details.setDetail("Radius", () -> Long.toString(this.radius));
+ 					details.setDetail("Candidate", () -> "[" + candidateX + "," + candidateZ + "]");
+ 					details.setDetail("Progress", () -> candidateIndex + " out of " + this.candidateCount);
+ 					this.finishedFuture.completeExceptionally(new ReportedException(report));
+@@ -142,22 +146,24 @@ public class PlayerSpawnFinder {
+ 		}
+ 	}
+ 
+-	protected static @Nullable BlockPos getLevelRespawnPos(final ServerLevel level, final int x, final int z) {
++	protected static @Nullable BlockPos getLevelRespawnPos(final ServerLevel level, final long x, final long z) {
+ 		boolean caveWorld = level.dimensionType().hasCeiling();
+ 		LevelChunk chunk = level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
+-		int topY = caveWorld ? level.getChunkSource().getGenerator().getSpawnHeight(level) : chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
++		long topY = caveWorld ? level.getChunkSource().getGenerator().getSpawnHeight(level) : chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
++		// DeepWorld (everything-cubic step 23): an X/Z without a block has its surface below the extent; a surface at any
++		// other Y, far above or below vanilla's height, is searched (Q13: no height limit).
+ 		if (topY < level.getMinY()) {
+ 			return null;
+ 		}
+ 
+-		int surface = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
++		long surface = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+ 		if (surface <= topY && surface > chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15)) {
+ 			return null;
+ 		}
+ 
+ 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 
+-		for (int y = topY + 1; y >= level.getMinY(); y--) {
++		for (long y = topY + 1, scanFloor = level.scanFloor(topY); y >= scanFloor; y--) {
+ 			pos.set(x, y, z);
+ 			BlockState blockState = level.getBlockState(pos);
+ 			if (!blockState.getFluidState().isEmpty()) {
+@@ -177,8 +183,8 @@ public class PlayerSpawnFinder {
+ 			return null;
+ 		}
+ 
+-		for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
+-			for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
++		for (long x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
++			for (long z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
+ 				BlockPos validSpawnPosition = getLevelRespawnPos(level, x, z);
+ 				if (validSpawnPosition != null) {
+ 					return validSpawnPosition;

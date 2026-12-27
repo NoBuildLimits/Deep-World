@@ -1,0 +1,22 @@
+--- a/net/minecraft/world/entity/monster/Shulker.java
++++ b/net/minecraft/world/entity/monster/Shulker.java
+@@ -330,7 +330,7 @@ public class Shulker extends AbstractGolem implements Enemy {
+ 		if (this.isPassenger()) {
+ 			super.setPos(x, y, z);
+ 		} else {
+-			super.setPos(Mth.floor(x) + 0.5, Mth.floor(y + 0.5), Mth.floor(z) + 0.5);
++			super.setPos(Mth.lfloor(x) + 0.5, Mth.lfloor(y + 0.5), Mth.lfloor(z) + 0.5);
+ 		}
+ 
+ 		if (this.tickCount != 0) {
+@@ -403,8 +403,8 @@ public class Shulker extends AbstractGolem implements Enemy {
+ 						this.playSound(SoundEvents.SHULKER_TELEPORT, 1.0F, 1.0F);
+ 						this.setPos(target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
+ 						level.gameEvent(GameEvent.TELEPORT, oldPos, GameEvent.Context.of(this));
+-						int packedDiff = BlockUtil.packDifferenceInPosition(oldPos, this.blockPosition(), 8, 8, 8);
+-						level.levelEvent(2016, oldPos, packedDiff);
++						long packedDiff = BlockUtil.packDifferenceInPosition(oldPos, this.blockPosition(), 8, 8, 8);
++						level.levelEvent(2016, oldPos, Math.toIntExact(packedDiff));
+ 						this.entityData.set(DATA_PEEK_ID, (byte)0);
+ 						this.setTarget(null);
+ 						return true;

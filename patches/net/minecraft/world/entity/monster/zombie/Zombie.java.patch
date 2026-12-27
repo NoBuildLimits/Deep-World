@@ -1,0 +1,28 @@
+--- a/net/minecraft/world/entity/monster/zombie/Zombie.java
++++ b/net/minecraft/world/entity/monster/zombie/Zombie.java
+@@ -264,9 +264,9 @@ public class Zombie extends Monster {
+ 			&& level.getDifficulty() == Difficulty.HARD
+ 			&& this.random.nextFloat() < this.getAttributeValue(Attributes.SPAWN_REINFORCEMENTS_CHANCE)
+ 			&& level.isSpawningMonsters()) {
+-			int x = Mth.floor(this.getX());
+-			int y = Mth.floor(this.getY());
+-			int z = Mth.floor(this.getZ());
++			long x = Mth.lfloor(this.getX());
++			long y = Mth.lfloor(this.getY());
++			long z = Mth.lfloor(this.getZ());
+ 			EntityType<? extends Zombie> type = this.getType();
+ 			Zombie reinforcement = type.create(level, EntitySpawnReason.REINFORCEMENT);
+ 			if (reinforcement == null) {
+@@ -274,9 +274,9 @@ public class Zombie extends Monster {
+ 			}
+ 
+ 			for (int i = 0; i < 50; i++) {
+-				int xt = x + Mth.nextInt(this.random, 7, 40) * Mth.nextInt(this.random, -1, 1);
+-				int yt = y + Mth.nextInt(this.random, 7, 40) * Mth.nextInt(this.random, -1, 1);
+-				int zt = z + Mth.nextInt(this.random, 7, 40) * Mth.nextInt(this.random, -1, 1);
++				long xt = x + Mth.nextInt(this.random, 7, 40) * Mth.nextInt(this.random, -1, 1);
++				long yt = y + Mth.nextInt(this.random, 7, 40) * Mth.nextInt(this.random, -1, 1);
++				long zt = z + Mth.nextInt(this.random, 7, 40) * Mth.nextInt(this.random, -1, 1);
+ 				BlockPos spawnPos = new BlockPos(xt, yt, zt);
+ 				if (SpawnPlacements.isSpawnPositionOk(type, level, spawnPos)
+ 					&& SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.REINFORCEMENT, spawnPos, level.getRandom())) {

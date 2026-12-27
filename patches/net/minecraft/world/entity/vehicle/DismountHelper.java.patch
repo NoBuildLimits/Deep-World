@@ -1,0 +1,34 @@
+--- a/net/minecraft/world/entity/vehicle/DismountHelper.java
++++ b/net/minecraft/world/entity/vehicle/DismountHelper.java
+@@ -24,14 +24,14 @@ public class DismountHelper {
+ 		Direction left = right.getOpposite();
+ 		Direction back = forward.getOpposite();
+ 		return new int[][]{
+-			{right.getStepX(), right.getStepZ()},
+-			{left.getStepX(), left.getStepZ()},
+-			{back.getStepX() + right.getStepX(), back.getStepZ() + right.getStepZ()},
+-			{back.getStepX() + left.getStepX(), back.getStepZ() + left.getStepZ()},
+-			{forward.getStepX() + right.getStepX(), forward.getStepZ() + right.getStepZ()},
+-			{forward.getStepX() + left.getStepX(), forward.getStepZ() + left.getStepZ()},
+-			{back.getStepX(), back.getStepZ()},
+-			{forward.getStepX(), forward.getStepZ()}
++			{Math.toIntExact(right.getStepX()), Math.toIntExact(right.getStepZ())},
++			{Math.toIntExact(left.getStepX()), Math.toIntExact(left.getStepZ())},
++			{Math.toIntExact(back.getStepX() + right.getStepX()), Math.toIntExact(back.getStepZ() + right.getStepZ())},
++			{Math.toIntExact(back.getStepX() + left.getStepX()), Math.toIntExact(back.getStepZ() + left.getStepZ())},
++			{Math.toIntExact(forward.getStepX() + right.getStepX()), Math.toIntExact(forward.getStepZ() + right.getStepZ())},
++			{Math.toIntExact(forward.getStepX() + left.getStepX()), Math.toIntExact(forward.getStepZ() + left.getStepZ())},
++			{Math.toIntExact(back.getStepX()), Math.toIntExact(back.getStepZ())},
++			{Math.toIntExact(forward.getStepX()), Math.toIntExact(forward.getStepZ())}
+ 		};
+ 	}
+ 
+@@ -60,7 +60,7 @@ public class DismountHelper {
+ 			: Shapes.empty();
+ 	}
+ 
+-	public static double findCeilingFrom(final BlockPos pos, final int blocks, final Function<BlockPos, VoxelShape> shapeGetter) {
++	public static double findCeilingFrom(final BlockPos pos, final long blocks, final Function<BlockPos, VoxelShape> shapeGetter) {
+ 		BlockPos.MutableBlockPos cursor = pos.mutable();
+ 		int y = 0;
+ 

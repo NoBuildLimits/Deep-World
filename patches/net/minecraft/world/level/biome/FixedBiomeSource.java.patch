@@ -1,0 +1,30 @@
+--- a/net/minecraft/world/level/biome/FixedBiomeSource.java
++++ b/net/minecraft/world/level/biome/FixedBiomeSource.java
+@@ -38,15 +38,15 @@ public class FixedBiomeSource extends BiomeSource implements BiomeResolver {
+ 	}
+ 
+ 	@Override
+-	public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
++	public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+ 		return this.biome;
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(
+-		final int originX,
++		final long originX,
+ 		final int originY,
+-		final int originZ,
++		final long originZ,
+ 		final int r,
+ 		final int skipStep,
+ 		final Predicate<Holder<Biome>> allowed,
+@@ -77,7 +77,7 @@ public class FixedBiomeSource extends BiomeSource implements BiomeResolver {
+ 	}
+ 
+ 	@Override
+-	public Set<Holder<Biome>> getBiomesWithin(final int x, final int y, final int z, final int radius) {
++	public Set<Holder<Biome>> getBiomesWithin(final long x, final int y, final long z, final int radius) {
+ 		return Sets.newHashSet(Set.of(this.biome));
+ 	}
+ }

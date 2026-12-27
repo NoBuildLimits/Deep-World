@@ -1,0 +1,22 @@
+--- a/net/minecraft/world/level/levelgen/structure/StructureStart.java
++++ b/net/minecraft/world/level/levelgen/structure/StructureStart.java
+@@ -49,7 +49,7 @@ public final class StructureStart {
+ 			return null;
+ 		}
+ 
+-		ChunkPos chunkPos = new ChunkPos(tag.getIntOr("ChunkX", 0), tag.getIntOr("ChunkZ", 0));
++		ChunkPos chunkPos = new ChunkPos(tag.getLongOr("ChunkX", 0L), tag.getLongOr("ChunkZ", 0L));
+ 		int references = tag.getIntOr("references", 0);
+ 		ListTag children = tag.getListOrEmpty("Children");
+ 
+@@ -104,8 +104,8 @@ public final class StructureStart {
+ 		CompoundTag tag = new CompoundTag();
+ 		if (this.isValid()) {
+ 			tag.putString("id", context.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(this.structure).toString());
+-			tag.putInt("ChunkX", chunkPos.x());
+-			tag.putInt("ChunkZ", chunkPos.z());
++			tag.putCoordinate("ChunkX", chunkPos.x());
++			tag.putCoordinate("ChunkZ", chunkPos.z());
+ 			tag.putInt("references", this.references);
+ 			tag.put("Children", this.pieceContainer.save(context));
+ 			return tag;

@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/levelgen/feature/ReplaceBlobsFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/ReplaceBlobsFeature.java
+@@ -59,7 +59,9 @@ public record ReplaceBlobsFeature(BlockState targetState, BlockState replaceStat
+ 	}
+ 
+ 	private static @Nullable BlockPos findTarget(final LevelAccessor level, final BlockPos.MutableBlockPos cursor, final Block target) {
+-		while (cursor.getY() > level.getMinY() + 1) {
++		long scanFloor = level.scanFloor(cursor.getY());
++
++		while (cursor.getY() > scanFloor + 1) {
+ 			BlockState blockState = level.getBlockState(cursor);
+ 			if (blockState.is(target)) {
+ 				return cursor;

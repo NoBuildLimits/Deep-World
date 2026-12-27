@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/levelgen/placement/OffsetPlacement.java
++++ b/net/minecraft/world/level/levelgen/placement/OffsetPlacement.java
+@@ -37,8 +37,8 @@ public record OffsetPlacement(IntProvider x, IntProvider y, IntProvider z) imple
+ 		return of(xzSpread, ConstantInt.of(0));
+ 	}
+ 
+-	public static OffsetPlacement of(final int x, final int y, final int z) {
+-		return new OffsetPlacement(ConstantInt.of(x), ConstantInt.of(y), ConstantInt.of(z));
++	public static OffsetPlacement of(final long x, final long y, final long z) {
++		return new OffsetPlacement(ConstantInt.of(Math.toIntExact(x)), ConstantInt.of(Math.toIntExact(y)), ConstantInt.of(Math.toIntExact(z)));
+ 	}
+ 
+ 	public static OffsetPlacement of(final Direction direction) {

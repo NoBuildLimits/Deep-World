@@ -1,0 +1,47 @@
+{
+	"required": true,
+	"package": "io.github.leanderk007.deepworld.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"ChunkMapMixin",
+		"ChunkStatusTasksMixin",
+		"EntityStorageMixin",
+		"EntityVoidMixin",
+		"GenerationChunkHolderMixin",
+		"MainMixin",
+		"MinecraftServerImportMixin",
+		"NaturalSpawnerMixin",
+		"NaturalSpawnerSpawnStateMixin",
+		"PoiStorageMixin",
+		"ServerChunkCacheMixin",
+		"cube.ChunkHolderCubeMixin",
+		"cube.ChunkMapCubeMixin",
+		"cube.CubeTicketClockMixin",
+		"cube.DistanceManagerMixin",
+		"cube.EnderDragonCubeTicketMixin",
+		"cube.EnderDragonFightCubeMixin",
+		"cube.EntityPortalTicketMixin",
+		"cube.ExecuteCommandCubeMixin",
+		"cube.LevelChunkCubeLoadingMixin",
+		"cube.LevelCubeMixin",
+		"cube.PersistentEntitySectionManagerCubeMixin",
+		"cube.PlayerChunkSenderCubeMixin",
+		"cube.PlayerSpawnFinderCubeTicketMixin",
+		"cube.PrepareSpawnCubeTicketMixin",
+		"cube.PrepareSpawnReadyCubeTicketMixin",
+		"cube.ServerChunkCacheActiveMixin",
+		"cube.ServerLevelColumnForceMixin",
+		"cube.ServerLevelCubeMixin",
+		"cube.ServerPlayerPearlTicketMixin",
+		"cube.ThrownEnderpearlCubeTicketMixin",
+		"cube.TicketStorageCubeMixin",
+		"cube.TrackedEntityCubeMixin",
+		"cube.WitherBossCubeTicketMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

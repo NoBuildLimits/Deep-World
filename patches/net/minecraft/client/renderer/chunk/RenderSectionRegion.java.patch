@@ -1,0 +1,51 @@
+--- a/net/minecraft/client/renderer/chunk/RenderSectionRegion.java
++++ b/net/minecraft/client/renderer/chunk/RenderSectionRegion.java
+@@ -15,15 +15,15 @@ import org.jspecify.annotations.Nullable;
+ public class RenderSectionRegion implements BlockAndTintGetter {
+ 	public static final int RADIUS = 1;
+ 	public static final int SIZE = 3;
+-	private final int minSectionX;
+-	private final int minSectionY;
+-	private final int minSectionZ;
++	private final long minSectionX;
++	private final long minSectionY;
++	private final long minSectionZ;
+ 	private final SectionCopy[] sections;
+ 	private final ClientLevel level;
+ 	private final CardinalLighting cardinalLighting;
+ 	private final LevelLightEngine lightEngine;
+ 
+-	public RenderSectionRegion(final ClientLevel level, final int minSectionX, final int minSectionY, final int minSectionZ, final SectionCopy[] sections) {
++	public RenderSectionRegion(final ClientLevel level, final long minSectionX, final long minSectionY, final long minSectionZ, final SectionCopy[] sections) {
+ 		this.level = level;
+ 		this.minSectionX = minSectionX;
+ 		this.minSectionY = minSectionY;
+@@ -58,7 +58,7 @@ public class RenderSectionRegion implements BlockAndTintGetter {
+ 			.getBlockEntity(pos);
+ 	}
+ 
+-	private SectionCopy getSection(final int sectionX, final int sectionY, final int sectionZ) {
++	private SectionCopy getSection(final long sectionX, final long sectionY, final long sectionZ) {
+ 		return this.sections[index(this.minSectionX, this.minSectionY, this.minSectionZ, sectionX, sectionY, sectionZ)];
+ 	}
+ 
+@@ -67,15 +67,15 @@ public class RenderSectionRegion implements BlockAndTintGetter {
+ 		return this.level.getBlockTint(pos, resolver);
+ 	}
+ 
+-	public int getMinY() {
++	public long getMinY() {
+ 		return this.level.getMinY();
+ 	}
+ 
+-	public int getHeight() {
++	public long getHeight() {
+ 		return this.level.getHeight();
+ 	}
+ 
+-	public static int index(final int minSectionX, final int minSectionY, final int minSectionZ, final int sectionX, final int sectionY, final int sectionZ) {
+-		return sectionX - minSectionX + (sectionY - minSectionY) * 3 + (sectionZ - minSectionZ) * 3 * 3;
++	public static int index(final long minSectionX, final long minSectionY, final long minSectionZ, final long sectionX, final long sectionY, final long sectionZ) {
++		return Math.toIntExact(sectionX - minSectionX + (sectionY - minSectionY) * 3 + (sectionZ - minSectionZ) * 3 * 3);
+ 	}
+ }

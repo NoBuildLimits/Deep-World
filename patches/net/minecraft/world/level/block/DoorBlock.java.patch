@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/block/DoorBlock.java
++++ b/net/minecraft/world/level/block/DoorBlock.java
+@@ -176,8 +176,8 @@ public class DoorBlock extends Block {
+ 		boolean doorRight = rightState.getBlock() instanceof DoorBlock && rightState.getValue(HALF) == DoubleBlockHalf.LOWER;
+ 		if ((!doorLeft || doorRight) && solidBlockBalance <= 0) {
+ 			if ((!doorRight || doorLeft) && solidBlockBalance >= 0) {
+-				int stepX = placeDirection.getStepX();
+-				int stepZ = placeDirection.getStepZ();
++				long stepX = placeDirection.getStepX();
++				long stepZ = placeDirection.getStepZ();
+ 				Vec3 clickLocation = context.getClickLocation();
+ 				double clickX = clickLocation.x - pos.getX();
+ 				double clickZ = clickLocation.z - pos.getZ();

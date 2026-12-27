@@ -1,0 +1,174 @@
+--- a/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
+@@ -51,7 +51,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 	@Override
+ 	public Node getStart() {
+ 		BlockPos.MutableBlockPos reusablePos = new BlockPos.MutableBlockPos();
+-		int startY = this.mob.getBlockY();
++		long startY = this.mob.getBlockY();
+ 		BlockState blockState = this.currentContext.getBlockState(reusablePos.set(this.mob.getX(), startY, this.mob.getZ()));
+ 		if (!this.mob.canStandOnFluid(blockState.getFluidState())) {
+ 			if (this.canFloat() && this.mob.isInFloatableFluid()) {
+@@ -61,11 +61,13 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 
+ 				startY--;
+ 			} else if (this.mob.onGround()) {
+-				startY = Mth.floor(this.mob.getY() + 0.5);
++				startY = Mth.lfloor(this.mob.getY() + 0.5);
+ 			} else {
+ 				reusablePos.set(this.mob.getX(), this.mob.getY() + 1.0, this.mob.getZ());
+ 
+-				while (reusablePos.getY() > this.currentContext.level().getMinY()) {
++				long scanFloor = this.currentContext.level().scanFloor(reusablePos.getY());
++
++				while (reusablePos.getY() > scanFloor) {
+ 					startY = reusablePos.getY();
+ 					reusablePos.setY(reusablePos.getY() - 1);
+ 					BlockState belowBlockState = this.currentContext.getBlockState(reusablePos);
+@@ -192,7 +194,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 		Vec3 delta = new Vec3(
+ 			posTo.x - this.mob.getX() + bb.getXsize() / 2.0, posTo.y - this.mob.getY() + bb.getYsize() / 2.0, posTo.z - this.mob.getZ() + bb.getZsize() / 2.0
+ 		);
+-		int steps = Mth.ceil(delta.length() / bb.getSize());
++		long steps = Mth.ceilLong(delta.length() / bb.getSize());
+ 		delta = delta.scale(1.0F / steps);
+ 
+ 		for (int i = 1; i <= steps; i++) {
+@@ -221,7 +223,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 	}
+ 
+ 	protected @Nullable Node findAcceptedNode(
+-		final int x, final int y, final int z, final int jumpSize, final double nodeHeight, final Direction travelDirection, final PathType blockPathTypeCurrent
++		final long x, final long y, final long z, final int jumpSize, final double nodeHeight, final Direction travelDirection, final PathType blockPathTypeCurrent
+ 	) {
+ 		Node best = null;
+ 		BlockPos.MutableBlockPos reusablePos = new BlockPos.MutableBlockPos();
+@@ -266,21 +268,21 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 		return Math.max(1.125, this.mob.maxUpStep());
+ 	}
+ 
+-	private Node getNodeAndUpdateCostToMax(final int x, final int y, final int z, final PathType pathType, final float cost) {
++	private Node getNodeAndUpdateCostToMax(final long x, final long y, final long z, final PathType pathType, final float cost) {
+ 		Node node = this.getNode(x, y, z);
+ 		node.type = pathType;
+ 		node.costMalus = Math.max(node.costMalus, cost);
+ 		return node;
+ 	}
+ 
+-	private Node getBlockedNode(final int x, final int y, final int z) {
++	private Node getBlockedNode(final long x, final long y, final long z) {
+ 		Node node = this.getNode(x, y, z);
+ 		node.type = PathType.BLOCKED;
+ 		node.costMalus = -1.0F;
+ 		return node;
+ 	}
+ 
+-	private Node getClosedNode(final int x, final int y, final int z, final PathType pathType) {
++	private Node getClosedNode(final long x, final long y, final long z, final PathType pathType) {
+ 		Node node = this.getNode(x, y, z);
+ 		node.closed = true;
+ 		node.type = pathType;
+@@ -289,9 +291,9 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 	}
+ 
+ 	private @Nullable Node tryJumpOn(
+-		final int x,
+-		final int y,
+-		final int z,
++		final long x,
++		final long y,
++		final long z,
+ 		final int jumpSize,
+ 		final double nodeHeight,
+ 		final Direction travelDirection,
+@@ -325,10 +327,11 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 		return this.hasCollisions(grow) ? null : nodeAbove;
+ 	}
+ 
+-	private @Nullable Node tryFindFirstNonWaterBelow(final int x, int y, final int z, @Nullable Node best) {
++	private @Nullable Node tryFindFirstNonWaterBelow(final long x, long y, final long z, @Nullable Node best) {
+ 		y--;
++		long scanFloor = this.mob.level().scanFloor(y);
+ 
+-		while (y > this.mob.level().getMinY()) {
++		while (y > scanFloor) {
+ 			PathType pathTypeLocal = this.getCachedPathType(x, y, z);
+ 			if (pathTypeLocal != PathType.WATER) {
+ 				return best;
+@@ -341,8 +344,8 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 		return best;
+ 	}
+ 
+-	private Node tryFindFirstGroundNodeBelow(final int x, final int y, final int z) {
+-		for (int currentY = y - 1; currentY >= this.mob.level().getMinY(); currentY--) {
++	private Node tryFindFirstGroundNodeBelow(final long x, final long y, final long z) {
++		for (long currentY = y - 1, scanFloor = this.mob.level().scanFloor(y); currentY >= scanFloor; currentY--) {
+ 			if (y - currentY > this.mob.getMaxFallDistance()) {
+ 				return this.getBlockedNode(x, currentY, z);
+ 			}
+@@ -365,12 +368,12 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 		return this.collisionCache.computeIfAbsent(aabb, bb -> !this.currentContext.level().noCollision(this.mob, aabb));
+ 	}
+ 
+-	protected PathType getCachedPathType(final int x, final int y, final int z) {
++	protected PathType getCachedPathType(final long x, final long y, final long z) {
+ 		return this.pathTypesByPosCacheByMob.computeIfAbsent(BlockPos.asLong(x, y, z), k -> this.getPathTypeOfMob(this.currentContext, x, y, z, this.mob));
+ 	}
+ 
+ 	@Override
+-	public PathType getPathTypeOfMob(final PathfindingContext context, final int x, final int y, final int z, final Mob mob) {
++	public PathType getPathTypeOfMob(final PathfindingContext context, final long x, final long y, final long z, final Mob mob) {
+ 		Set<PathType> blockTypes = this.getPathTypeWithinMobBB(context, x, y, z);
+ 		if (blockTypes.size() == 1) {
+ 			return blockTypes.iterator().next();
+@@ -412,15 +415,15 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 		}
+ 	}
+ 
+-	public Set<PathType> getPathTypeWithinMobBB(final PathfindingContext context, final int x, final int y, final int z) {
++	public Set<PathType> getPathTypeWithinMobBB(final PathfindingContext context, final long x, final long y, final long z) {
+ 		EnumSet<PathType> blockTypes = EnumSet.noneOf(PathType.class);
+ 
+ 		for (int dx = 0; dx < this.entityWidth; dx++) {
+ 			for (int dy = 0; dy < this.entityHeight; dy++) {
+ 				for (int dz = 0; dz < this.entityDepth; dz++) {
+-					int xx = dx + x;
+-					int yy = dy + y;
+-					int zz = dz + z;
++					long xx = dx + x;
++					long yy = dy + y;
++					long zz = dz + z;
+ 					PathType blockType = this.getPathType(context, xx, yy, zz);
+ 					BlockPos mobPosition = this.mob.blockPosition();
+ 					boolean canPassDoors = this.canPassDoors();
+@@ -447,7 +450,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 	}
+ 
+ 	@Override
+-	public PathType getPathType(final PathfindingContext context, final int x, final int y, final int z) {
++	public PathType getPathType(final PathfindingContext context, final long x, final long y, final long z) {
+ 		return getPathTypeStatic(context, new BlockPos.MutableBlockPos(x, y, z));
+ 	}
+ 
+@@ -456,9 +459,9 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 	}
+ 
+ 	public static PathType getPathTypeStatic(final PathfindingContext context, final BlockPos.MutableBlockPos pos) {
+-		int x = pos.getX();
+-		int y = pos.getY();
+-		int z = pos.getZ();
++		long x = pos.getX();
++		long y = pos.getY();
++		long z = pos.getZ();
+ 		PathType blockPathType = context.getPathTypeFromState(x, y, z);
+ 		if (blockPathType == PathType.OPEN && y >= context.level().getMinY() + 1) {
+ 			return switch (context.getPathTypeFromState(x, y - 1, z)) {
+@@ -476,7 +479,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 		}
+ 	}
+ 
+-	public static PathType checkNeighbourBlocks(final PathfindingContext context, final int x, final int y, final int z, final PathType blockPathType) {
++	public static PathType checkNeighbourBlocks(final PathfindingContext context, final long x, final long y, final long z, final PathType blockPathType) {
+ 		for (int dx = -1; dx <= 1; dx++) {
+ 			for (int dy = -1; dy <= 1; dy++) {
+ 				for (int dz = -1; dz <= 1; dz++) {

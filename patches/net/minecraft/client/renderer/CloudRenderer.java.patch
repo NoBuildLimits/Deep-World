@@ -1,0 +1,50 @@
+--- a/net/minecraft/client/renderer/CloudRenderer.java
++++ b/net/minecraft/client/renderer/CloudRenderer.java
+@@ -47,8 +47,8 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
+ 	private static final int SOUTH_OFFSET = 1;
+ 	private static final int WEST_OFFSET = 0;
+ 	private boolean needsRebuild = true;
+-	private int prevCellX = Integer.MIN_VALUE;
+-	private int prevCellZ = Integer.MIN_VALUE;
++	private long prevCellX = Integer.MIN_VALUE;
++	private long prevCellZ = Integer.MIN_VALUE;
+ 	private CloudRenderer.RelativeCameraPos prevRelativeCameraPos = CloudRenderer.RelativeCameraPos.INSIDE_CLOUDS;
+ 	private @Nullable CloudStatus prevCloudStatus;
+ 	private CloudRenderer.@Nullable TextureData texture;
+@@ -160,10 +160,10 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
+ 			double cloudZ = cameraPosition.z + 3.96F;
+ 			double textureWidthBlocks = this.texture.width * 12.0;
+ 			double textureHeightBlocks = this.texture.height * 12.0;
+-			cloudX -= Mth.floor(cloudX / textureWidthBlocks) * textureWidthBlocks;
+-			cloudZ -= Mth.floor(cloudZ / textureHeightBlocks) * textureHeightBlocks;
+-			int cellX = Mth.floor(cloudX / 12.0);
+-			int cellZ = Mth.floor(cloudZ / 12.0);
++			cloudX -= Mth.lfloor(cloudX / textureWidthBlocks) * textureWidthBlocks;
++			cloudZ -= Mth.lfloor(cloudZ / textureHeightBlocks) * textureHeightBlocks;
++			long cellX = Mth.lfloor(cloudX / 12.0);
++			long cellZ = Mth.lfloor(cloudZ / 12.0);
+ 			float xInCell = (float)(cloudX - cellX * 12.0F);
+ 			float zInCell = (float)(cloudZ - cellZ * 12.0F);
+ 			boolean fancyClouds = cloudStatus == CloudStatus.FANCY;
+@@ -241,8 +241,8 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
+ 	private void buildMesh(
+ 		final CloudRenderer.RelativeCameraPos relativePos,
+ 		final ByteBuffer faceBuffer,
+-		final int centerCellX,
+-		final int centerCellZ,
++		final long centerCellX,
++		final long centerCellZ,
+ 		final boolean extrude,
+ 		final int radiusCells
+ 	) {
+@@ -269,8 +269,8 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
+ 	private void tryBuildCell(
+ 		final CloudRenderer.RelativeCameraPos relativePos,
+ 		final ByteBuffer faceBuffer,
+-		final int cellX,
+-		final int cellZ,
++		final long cellX,
++		final long cellZ,
+ 		final boolean extrude,
+ 		final int relativeCellX,
+ 		final int textureWidth,

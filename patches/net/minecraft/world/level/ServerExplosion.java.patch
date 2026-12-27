@@ -1,0 +1,21 @@
+--- a/net/minecraft/world/level/ServerExplosion.java
++++ b/net/minecraft/world/level/ServerExplosion.java
+@@ -171,12 +171,12 @@ public class ServerExplosion implements Explosion {
+ 	private void hurtEntities() {
+ 		if (!(this.radius < 1.0E-5F)) {
+ 			float doubleRadius = this.radius * 2.0F;
+-			int x0 = Mth.floor(this.center.x - doubleRadius - 1.0);
+-			int x1 = Mth.floor(this.center.x + doubleRadius + 1.0);
+-			int y0 = Mth.floor(this.center.y - doubleRadius - 1.0);
+-			int y1 = Mth.floor(this.center.y + doubleRadius + 1.0);
+-			int z0 = Mth.floor(this.center.z - doubleRadius - 1.0);
+-			int z1 = Mth.floor(this.center.z + doubleRadius + 1.0);
++			long x0 = Mth.lfloor(this.center.x - doubleRadius - 1.0);
++			long x1 = Mth.lfloor(this.center.x + doubleRadius + 1.0);
++			long y0 = Mth.lfloor(this.center.y - doubleRadius - 1.0);
++			long y1 = Mth.lfloor(this.center.y + doubleRadius + 1.0);
++			long z0 = Mth.lfloor(this.center.z - doubleRadius - 1.0);
++			long z1 = Mth.lfloor(this.center.z + doubleRadius + 1.0);
+ 
+ 			for (Entity entity : this.level.getEntities(this.source, new AABB(x0, y0, z0, x1, y1, z1))) {
+ 				if (!entity.ignoreExplosion(this)) {

@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/generator/ConstantFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/generator/ConstantFunction.java
+@@ -48,7 +48,7 @@ public record ConstantFunction(float value) implements DensityFunction {
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.value;
+ 		}
+ 	}

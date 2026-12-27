@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/animal/bee/Bee.java
++++ b/net/minecraft/world/entity/animal/bee/Bee.java
+@@ -273,7 +273,7 @@ public class Bee extends Animal implements NeutralMob {
+ 		Vec3 targetVec = Vec3.atBottomCenterOf(targetPos);
+ 		int yAdjust = 0;
+ 		BlockPos beePos = this.blockPosition();
+-		int yDelta = (int)targetVec.y - beePos.getY();
++		long yDelta = (long)targetVec.y - beePos.getY();
+ 		if (yDelta > 2) {
+ 			yAdjust = 4;
+ 		} else if (yDelta < -2) {

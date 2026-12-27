@@ -1,0 +1,51 @@
+--- a/net/minecraft/client/gui/GuiGraphicsExtractor.java
++++ b/net/minecraft/client/gui/GuiGraphicsExtractor.java
+@@ -1280,45 +1280,15 @@ public class GuiGraphicsExtractor {
+ 	private void componentHoverEffect(final Font font, final Style hoveredStyle, final int xMouse, final int yMouse) {
+ 		if (hoveredStyle.getHoverEvent() != null) {
+ 			switch (hoveredStyle.getHoverEvent()) {
+-				case ShowItem var7:
+-					ShowItem var22 = var7;
+-
+-					try {
+-						var23 = var22.item();
+-					} catch (Throwable var16) {
+-						throw new MatchException(var16.toString(), var16);
+-					}
+-
+-					ItemStackTemplate var17 = var23;
+-					ItemStackTemplate item = var17;
++				case ShowItem(ItemStackTemplate item):
+ 					this.setTooltipForNextFrame(font, item.create(), xMouse, yMouse);
+ 					break;
+-				case ShowEntity var9:
+-					ShowEntity var20 = var9;
+-
+-					try {
+-						var21 = var20.entity();
+-					} catch (Throwable var15) {
+-						throw new MatchException(var15.toString(), var15);
+-					}
+-
+-					EntityTooltipInfo var18 = var21;
+-					EntityTooltipInfo entity = var18;
++				case ShowEntity(EntityTooltipInfo entity):
+ 					if (this.minecraft.options.advancedItemTooltips) {
+ 						this.setComponentTooltipForNextFrame(font, entity.getTooltipLines(), xMouse, yMouse);
+ 					}
+ 					break;
+-				case ShowText var11:
+-					ShowText var10000 = var11;
+-
+-					try {
+-						var19 = var10000.value();
+-					} catch (Throwable var14) {
+-						throw new MatchException(var14.toString(), var14);
+-					}
+-
+-					Component var13 = var19;
+-					Component text = var13;
++				case ShowText(Component text):
+ 					this.setTooltipForNextFrame(font, font.split(text, Math.max(this.guiWidth() / 2, 200)), xMouse, yMouse);
+ 					return;
+ 				default:

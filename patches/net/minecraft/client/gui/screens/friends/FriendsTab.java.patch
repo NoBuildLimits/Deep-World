@@ -1,0 +1,40 @@
+--- a/net/minecraft/client/gui/screens/friends/FriendsTab.java
++++ b/net/minecraft/client/gui/screens/friends/FriendsTab.java
+@@ -82,17 +82,7 @@ class FriendsTab extends AbstractFriendsTab {
+ 		int maxWidth = this.getListContentWidth();
+ 		MultiLineTextWidget textWidget = this.createCenteredText(EMPTY_STATE, this.screen.getFont(), maxWidth);
+ 		textWidget.setComponentClickHandler(style -> {
+-			if (style.getClickEvent() instanceof OpenUrl $b$0) {
+-				OpenUrl var10000 = $b$0;
+-
+-				try {
+-					var7 = var10000.uri();
+-				} catch (Throwable var6) {
+-					throw new MatchException(var6.toString(), var6);
+-				}
+-
+-				URI patt2$temp = var7;
+-				URI uri = patt2$temp;
++			if (style.getClickEvent() instanceof OpenUrl(URI uri)) {
+ 				PrivacyConfirmLinkScreen.confirmLinkNow(this.screen, uri);
+ 			}
+ 		});
+@@ -171,17 +161,7 @@ class FriendsTab extends AbstractFriendsTab {
+ 		int maxWidth = this.getListContentWidth();
+ 		MultiLineTextWidget textWidget = this.createCenteredText(MANAGE_ACCOUNT_FOOTER, this.screen.getFont(), maxWidth);
+ 		textWidget.setComponentClickHandler(style -> {
+-			if (style.getClickEvent() instanceof OpenUrl $b$0) {
+-				OpenUrl var10000 = $b$0;
+-
+-				try {
+-					var7 = var10000.uri();
+-				} catch (Throwable var6) {
+-					throw new MatchException(var6.toString(), var6);
+-				}
+-
+-				URI patt2$temp = var7;
+-				URI uri = patt2$temp;
++			if (style.getClickEvent() instanceof OpenUrl(URI uri)) {
+ 				AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
+ 				PrivacyConfirmLinkScreen.confirmLinkNow(this.screen, uri);
+ 			}

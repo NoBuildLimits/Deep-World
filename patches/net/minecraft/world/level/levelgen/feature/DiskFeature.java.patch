@@ -1,0 +1,37 @@
+--- a/net/minecraft/world/level/levelgen/feature/DiskFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/DiskFeature.java
+@@ -33,15 +33,15 @@ public record DiskFeature(Holder<BlockStateProvider> stateProvider, BlockPredica
+ 	@Override
+ 	public boolean place(final WorldGenLevel level, final ChunkGenerator chunkGenerator, final RandomSource random, final BlockPos origin) {
+ 		boolean placedAny = false;
+-		int originY = origin.getY();
+-		int top = originY + this.halfHeight;
+-		int bottom = originY - this.halfHeight - 1;
++		long originY = origin.getY();
++		long top = originY + this.halfHeight;
++		long bottom = originY - this.halfHeight - 1;
+ 		int r = this.radius.sample(random);
+ 		BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
+ 
+ 		for (BlockPos columnPos : BlockPos.betweenClosed(origin.offset(-r, 0, -r), origin.offset(r, 0, r))) {
+-			int xd = columnPos.getX() - origin.getX();
+-			int zd = columnPos.getZ() - origin.getZ();
++			long xd = columnPos.getX() - origin.getX();
++			long zd = columnPos.getZ() - origin.getZ();
+ 			if (xd * xd + zd * zd <= r * r) {
+ 				placedAny |= this.placeColumn(level, random, top, bottom, mutablePos.set(columnPos));
+ 			}
+@@ -50,11 +50,11 @@ public record DiskFeature(Holder<BlockStateProvider> stateProvider, BlockPredica
+ 		return placedAny;
+ 	}
+ 
+-	private boolean placeColumn(final WorldGenLevel level, final RandomSource random, final int top, final int bottom, final BlockPos.MutableBlockPos pos) {
++	private boolean placeColumn(final WorldGenLevel level, final RandomSource random, final long top, final long bottom, final BlockPos.MutableBlockPos pos) {
+ 		boolean placedAny = false;
+ 		boolean placedAbove = false;
+ 
+-		for (int y = top; y > bottom; y--) {
++		for (long y = top; y > bottom; y--) {
+ 			pos.setY(y);
+ 			if (this.target.test(level, pos)) {
+ 				BlockState state = this.stateProvider.value().getOptionalState(level, random, pos);

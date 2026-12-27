@@ -1,0 +1,23 @@
+--- a/net/minecraft/util/profiling/jfr/event/ChunkGenerationEvent.java
++++ b/net/minecraft/util/profiling/jfr/event/ChunkGenerationEvent.java
+@@ -21,16 +21,16 @@ public class ChunkGenerationEvent extends Event {
+ 	public static final EventType TYPE = EventType.getEventType(ChunkGenerationEvent.class);
+ 	@Name("worldPosX")
+ 	@Label("First Block X World Position")
+-	public final int worldPosX;
++	public final long worldPosX;
+ 	@Name("worldPosZ")
+ 	@Label("First Block Z World Position")
+-	public final int worldPosZ;
++	public final long worldPosZ;
+ 	@Name("chunkPosX")
+ 	@Label("Chunk X Position")
+-	public final int chunkPosX;
++	public final long chunkPosX;
+ 	@Name("chunkPosZ")
+ 	@Label("Chunk Z Position")
+-	public final int chunkPosZ;
++	public final long chunkPosZ;
+ 	@Name("status")
+ 	@Label("Status")
+ 	public final String targetStatus;

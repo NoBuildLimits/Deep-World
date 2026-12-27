@@ -1,0 +1,39 @@
+--- a/net/minecraft/world/level/levelgen/feature/LargeDripstoneFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/LargeDripstoneFeature.java
+@@ -192,7 +192,7 @@ public record LargeDripstoneFeature(
+ 
+ 							BlockPos.MutableBlockPos pos = this.root.offset(dx, 0, dz).mutable();
+ 							boolean hasBeenOutOfStone = false;
+-							int maxY = this.pointingUp ? level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, pos.getX(), pos.getZ()) : Integer.MAX_VALUE;
++							long maxY = this.pointingUp ? level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, pos.getX(), pos.getZ()) : Integer.MAX_VALUE;
+ 
+ 							for (int i = 0; i < height && pos.getY() < maxY; i++) {
+ 								BlockPos windAdjustedPos = wind.offset(pos);
+@@ -218,11 +218,11 @@ public record LargeDripstoneFeature(
+ 	}
+ 
+ 	private static final class WindOffsetter {
+-		private final int originY;
++		private final long originY;
+ 		private final @Nullable Vec3 windSpeed;
+ 		private final int maxOffset;
+ 
+-		private WindOffsetter(final int originY, final RandomSource random, final FloatProvider windSpeedRange, final int maxOffset) {
++		private WindOffsetter(final long originY, final RandomSource random, final FloatProvider windSpeedRange, final int maxOffset) {
+ 			this.originY = originY;
+ 			this.maxOffset = maxOffset;
+ 			float speed = windSpeedRange.sample(random);
+@@ -245,10 +245,10 @@ public record LargeDripstoneFeature(
+ 				return pos;
+ 			}
+ 
+-			int dy = this.originY - pos.getY();
++			long dy = this.originY - pos.getY();
+ 			Vec3 totalWindAdjust = this.windSpeed.scale(dy);
+-			int dx = Mth.clamp(Mth.floor(totalWindAdjust.x), -this.maxOffset, this.maxOffset);
+-			int dz = Mth.clamp(Mth.floor(totalWindAdjust.z), -this.maxOffset, this.maxOffset);
++			long dx = Mth.clamp(Mth.lfloor(totalWindAdjust.x), -this.maxOffset, this.maxOffset);
++			long dz = Mth.clamp(Mth.lfloor(totalWindAdjust.z), -this.maxOffset, this.maxOffset);
+ 			return pos.offset(dx, 0, dz);
+ 		}
+ 	}

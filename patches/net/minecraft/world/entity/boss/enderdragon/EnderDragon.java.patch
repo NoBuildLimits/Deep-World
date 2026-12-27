@@ -1,0 +1,57 @@
+--- a/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
++++ b/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+@@ -398,18 +398,18 @@ public class EnderDragon extends Mob implements Enemy {
+ 	}
+ 
+ 	private boolean checkWalls(final ServerLevel level, final AABB bb) {
+-		int x0 = Mth.floor(bb.minX);
+-		int y0 = Mth.floor(bb.minY);
+-		int z0 = Mth.floor(bb.minZ);
+-		int x1 = Mth.floor(bb.maxX);
+-		int y1 = Mth.floor(bb.maxY);
+-		int z1 = Mth.floor(bb.maxZ);
++		long x0 = Mth.lfloor(bb.minX);
++		long y0 = Mth.lfloor(bb.minY);
++		long z0 = Mth.lfloor(bb.minZ);
++		long x1 = Mth.lfloor(bb.maxX);
++		long y1 = Mth.lfloor(bb.maxY);
++		long z1 = Mth.lfloor(bb.maxZ);
+ 		boolean hitWall = false;
+ 		boolean destroyedBlock = false;
+ 
+-		for (int x = x0; x <= x1; x++) {
+-			for (int y = y0; y <= y1; y++) {
+-				for (int z = z0; z <= z1; z++) {
++		for (long x = x0; x <= x1; x++) {
++			for (long y = y0; y <= y1; y++) {
++				for (long z = z0; z <= z1; z++) {
+ 					BlockPos blockPos = new BlockPos(x, y, z);
+ 					BlockState state = level.getBlockState(blockPos);
+ 					if (!state.isAir() && !state.is(BlockTags.DRAGON_TRANSPARENT)) {
+@@ -424,7 +424,7 @@ public class EnderDragon extends Mob implements Enemy {
+ 		}
+ 
+ 		if (destroyedBlock) {
+-			BlockPos randomPos = new BlockPos(x0 + this.random.nextInt(x1 - x0 + 1), y0 + this.random.nextInt(y1 - y0 + 1), z0 + this.random.nextInt(z1 - z0 + 1));
++			BlockPos randomPos = new BlockPos(x0 + this.random.nextInt(Math.toIntExact(x1 - x0 + 1)), y0 + this.random.nextInt(Math.toIntExact(y1 - y0 + 1)), z0 + this.random.nextInt(Math.toIntExact(z1 - z0 + 1)));
+ 			level.levelEvent(2008, randomPos, 0);
+ 		}
+ 
+@@ -566,7 +566,7 @@ public class EnderDragon extends Mob implements Enemy {
+ 					nodeZ = Mth.floor(20.0F * Mth.sin(2.0F * ((float) -Math.PI + (float) (Math.PI / 4) * multiplier)));
+ 				}
+ 
+-				int nodeY = Math.max(73, this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(nodeX, 0, nodeZ)).getY() + yAdjustment);
++				long nodeY = Math.max(73, this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(nodeX, 0, nodeZ)).getY() + yAdjustment);
+ 				this.nodes[i] = new Node(nodeX, nodeY, nodeZ);
+ 			}
+ 
+@@ -602,7 +602,7 @@ public class EnderDragon extends Mob implements Enemy {
+ 	public int findClosestNode(final double tX, final double tY, final double tZ) {
+ 		float closestDist = 10000.0F;
+ 		int closestIndex = 0;
+-		Node currentPos = new Node(Mth.floor(tX), Mth.floor(tY), Mth.floor(tZ));
++		Node currentPos = new Node(Mth.lfloor(tX), Mth.lfloor(tY), Mth.lfloor(tZ));
+ 		int startIndex = 0;
+ 		if (this.dragonFight == null || this.dragonFight.aliveCrystals() == 0) {
+ 			startIndex = 12;

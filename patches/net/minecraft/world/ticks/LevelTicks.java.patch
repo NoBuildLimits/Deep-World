@@ -1,0 +1,325 @@
+--- a/net/minecraft/world/ticks/LevelTicks.java
++++ b/net/minecraft/world/ticks/LevelTicks.java
+@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.Long2LongMap;
+ import it.unimi.dsi.fastutil.longs.Long2LongMaps;
+ import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
++import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+ import it.unimi.dsi.fastutil.longs.Long2LongMap.Entry;
+ import it.unimi.dsi.fastutil.objects.ObjectIterator;
+@@ -19,6 +20,7 @@ import java.util.Set;
+ import java.util.function.BiConsumer;
+ import java.util.function.LongPredicate;
+ import java.util.function.Predicate;
++import org.jspecify.annotations.Nullable;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.SectionPos;
+ import net.minecraft.core.Vec3i;
+@@ -28,10 +30,14 @@ import net.minecraft.util.profiling.ProfilerFiller;
+ import net.minecraft.world.level.ChunkPos;
+ import net.minecraft.world.level.levelgen.structure.BoundingBox;
+ 
++// DeepWorld (Step 1.4): the containers are per cube, keyed by SectionPos#asLong; tickCheck is asked per cube. A column
++// hands in its CubeTicks; each of its cube containers is kept and run on its own, so a tick in a cube that does not tick
++// waits where it is. Server thread.
+ public class LevelTicks<T> implements LevelTickAccess<T> {
+ 	private static final Comparator<LevelChunkTicks<?>> CONTAINER_DRAIN_ORDER = (o1, o2) -> ScheduledTick.INTRA_TICK_DRAIN_ORDER.compare(o1.peek(), o2.peek());
+ 	private final LongPredicate tickCheck;
+ 	private final Long2ObjectMap<LevelChunkTicks<T>> allContainers = new Long2ObjectOpenHashMap<>();
++	private final Long2ObjectMap<CubeTicks<T>> columns = new Long2ObjectOpenHashMap<>();
+ 	private final Long2LongMap nextTickForContainer = Util.make(new Long2LongOpenHashMap(), m -> m.defaultReturnValue(Long.MAX_VALUE));
+ 	private final Queue<LevelChunkTicks<T>> containersToTick = new PriorityQueue<>(CONTAINER_DRAIN_ORDER);
+ 	private final Queue<ScheduledTick<T>> toRunThisTick = new ArrayDeque<>();
+@@ -47,35 +53,70 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+ 		this.tickCheck = tickCheck;
+ 	}
+ 
+-	public void addContainer(final ChunkPos pos, final LevelChunkTicks<T> container) {
+-		long posKey = pos.pack();
+-		this.allContainers.put(posKey, container);
++	public void addContainer(final ChunkPos pos, final CubeTicks<T> column) {
++		long chunkX = pos.x();
++		long chunkZ = pos.z();
++		this.columns.put(pos.pack(), column);
++		for (Long2ObjectMap.Entry<LevelChunkTicks<T>> cube : column.cubes().long2ObjectEntrySet()) {
++			this.addCube(SectionPos.asLong(chunkX, cube.getLongKey(), chunkZ), cube.getValue());
++		}
++
++		column.setListener(new LevelTicks.CubeTicks.Listener<T>() {
++			@Override
++			public void cubeAdded(final long sectionY, final LevelChunkTicks<T> container) {
++				LevelTicks.this.addCube(SectionPos.asLong(chunkX, sectionY, chunkZ), container);
++			}
++
++			@Override
++			public void cubeRemoved(final long sectionY, final LevelChunkTicks<T> container) {
++				LevelTicks.this.removeCube(SectionPos.asLong(chunkX, sectionY, chunkZ));
++			}
++		});
++	}
++
++	private void addCube(final long cubeKey, final LevelChunkTicks<T> container) {
++		this.allContainers.put(cubeKey, container);
+ 		ScheduledTick<T> nextTick = container.peek();
+ 		if (nextTick != null) {
+-			this.nextTickForContainer.put(posKey, nextTick.triggerTick());
++			this.nextTickForContainer.put(cubeKey, nextTick.triggerTick());
+ 		}
+ 
+ 		container.setOnTickAdded(this.chunkScheduleUpdater);
+ 	}
+ 
+-	public void removeContainer(final ChunkPos pos) {
+-		long chunkKey = pos.pack();
+-		LevelChunkTicks<T> removedContainer = this.allContainers.remove(chunkKey);
+-		this.nextTickForContainer.remove(chunkKey);
++	private void removeCube(final long cubeKey) {
++		LevelChunkTicks<T> removedContainer = this.allContainers.remove(cubeKey);
++		this.nextTickForContainer.remove(cubeKey);
+ 		if (removedContainer != null) {
+ 			removedContainer.setOnTickAdded(null);
+ 		}
+ 	}
+ 
++	public void removeContainer(final ChunkPos pos) {
++		CubeTicks<T> column = this.columns.remove(pos.pack());
++		if (column != null) {
++			column.setListener(null);
++			for (long sectionY : column.cubes().keySet()) {
++				this.removeCube(SectionPos.asLong(pos.x(), sectionY, pos.z()));
++			}
++		}
++	}
++
+ 	@Override
+ 	public void schedule(final ScheduledTick<T> tick) {
+-		long chunkKey = ChunkPos.pack(tick.pos());
+-		LevelChunkTicks<T> tickContainer = this.allContainers.get(chunkKey);
++		LevelChunkTicks<T> tickContainer = this.allContainers.get(SectionPos.asLong(tick.pos()));
+ 		if (tickContainer == null) {
+-			Util.logAndPauseIfInIde("Trying to schedule tick in not loaded position " + tick.pos());
+-		} else {
+-			tickContainer.schedule(tick);
++			// A cube without ticks so far: its column makes its container, which comes back through the listener.
++			CubeTicks<T> column = this.columns.get(ChunkPos.pack(tick.pos()));
++			if (column == null) {
++				Util.logAndPauseIfInIde("Trying to schedule tick in not loaded position " + tick.pos());
++				return;
++			}
++
++			tickContainer = column.cube(SectionPos.blockToSectionCoord(tick.pos().getY()));
+ 		}
++
++		tickContainer.schedule(tick);
+ 	}
+ 
+ 	public void tick(final long currentTick, final int maxTicksToProcess, final BiConsumer<BlockPos, T> output) {
+@@ -102,10 +143,10 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+ 
+ 		while (it.hasNext()) {
+ 			Entry entry = it.next();
+-			long chunkPos = entry.getLongKey();
++			long cubeKey = entry.getLongKey();
+ 			long nextTick = entry.getLongValue();
+ 			if (nextTick <= currentTick) {
+-				LevelChunkTicks<T> candidateContainer = this.allContainers.get(chunkPos);
++				LevelChunkTicks<T> candidateContainer = this.allContainers.get(cubeKey);
+ 				if (candidateContainer == null) {
+ 					it.remove();
+ 				} else {
+@@ -114,7 +155,7 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+ 						it.remove();
+ 					} else if (scheduledTick.triggerTick() > currentTick) {
+ 						entry.setValue(scheduledTick.triggerTick());
+-					} else if (this.tickCheck.test(chunkPos)) {
++					} else if (this.tickCheck.test(cubeKey)) {
+ 						it.remove();
+ 						this.containersToTick.add(candidateContainer);
+ 					}
+@@ -147,7 +188,7 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+ 	}
+ 
+ 	private void updateContainerScheduling(final ScheduledTick<T> nextTick) {
+-		this.nextTickForContainer.put(ChunkPos.pack(nextTick.pos()), nextTick.triggerTick());
++		this.nextTickForContainer.put(SectionPos.asLong(nextTick.pos()), nextTick.triggerTick());
+ 	}
+ 
+ 	private void drainFromCurrentContainer(
+@@ -200,7 +241,7 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+ 
+ 	@Override
+ 	public boolean hasScheduledTick(final BlockPos pos, final T block) {
+-		LevelChunkTicks<T> tickContainer = this.allContainers.get(ChunkPos.pack(pos));
++		LevelChunkTicks<T> tickContainer = this.allContainers.get(SectionPos.asLong(pos));
+ 		return tickContainer != null && tickContainer.hasScheduledTick(pos, block);
+ 	}
+ 
+@@ -217,17 +258,27 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+ 	}
+ 
+ 	private void forContainersInArea(final BoundingBox bb, final LevelTicks.PosAndContainerConsumer<T> ouput) {
+-		int xMin = SectionPos.posToSectionCoord(bb.minX());
+-		int zMin = SectionPos.posToSectionCoord(bb.minZ());
+-		int xMax = SectionPos.posToSectionCoord(bb.maxX());
+-		int zMax = SectionPos.posToSectionCoord(bb.maxZ());
+-
+-		for (int x = xMin; x <= xMax; x++) {
+-			for (int z = zMin; z <= zMax; z++) {
+-				long containerPos = ChunkPos.pack(x, z);
+-				LevelChunkTicks<T> container = this.allContainers.get(containerPos);
+-				if (container != null) {
+-					ouput.accept(containerPos, container);
++		long xMin = SectionPos.posToSectionCoord(bb.minX());
++		long zMin = SectionPos.posToSectionCoord(bb.minZ());
++		long xMax = SectionPos.posToSectionCoord(bb.maxX());
++		long zMax = SectionPos.posToSectionCoord(bb.maxZ());
++		long yMin = SectionPos.posToSectionCoord(bb.minY());
++		long yMax = SectionPos.posToSectionCoord(bb.maxY());
++
++		for (long x = xMin; x <= xMax; x++) {
++			for (long z = zMin; z <= zMax; z++) {
++				// DeepWorld (Step 1.4): the column's cube containers in the box's Y range, not every cube of the range.
++				CubeTicks<T> column = this.columns.get(ChunkPos.pack(x, z));
++				if (column != null) {
++					for (long sectionY : column.cubes().keySet().toLongArray()) {
++						if (sectionY >= yMin && sectionY <= yMax) {
++							long containerPos = SectionPos.asLong(x, sectionY, z);
++							LevelChunkTicks<T> container = this.allContainers.get(containerPos);
++							if (container != null) {
++								ouput.accept(containerPos, container);
++							}
++						}
++					}
+ 				}
+ 			}
+ 		}
+@@ -280,4 +331,128 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+ 	private interface PosAndContainerConsumer<T> {
+ 		void accept(long pos, LevelChunkTicks<T> container);
+ 	}
++
++	/**
++	 * DeepWorld (Step 1.4): a level chunk's scheduled ticks of one kind, one {@link LevelChunkTicks} per cube (section Y),
++	 * made when the cube's first tick comes. {@link LevelTicks} keeps each cube's container on its own and runs it when that
++	 * cube ticks, so a tick in a cube that does not tick waits where it is, in its order, instead of being put back each
++	 * tick. Stored and read as one list per column, in vanilla's order: unpacking numbers the stored ticks across the whole
++	 * column, as vanilla's one container did, and packing sorts them across the whole column. Server thread.
++	 */
++	public static final class CubeTicks<T> implements TickContainerAccess<T>, SerializableTickContainer<T> {
++		private static final Comparator<ScheduledTick<?>> SUB_TICK_ORDERING = Comparator.comparingLong(ScheduledTick::subTickOrder);
++		private final Long2ObjectMap<LevelChunkTicks<T>> cubes = new Long2ObjectOpenHashMap<>();
++		private @Nullable List<SavedTick<T>> pendingTicks;
++		private LevelTicks.CubeTicks.@Nullable Listener<T> listener;
++
++		public CubeTicks() {
++		}
++
++		public CubeTicks(final List<SavedTick<T>> pendingTicks) {
++			this.pendingTicks = pendingTicks;
++			for (SavedTick<T> pendingTick : pendingTicks) {
++				this.cube(SectionPos.blockToSectionCoord(pendingTick.pos().getY()));
++			}
++		}
++
++		/** Told of each cube container made or dropped while set ({@link LevelTicks} while the chunk is in it). */
++		public interface Listener<T> {
++			void cubeAdded(long sectionY, LevelChunkTicks<T> container);
++
++			void cubeRemoved(long sectionY, LevelChunkTicks<T> container);
++		}
++
++		public void setListener(final LevelTicks.CubeTicks.@Nullable Listener<T> listener) {
++			this.listener = listener;
++		}
++
++		/** The cube containers by section Y (a view). */
++		public Long2ObjectMap<LevelChunkTicks<T>> cubes() {
++			return Long2ObjectMaps.unmodifiable(this.cubes);
++		}
++
++		/** The container of cube {@code sectionY}, made now if it has none. */
++		public LevelChunkTicks<T> cube(final long sectionY) {
++			LevelChunkTicks<T> container = this.cubes.get(sectionY);
++			if (container == null) {
++				container = new LevelChunkTicks<>();
++				// The stored ticks not unpacked yet keep their places, so that none is scheduled a second time.
++				if (this.pendingTicks != null) {
++					for (SavedTick<T> pendingTick : this.pendingTicks) {
++						if (SectionPos.blockToSectionCoord(pendingTick.pos().getY()) == sectionY) {
++							container.expectUnpacked(pendingTick);
++						}
++					}
++				}
++
++				this.cubes.put(sectionY, container);
++				if (this.listener != null) {
++					this.listener.cubeAdded(sectionY, container);
++				}
++			}
++
++			return container;
++		}
++
++		/** Drops cube {@code sectionY}'s container, ticks and all (the cube left memory). */
++		public void dropCube(final long sectionY) {
++			LevelChunkTicks<T> container = this.cubes.remove(sectionY);
++			if (container != null && this.listener != null) {
++				this.listener.cubeRemoved(sectionY, container);
++			}
++		}
++
++		@Override
++		public void schedule(final ScheduledTick<T> tick) {
++			this.cube(SectionPos.blockToSectionCoord(tick.pos().getY())).schedule(tick);
++		}
++
++		@Override
++		public boolean hasScheduledTick(final BlockPos pos, final T type) {
++			LevelChunkTicks<T> container = this.cubes.get(SectionPos.blockToSectionCoord(pos.getY()));
++			return container != null && container.hasScheduledTick(pos, type);
++		}
++
++		@Override
++		public int count() {
++			int count = this.pendingTicks != null ? this.pendingTicks.size() : 0;
++			for (LevelChunkTicks<T> container : this.cubes.values()) {
++				count += container.count();
++			}
++
++			return count;
++		}
++
++		@Override
++		public List<SavedTick<T>> pack(final long currentTick) {
++			List<SavedTick<T>> ticks = new ArrayList<>();
++			if (this.pendingTicks != null) {
++				ticks.addAll(this.pendingTicks);
++			}
++
++			List<ScheduledTick<T>> sortedTicks = new ArrayList<>();
++			for (LevelChunkTicks<T> container : this.cubes.values()) {
++				container.getAll().forEach(sortedTicks::add);
++			}
++
++			sortedTicks.sort(SUB_TICK_ORDERING);
++			for (ScheduledTick<T> tick : sortedTicks) {
++				ticks.add(tick.toSavedTick(currentTick));
++			}
++
++			return ticks;
++		}
++
++		/** Schedules the stored ticks, numbered across the whole column as vanilla's one container numbered them. */
++		public void unpack(final long currentTick) {
++			if (this.pendingTicks != null) {
++				int subTickBase = -this.pendingTicks.size();
++				for (SavedTick<T> pendingTick : this.pendingTicks) {
++					this.cube(SectionPos.blockToSectionCoord(pendingTick.pos().getY())).scheduleUnpacked(pendingTick.unpack(currentTick, subTickBase++));
++				}
++			}
++
++			this.pendingTicks = null;
++		}
++	}
+ }

@@ -1,0 +1,43 @@
+--- a/net/minecraft/world/level/levelgen/synth/SmearedPerlinNoise.java
++++ b/net/minecraft/world/level/levelgen/synth/SmearedPerlinNoise.java
+@@ -30,9 +30,9 @@ public class SmearedPerlinNoise extends PerlinNoise {
+ 		double x = wrap(_x) + this.offsetX;
+ 		double y = wrap(_y) + this.offsetY;
+ 		double z = wrap(_z) + this.offsetZ;
+-		int floorX = Mth.floor(x);
+-		int floorY = Mth.floor(y);
+-		int floorZ = Mth.floor(z);
++		long floorX = Mth.lfloor(x);
++		long floorY = Mth.lfloor(y);
++		long floorZ = Mth.lfloor(z);
+ 		float relativeX = (float)(x - floorX);
+ 		double relativeY = y - floorY;
+ 		float relativeZ = (float)(z - floorZ);
+@@ -73,23 +73,23 @@ public class SmearedPerlinNoise extends PerlinNoise {
+ 
+ 		for (int indexZ = 0; indexZ < volume.sizeZ(); indexZ++) {
+ 			double z = wrap(volume.blockZ(indexZ) * xzScale) + this.offsetZ;
+-			int floorZ = Mth.floor(z);
++			long floorZ = Mth.lfloor(z);
+ 			float relativeZ = (float)(z - floorZ);
+ 			float alphaZ = Mth.smoothstep(relativeZ);
+ 
+ 			for (int indexX = 0; indexX < volume.sizeX(); indexX++) {
+ 				double x = wrap(volume.blockX(indexX) * xzScale) + this.offsetX;
+-				int floorX = Mth.floor(x);
++				long floorX = Mth.lfloor(x);
+ 				float relativeX = (float)(x - floorX);
+ 				int x0 = this.permute(floorX);
+ 				int x1 = this.permute(floorX + 1);
+ 				float alphaX = Mth.smoothstep(relativeX);
+-				int lastFloorY = Integer.MIN_VALUE;
++				long lastFloorY = Integer.MIN_VALUE;
+ 
+ 				for (int indexY = 0; indexY < volume.sizeY(); indexY++) {
+ 					double originalY = volume.blockY(indexY) * yScale;
+ 					double y = wrap(originalY) + this.offsetY;
+-					int floorY = Mth.floor(y);
++					long floorY = Mth.lfloor(y);
+ 					double relativeY = y - floorY;
+ 					float alphaY = Mth.smoothstep((float)relativeY);
+ 					if (lastFloorY != floorY) {

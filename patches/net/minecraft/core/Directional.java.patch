@@ -1,0 +1,17 @@
+--- a/net/minecraft/core/Directional.java
++++ b/net/minecraft/core/Directional.java
+@@ -1,11 +1,11 @@
+ package net.minecraft.core;
+ 
+ public interface Directional {
+-	int getStepX();
++	long getStepX();
+ 
+-	int getStepY();
++	long getStepY();
+ 
+-	int getStepZ();
++	long getStepZ();
+ 
+ 	Vec3i getStep();
+ }

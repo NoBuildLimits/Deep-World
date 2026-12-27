@@ -1,0 +1,92 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/UnaryFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/UnaryFunction.java
+@@ -76,7 +76,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return Math.abs(this.input.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}
+@@ -92,7 +92,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return Mth.cube(this.input.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}
+@@ -112,7 +112,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return apply(this.negativeFactor, this.input.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}
+@@ -128,7 +128,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return (float)Math.log(this.input.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}
+@@ -144,7 +144,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return -this.input.sampleValue(context, blockX, blockY, blockZ);
+ 		}
+ 	}
+@@ -160,7 +160,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return 1.0F / this.input.sampleValue(context, blockX, blockY, blockZ);
+ 		}
+ 	}
+@@ -176,7 +176,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return Math.signum(this.input.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}
+@@ -192,7 +192,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return Mth.sqrt(this.input.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}
+@@ -208,7 +208,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return Mth.square(this.input.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}
+@@ -229,7 +229,7 @@ public record UnaryFunction(UnaryFunction.Type type, DensityFunction input) impl
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return apply(this.input.sampleValue(context, blockX, blockY, blockZ));
+ 		}
+ 	}

@@ -1,0 +1,105 @@
+--- a/net/minecraft/world/level/levelgen/material/MaterialRuleContext.java
++++ b/net/minecraft/world/level/levelgen/material/MaterialRuleContext.java
+@@ -40,10 +40,10 @@ public final class MaterialRuleContext {
+ 	private final Map<ResourceKey<NormalNoise>, DoubleSupplier> noiseSamplers2d = new IdentityHashMap<>();
+ 	private final Map<ResourceKey<NormalNoise>, DoubleSupplier> noiseSamplers3d = new IdentityHashMap<>();
+ 	private long lastUpdateXZ = -9223372036854775807L;
+-	private int blockX;
+-	private int blockZ;
+-	private int surfaceGradientX;
+-	private int surfaceGradientZ;
++	private long blockX;
++	private long blockZ;
++	private long surfaceGradientX;
++	private long surfaceGradientZ;
+ 	private int surfaceDepth;
+ 	private long lastSurfaceDepth2Update = this.lastUpdateXZ - 1L;
+ 	private double surfaceSecondary;
+@@ -52,9 +52,9 @@ public final class MaterialRuleContext {
+ 	private long lastUpdateY = -9223372036854775807L;
+ 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 	private @Nullable Holder<Biome> biome;
+-	private int blockY;
+-	private int waterHeight;
+-	private int stoneDepthBelow;
++	private long blockY;
++	private long waterHeight;
++	private long stoneDepthBelow;
+ 	private int stoneDepthAbove;
+ 
+ 	MaterialRuleContext(
+@@ -78,7 +78,7 @@ public final class MaterialRuleContext {
+ 		);
+ 	}
+ 
+-	void updateXZ(final int blockX, final int blockZ, final int surfaceGradientX, final int surfaceGradientZ) {
++	void updateXZ(final long blockX, final long blockZ, final long surfaceGradientX, final long surfaceGradientZ) {
+ 		this.lastUpdateXZ++;
+ 		this.lastUpdateY++;
+ 		this.blockX = blockX;
+@@ -88,7 +88,7 @@ public final class MaterialRuleContext {
+ 		this.surfaceDepth = this.system.getSurfaceDepth(blockX, blockZ);
+ 	}
+ 
+-	void updateY(final int stoneDepthAbove, final int stoneDepthBelow, final int waterHeight, final int blockY) {
++	void updateY(final int stoneDepthAbove, final long stoneDepthBelow, final long waterHeight, final long blockY) {
+ 		this.lastUpdateY++;
+ 		this.biome = null;
+ 		this.blockY = blockY;
+@@ -216,7 +216,7 @@ public final class MaterialRuleContext {
+ 		return this.stoneDepthAbove;
+ 	}
+ 
+-	public int stoneDepthBelow() {
++	public long stoneDepthBelow() {
+ 		return this.stoneDepthBelow;
+ 	}
+ 
+@@ -224,19 +224,19 @@ public final class MaterialRuleContext {
+ 		return this.surfaceDepth;
+ 	}
+ 
+-	public int waterHeight() {
++	public long waterHeight() {
+ 		return this.waterHeight;
+ 	}
+ 
+-	public int blockX() {
++	public long blockX() {
+ 		return this.blockX;
+ 	}
+ 
+-	public int blockY() {
++	public long blockY() {
+ 		return this.blockY;
+ 	}
+ 
+-	public int blockZ() {
++	public long blockZ() {
+ 		return this.blockZ;
+ 	}
+ 
+@@ -244,19 +244,19 @@ public final class MaterialRuleContext {
+ 		return this.pos.set(this.blockX, this.blockY, this.blockZ);
+ 	}
+ 
+-	public int surfaceGradientX() {
++	public long surfaceGradientX() {
+ 		return this.surfaceGradientX;
+ 	}
+ 
+-	public int surfaceGradientZ() {
++	public long surfaceGradientZ() {
+ 		return this.surfaceGradientZ;
+ 	}
+ 
+-	public int resolveAnchorY(final VerticalAnchor anchor) {
++	public long resolveAnchorY(final VerticalAnchor anchor) {
+ 		return anchor.resolveY(this.context);
+ 	}
+ 
+-	public BlockState getBand(final int x, final int y, final int z) {
++	public BlockState getBand(final long x, final long y, final long z) {
+ 		return this.system.getBand(x, y, z);
+ 	}
+ 

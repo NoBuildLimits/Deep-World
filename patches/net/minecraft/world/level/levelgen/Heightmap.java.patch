@@ -1,0 +1,452 @@
+--- a/net/minecraft/world/level/levelgen/Heightmap.java
++++ b/net/minecraft/world/level/levelgen/Heightmap.java
+@@ -9,35 +9,93 @@ import java.util.List;
+ import java.util.Set;
+ import java.util.function.IntFunction;
+ import java.util.function.Predicate;
++import io.github.leanderk007.deepworld.core.chunk.SurfaceTracker;
++import io.github.leanderk007.deepworld.core.world.VerticalExtent;
+ import net.minecraft.core.BlockPos;
++import net.minecraft.core.SectionPos;
+ import net.minecraft.network.codec.ByteBufCodecs;
+ import net.minecraft.network.codec.StreamCodec;
+ import net.minecraft.tags.BlockTags;
+-import net.minecraft.util.BitStorage;
+ import net.minecraft.util.ByIdMap;
+-import net.minecraft.util.Mth;
+-import net.minecraft.util.SimpleBitStorage;
+ import net.minecraft.util.StringRepresentable;
+-import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.chunk.ChunkAccess;
++import net.minecraft.world.level.chunk.LevelChunkSection;
++import org.jspecify.annotations.Nullable;
+ import org.slf4j.Logger;
+ 
+ public class Heightmap {
+ 	private static final Logger LOGGER = LogUtils.getLogger();
+ 	private static final Predicate<BlockState> NOT_AIR = input -> !input.isAir();
+ 	private static final Predicate<BlockState> MATERIAL_MOTION_BLOCKING = state -> state.is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP);
+-	private final BitStorage data;
++	// DeepWorld (Goal 3; everything-cubic step 15, Q4): this kind's part of the X/Z's surface index instead of a BitStorage of
++	// the generated range's tops: the same tops over every cube of the extent, plus run-length masks over cube Y, so removing a top reads
++	// at most one other cube. Held by the chunk, the X/Z's view, which lives while any cube at its X/Z is in memory; stored in
++	// the X/Z's 2D data; fed by each cube's contribution when the cube is read or generated, and by every block change
++	// (update). Replaced, never shared, when the heightmap is loaded or copied.
++	private SurfaceTracker tracker;
+ 	private final Predicate<BlockState> isOpaque;
+ 	private final ChunkAccess chunk;
++	private final SurfaceTracker.Cubes cubes;
++	// DeepWorld (Goal 4): whether a block change moved a top since CubeSync last sent this X/Z's 2D data. Server thread.
++	private boolean changedForClients;
+ 
+ 	public Heightmap(final ChunkAccess chunk, final Heightmap.Types heightmapType) {
+ 		this.isOpaque = heightmapType.isOpaque();
+ 		this.chunk = chunk;
+-		int heightBits = Mth.ceillog2(chunk.getHeight() + 1);
+-		this.data = new SimpleBitStorage(heightBits, 256);
++		this.cubes = cubesOf(chunk, this.isOpaque);
++		this.tracker = new SurfaceTracker(extentOf(chunk));
+ 	}
+ 
++	/**
++	 * DeepWorld: the cubes of {@code chunk} as a surface index of the kind {@code matches} reads them (everything-cubic steps
++	 * 15 and 16): any cube of the extent; an absent cube holds nothing. A stored cube is brought in where the chunk can (a
++	 * server column on the server thread, step 8d): the index reads at most one such cube.
++	 */
++	public static SurfaceTracker.Cubes cubesOf(final ChunkAccess chunk, final Predicate<BlockState> matches) {
++		return new SurfaceTracker.Cubes() {
++			@Override
++			public int highestMatch(final long cubeY, final int x, final int z, final int maxLocalY) {
++				if (chunk.loadCube(cubeY) == null) {
++					// A stored cube that cannot be brought in here is not known to hold nothing: the tracker drops its masks.
++					io.github.leanderk007.deepworld.core.chunk.ChunkShape<?> shape = chunk.getShape();
++					return shape.extent().containsSection(cubeY)
++							&& shape.state(cubeY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED
++						? SurfaceTracker.Cubes.UNREADABLE
++						: -1;
++				}
++
++				// Through the chunk's getBlockState with local x/z, exactly as vanilla's own scan reads.
++				long bottom = SectionPos.sectionToBlockCoord(cubeY);
++				BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
++				for (int localY = maxLocalY; localY >= 0; localY--) {
++					if (matches.test(chunk.getBlockState(pos.set(x, bottom + localY, z)))) {
++						return localY;
++					}
++				}
++
++				return -1;
++			}
++
++			@Override
++			public long nextCubeBelow(final long cubeY) {
++				// Present cubes only: an absent one has no block to find.
++				long below = chunk.getShape().nextPresentBelow(cubeY);
++				return below == io.github.leanderk007.deepworld.core.chunk.SectionColumn.NONE ? SurfaceTracker.NONE : below;
++			}
++		};
++	}
++
++	/** DeepWorld: the cubes a heightmap of {@code chunk} covers: every cube of its extent. */
++	private static VerticalExtent extentOf(final ChunkAccess chunk) {
++		return chunk.getShape().extent();
++	}
++
++	/**
++	 * Vanilla's priming, as DeepWorld does it (everything-cubic step 15): every cube in memory gives its contribution, read
++	 * from its blocks top-down per x/z, which rebuilds the masks; each top is the highest matching block, as vanilla's
++	 * top-down scan finds it, and is left as it was where no block matches (vanilla's rule).
++	 */
+ 	public static void primeHeightmaps(final ChunkAccess chunk, final Set<Heightmap.Types> types) {
+ 		if (!types.isEmpty()) {
+ 			int size = types.size();
+@@ -47,101 +105,284 @@ public class Heightmap {
+ 				allHeightmaps.add(chunk.getOrCreateHeightmapUnprimed(type));
+ 			}
+ 
+-			List<Heightmap> remainingHeightmaps = new ObjectArrayList<>(size);
+-			int highestSectionPosition = chunk.getHighestSectionPosition() + 16;
+-			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+-
+-			for (int x = 0; x < 16; x++) {
+-				for (int z = 0; z < 16; z++) {
+-					remainingHeightmaps.clear();
+-					remainingHeightmaps.addAll(allHeightmaps);
+-
+-					for (int y = highestSectionPosition - 1; y >= chunk.getMinY(); y--) {
+-						pos.set(x, y, z);
+-						BlockState state = chunk.getBlockState(pos);
+-						if (!state.is(Blocks.AIR)) {
+-							for (int i = 0; i < remainingHeightmaps.size(); i++) {
+-								Heightmap heightmap = remainingHeightmaps.get(i);
+-								if (heightmap.isOpaque.test(state)) {
+-									heightmap.setHeight(x, z, y + 1);
+-									remainingHeightmaps.remove(i);
+-									i--;
+-								}
+-							}
+-
+-							if (remainingHeightmaps.isEmpty()) {
+-								break;
+-							}
++			long[][] highest = new long[size][256];
++			for (int i = 0; i < size; i++) {
++				allHeightmaps.get(i).tracker.beginRebuild();
++				java.util.Arrays.fill(highest[i], Long.MIN_VALUE);
++			}
++
++			// Every cube in memory, lowest first; none is a special case.
++			for (long sectionY : chunk.getLoadedCubeYs()) {
++				LevelChunkSection section = chunk.getLoadedCube(sectionY);
++				if (section == null || section.hasOnlyAir()) {
++					continue;
++				}
++
++				long bottom = SectionPos.sectionToBlockCoord(sectionY);
++				for (int i = 0; i < size; i++) {
++					Heightmap heightmap = allHeightmaps.get(i);
++					SurfaceTracker.Contribution contribution = contribution(section, heightmap.isOpaque);
++					if (contribution.isEmpty()) {
++						continue;
++					}
++
++					heightmap.tracker.putCubeMask(sectionY, contribution.mask());
++					for (int index = 0; index < 256; index++) {
++						int localTop = contribution.localTop(index & 15, index >> 4);
++						if (localTop != SurfaceTracker.Contribution.NO_MATCH) {
++							highest[i][index] = Math.max(highest[i][index], bottom + localTop);
+ 						}
+ 					}
+ 				}
+ 			}
+-		}
+-	}
+ 
+-	public boolean update(final int localX, final int localY, final int localZ, final BlockState state) {
+-		int firstAvailable = this.getFirstAvailable(localX, localZ);
+-		if (localY <= firstAvailable - 2) {
+-			return false;
+-		}
+-
+-		if (this.isOpaque.test(state)) {
+-			if (localY >= firstAvailable) {
+-				this.setHeight(localX, localZ, localY + 1);
+-				return true;
+-			}
+-		} else if (firstAvailable - 1 == localY) {
+-			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+-
+-			for (int y = localY - 1; y >= this.chunk.getMinY(); y--) {
+-				pos.set(localX, y, localZ);
+-				if (this.isOpaque.test(this.chunk.getBlockState(pos))) {
+-					this.setHeight(localX, localZ, y + 1);
+-					return true;
++			// A cube only stored was not read, so the masks are not known to be complete.
++			boolean unread = chunk.getStoredOnlyCubeYs().length > 0;
++			for (int i = 0; i < size; i++) {
++				Heightmap heightmap = allHeightmaps.get(i);
++				if (unread) {
++					heightmap.tracker.forgetMasks();
++				}
++				for (int index = 0; index < 256; index++) {
++					if (highest[i][index] != Long.MIN_VALUE) {
++						heightmap.setHeight(index & 15, index >> 4, highest[i][index] + 1);
++					}
+ 				}
+ 			}
+-
+-			this.setHeight(localX, localZ, this.chunk.getMinY());
+-			return true;
+ 		}
++	}
+ 
+-		return false;
++	public boolean update(final long localX, final long localY, final long localZ, final BlockState state) {
++		// DeepWorld: vanilla's rules in SurfaceTracker#update; the downward scan walks the masks.
++		boolean changed = this.tracker.update(Math.toIntExact(localX), localY, Math.toIntExact(localZ), this.isOpaque.test(state), this.cubes);
++		this.changedForClients |= changed;
++		return changed;
+ 	}
+ 
+-	public int getFirstAvailable(final int x, final int z) {
++	/**
++	 * DeepWorld (Goal 4): whether a block change moved a top since the last call. A client holds only the cubes in its view, so it
++	 * cannot find a lower top itself, nor see a change above its view; the server sends the 2D data again. Server thread.
++	 */
++	public boolean takeChangedForClients() {
++		boolean changed = this.changedForClients;
++		this.changedForClients = false;
++		return changed;
++	}
++
++	public long getFirstAvailable(final long x, final long z) {
+ 		return this.getFirstAvailable(getIndex(x, z));
+ 	}
+ 
+-	public int getHighestTaken(final int x, final int z) {
++	public long getHighestTaken(final int x, final int z) {
+ 		return this.getFirstAvailable(getIndex(x, z)) - 1;
+ 	}
+ 
+-	private int getFirstAvailable(final int index) {
+-		return this.data.get(index) + this.chunk.getMinY();
++	private long getFirstAvailable(final int index) {
++		return this.tracker.firstAvailable(index & 15, index >> 4);
+ 	}
+ 
+-	private void setHeight(final int x, final int z, final int height) {
+-		this.data.set(getIndex(x, z), height - this.chunk.getMinY());
++	private void setHeight(final int x, final int z, final long height) {
++		this.tracker.setFirstAvailable(x, z, height);
+ 	}
+ 
+ 	public void setRawData(final ChunkAccess chunk, final Heightmap.Types type, final long[] data) {
+-		long[] rawData = this.data.getRaw();
+-		if (rawData.length == data.length) {
+-			System.arraycopy(data, 0, rawData, 0, data.length);
+-		} else {
+-			LOGGER.warn("Ignoring heightmap data for chunk {}, size does not match; expected: {}, got: {}", chunk.getPos(), rawData.length, data.length);
++		try {
++			// DeepWorld: vanilla's packed form over the extent, the client's full height (until Goal 4).
++			VerticalExtent extent = this.tracker.extent();
++			long height = extent.maxBlockY() - extent.minBlockY() + 1;
++			// Goal 5: the key's range has no vanilla form; the wide one carries the tops.
++			if (io.github.leanderk007.deepworld.core.chunk.SurfaceTracker.hasVanillaForm(height)) {
++				this.tracker.setFromVanillaRaw(data, extent.minBlockY(), height);
++			} else {
++				this.tracker.setFromWideRaw(data);
++			}
++		} catch (IllegalArgumentException e) {
++			LOGGER.warn("Ignoring heightmap data for chunk {}: {}", chunk.getPos(), e.getMessage());
+ 			primeHeightmaps(chunk, EnumSet.of(type));
+ 		}
+ 	}
+ 
++	/** Vanilla's packed form of the tops (the chunk packet's) over the extent, the client's full height; a new array each call. */
+ 	public long[] getRawData() {
+-		return this.data.getRaw();
++		VerticalExtent extent = this.tracker.extent();
++		long height = extent.maxBlockY() - extent.minBlockY() + 1;
++		return io.github.leanderk007.deepworld.core.chunk.SurfaceTracker.hasVanillaForm(height)
++			? this.tracker.toVanillaRaw(extent.minBlockY(), height)
++			: this.tracker.toWideRaw();
++	}
++
++	/** DeepWorld: the tops and masks of {@code other}, a heightmap of a chunk of the same height. */
++	public void copySurfaceFrom(final Heightmap other) {
++		this.setSurface(other.tracker.copy());
++	}
++
++	/** DeepWorld (everything-cubic step 15): a copy of this kind's part of the X/Z's surface index, changing independently. */
++	public SurfaceTracker copySurface() {
++		return this.tracker.copy();
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 15): takes {@code surface} (not copied) as this kind's part of the X/Z's surface index.
++	 *
++	 * @throws IllegalArgumentException if it covers another extent than this heightmap's chunk
++	 */
++	public void setSurface(final SurfaceTracker surface) {
++		if (!surface.extent().equals(this.tracker.extent())) {
++			throw new IllegalArgumentException("a surface over " + surface.extent() + " put into a heightmap over " + this.tracker.extent());
++		}
++
++		this.tracker = surface;
++	}
++
++	/** DeepWorld: whether this heightmap's masks reflect every block of its column. */
++	public boolean hasSurfaceMasks() {
++		return this.tracker.masksKnown();
+ 	}
+ 
+-	private static int getIndex(final int x, final int z) {
+-		return x + z * 16;
++	/**
++	 * DeepWorld (everything-cubic step 15, Q4): puts cube {@code cubeY}'s contribution into this kind's index in place of what
++	 * the index held for that cube ({@link SurfaceTracker#putContribution}). For a cube read, generated or replaced as a whole.
++	 *
++	 * @return whether a top changed
++	 */
++	public boolean putContribution(final long cubeY, final SurfaceTracker.Contribution contribution) {
++		return this.tracker.putContribution(cubeY, contribution, this.cubes);
+ 	}
+ 
++	/**
++	 * DeepWorld (everything-cubic step 15, Q4): what {@code section} gives the index of kind {@code type}, read from its blocks
++	 * top-down per x/z. Reads the section only, so it may run on any thread that owns the section (a copy being saved).
++	 */
++	public static SurfaceTracker.Contribution contribution(final LevelChunkSection section, final Heightmap.Types type) {
++		return contribution(section, type.isOpaque());
++	}
++
++	/** DeepWorld (everything-cubic step 16): what {@code section} gives the index of a kind matching {@code isOpaque}. As above. */
++	public static SurfaceTracker.Contribution contribution(final LevelChunkSection section, final Predicate<BlockState> isOpaque) {
++		if (section.hasOnlyAir() || !section.maybeHas(isOpaque)) {
++			return new SurfaceTracker.Contribution();
++		}
++
++		return SurfaceTracker.Contribution.of((x, z, maxLocalY) -> {
++			for (int localY = maxLocalY; localY >= 0; localY--) {
++				if (isOpaque.test(section.getBlockState(x, localY, z))) {
++					return localY;
++				}
++			}
++
++			return SurfaceTracker.Contribution.NO_MATCH;
++		});
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 15, Q3, Q4): the stored form of {@code section}'s contributions for {@code kinds}, the
++	 * surface part of its cube payload; {@code null} if no block of it matches any of them. As {@link #contribution}, reads
++	 * the section only.
++	 */
++	public static byte @Nullable [] encodeContributions(final LevelChunkSection section, final Iterable<Heightmap.Types> kinds) {
++		java.util.Map<String, SurfaceTracker.Contribution> byKind = new java.util.TreeMap<>();
++		for (Heightmap.Types type : kinds) {
++			byKind.put(type.getSerializationKey(), contribution(section, type));
++		}
++
++		// everything-cubic step 16 (Q5): and the light-blocking kinds the sky light sources come from.
++		byKind.putAll(net.minecraft.world.level.lighting.ChunkSkyLightSources.contributions(section));
++		return SurfaceTracker.encodeContributions(byKind);
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 15, Q4): feeds every heightmap of {@code chunk} with cube {@code cubeY}'s contributions
++	 * as stored in its payload ({@link #encodeContributions}; {@code null}: no block of it matches any kind). No block is read
++	 * unless the index disagrees with the cube (then the walk down reads the cube below that holds the new top).
++	 *
++	 * @throws java.io.IOException if {@code stored} cannot be decoded
++	 */
++	public static void putStoredContributions(final ChunkAccess chunk, final long cubeY, final byte @Nullable [] stored) throws java.io.IOException {
++		java.util.Map<String, SurfaceTracker.Contribution> byKind = stored == null ? java.util.Map.of() : SurfaceTracker.decodeContributions(stored);
++		for (java.util.Map.Entry<Heightmap.Types, Heightmap> entry : chunk.getHeightmaps()) {
++			SurfaceTracker.Contribution contribution = byKind.get(entry.getKey().getSerializationKey());
++			entry.getValue().putContribution(cubeY, contribution != null ? contribution : new SurfaceTracker.Contribution());
++		}
++
++		chunk.getSkyLightSources().putContributions(chunk, cubeY, byKind);
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 15, Q4): feeds every heightmap of {@code chunk} with cube {@code cubeY}'s contributions
++	 * read from {@code section}, its blocks ({@code null}: the cube is absent and contributes nothing).
++	 */
++	public static void putCubeContributions(final ChunkAccess chunk, final long cubeY, final @Nullable LevelChunkSection section) {
++		for (java.util.Map.Entry<Heightmap.Types, Heightmap> entry : chunk.getHeightmaps()) {
++			Heightmap heightmap = entry.getValue();
++			heightmap.putContribution(cubeY, section == null ? new SurfaceTracker.Contribution() : contribution(section, heightmap.isOpaque));
++		}
++
++		chunk.getSkyLightSources().putContributions(
++			chunk, cubeY, section == null ? java.util.Map.of() : net.minecraft.world.level.lighting.ChunkSkyLightSources.contributions(section)
++		);
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 15, Q3, Q4): the stored form of an X/Z's surface index, every kind in one
++	 * ({@link SurfaceTracker#encodeIndex}), the surface part of its 2D data. The trackers' tops are re-packed, so they must be
++	 * the caller's own (copies, {@link #copySurface}) or used on their chunk's thread.
++	 */
++	public static byte[] encodeIndex(final java.util.Map<Heightmap.Types, SurfaceTracker> byKind) {
++		return encodeIndex(byKind, java.util.Map.of());
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 16): as {@link #encodeIndex(java.util.Map)}, with the sky light sources' kinds
++	 * ({@code skyKinds}, by name, {@code ChunkSkyLightSources#copyIndex}) in the same stored form.
++	 */
++	public static byte[] encodeIndex(final java.util.Map<Heightmap.Types, SurfaceTracker> byKind, final java.util.Map<String, SurfaceTracker> skyKinds) {
++		java.util.Map<String, SurfaceTracker> byName = new java.util.TreeMap<>(skyKinds);
++		byKind.forEach((type, surface) -> byName.put(type.getSerializationKey(), surface));
++		return SurfaceTracker.encodeIndex(byName);
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 15): reads what {@link #encodeIndex} wrote, for a chunk over {@code extent}.
++	 *
++	 * @throws java.io.IOException if it cannot be decoded or names a kind this game does not have
++	 */
++	public static java.util.Map<Heightmap.Types, SurfaceTracker> decodeIndex(final byte[] stored, final VerticalExtent extent) throws java.io.IOException {
++		return heightmapKinds(SurfaceTracker.decodeIndex(stored, extent));
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 16): the heightmap kinds of a decoded index ({@link SurfaceTracker#decodeIndex}); the
++	 * sky light sources' kinds are left to {@code ChunkSkyLightSources#setIndex}.
++	 *
++	 * @throws java.io.IOException if it names a kind this game does not have
++	 */
++	public static java.util.Map<Heightmap.Types, SurfaceTracker> heightmapKinds(final java.util.Map<String, SurfaceTracker> decoded) throws java.io.IOException {
++		java.util.Map<Heightmap.Types, SurfaceTracker> byKind = new java.util.EnumMap<>(Heightmap.Types.class);
++		for (java.util.Map.Entry<String, SurfaceTracker> entry : decoded.entrySet()) {
++			if (net.minecraft.world.level.lighting.ChunkSkyLightSources.isIndexKind(entry.getKey())) {
++				continue;
++			}
++
++			Heightmap.Types type = null;
++			for (Heightmap.Types candidate : Heightmap.Types.values()) {
++				if (candidate.getSerializationKey().equals(entry.getKey())) {
++					type = candidate;
++				}
++			}
++
++			if (type == null) {
++				throw new java.io.IOException("unknown heightmap kind " + entry.getKey() + " in the surface index");
++			}
++
++			byKind.put(type, entry.getValue());
++		}
++
++		return byKind;
++	}
++
++	private static int getIndex(final long x, final long z) {
++		return Math.toIntExact(x + z * 16);
++	}
+ 	public enum Types implements StringRepresentable {
+ 		WORLD_SURFACE_WG(0, "WORLD_SURFACE_WG", Heightmap.Usage.WORLDGEN, Heightmap.NOT_AIR),
+ 		WORLD_SURFACE(1, "WORLD_SURFACE", Heightmap.Usage.CLIENT, Heightmap.NOT_AIR),

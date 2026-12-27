@@ -1,0 +1,259 @@
+--- a/net/minecraft/world/level/TicketStorage.java
++++ b/net/minecraft/world/level/TicketStorage.java
+@@ -17,6 +17,7 @@ import java.util.List;
+ import java.util.function.BiConsumer;
+ import java.util.function.Predicate;
+ import net.minecraft.SharedConstants;
++import net.minecraft.core.SectionPos;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.server.level.ChunkHolder;
+ import net.minecraft.server.level.ChunkLevel;
+@@ -34,8 +35,19 @@ public class TicketStorage extends SavedData {
+ 	private static final int INITIAL_TICKET_LIST_CAPACITY = 4;
+ 	private static final Logger LOGGER = LogUtils.getLogger();
+ 	private static final Codec<Pair<ChunkPos, Ticket>> TICKET_ENTRY = Codec.mapPair(ChunkPos.CODEC.fieldOf("chunk_pos"), Ticket.CODEC).codec();
++	// DeepWorld (everything-cubic step 21, decision 1): a forced cube, saved by its section coordinates.
++	private static final Codec<SectionPos> FORCED_CUBE = RecordCodecBuilder.create(
++		i -> i.group(
++				Codec.LONG.fieldOf("x").forGetter(SectionPos::x), Codec.LONG.fieldOf("y").forGetter(SectionPos::y), Codec.LONG.fieldOf("z").forGetter(SectionPos::z)
++			)
++			.apply(i, SectionPos::of)
++	);
+ 	public static final Codec<TicketStorage> CODEC = RecordCodecBuilder.create(
+-		i -> i.group(TICKET_ENTRY.listOf().optionalFieldOf("tickets", List.of()).forGetter(TicketStorage::packTickets)).apply(i, TicketStorage::fromPacked)
++		i -> i.group(
++				TICKET_ENTRY.listOf().optionalFieldOf("tickets", List.of()).forGetter(TicketStorage::packTickets),
++				FORCED_CUBE.listOf().optionalFieldOf("forced_cubes", List.of()).forGetter(TicketStorage::getForceLoadedCubes)
++			)
++			.apply(i, TicketStorage::fromPacked)
+ 	);
+ 	public static final SavedDataType<TicketStorage> TYPE = new SavedDataType<>(
+ 		Identifier.withDefaultNamespace("chunk_tickets"), TicketStorage::new, CODEC, DataFixTypes.SAVED_DATA_FORCED_CHUNKS
+@@ -45,6 +57,13 @@ public class TicketStorage extends SavedData {
+ 	private LongSet chunksWithForcedTickets = new LongOpenHashSet();
+ 	private TicketStorage.@Nullable ChunkUpdated loadingChunkUpdatedListener;
+ 	private TicketStorage.@Nullable ChunkUpdated simulationChunkUpdatedListener;
++	// DeepWorld (everything-cubic step 21, decision 1): /forceload forces cubes, not columns. The section Ys of the forced cubes
++	// per column (ChunkPos long); each such column holds one FORCED ticket, which keeps its 2D view alive as the vanilla
++	// tickets of players, portals and ender pearls do, while the cubes get their levels through the listener.
++	private final Long2ObjectOpenHashMap<LongOpenHashSet> forcedCubeYs = new Long2ObjectOpenHashMap<>();
++	private TicketStorage.@Nullable CubeForcedUpdated cubeForcedListener;
++	// DeepWorld: the columns (ChunkPos longs) a converted Minecraft world's own file force-loads, until forceSavedColumns.
++	private final LongOpenHashSet savedForcedColumns = new LongOpenHashSet();
+ 
+ 	private TicketStorage(final Long2ObjectOpenHashMap<List<Ticket>> tickets, final Long2ObjectOpenHashMap<List<Ticket>> deactivatedTickets) {
+ 		this.tickets = tickets;
+@@ -56,22 +75,69 @@ public class TicketStorage extends SavedData {
+ 		this(new Long2ObjectOpenHashMap<>(4), new Long2ObjectOpenHashMap<>());
+ 	}
+ 
+-	private static TicketStorage fromPacked(final List<Pair<ChunkPos, Ticket>> tickets) {
++	private static TicketStorage fromPacked(final List<Pair<ChunkPos, Ticket>> tickets, final List<SectionPos> forcedCubes) {
+ 		Long2ObjectOpenHashMap<List<Ticket>> ticketsToLoad = new Long2ObjectOpenHashMap<>();
++		LongOpenHashSet savedForcedColumns = new LongOpenHashSet();
+ 
+ 		for (Pair<ChunkPos, Ticket> ticket : tickets) {
++			// DeepWorld (everything-cubic step 21): a column's FORCED ticket is never saved, the forced cubes make them again; one in
++			// the file is Minecraft's own, of a world converted since (forceSavedColumns).
++			if (ticket.getSecond().getType() == TicketType.FORCED) {
++				savedForcedColumns.add(ticket.getFirst().pack());
++				continue;
++			}
++
+ 			ChunkPos pos = ticket.getFirst();
+ 			List<Ticket> ticketsInChunk = ticketsToLoad.computeIfAbsent(pos.pack(), k -> new ObjectArrayList<>(4));
+ 			ticketsInChunk.add(ticket.getSecond());
+ 		}
+ 
+-		return new TicketStorage(new Long2ObjectOpenHashMap<>(4), ticketsToLoad);
++		TicketStorage storage = new TicketStorage(new Long2ObjectOpenHashMap<>(4), ticketsToLoad);
++		storage.savedForcedColumns.addAll(savedForcedColumns);
++		for (SectionPos cube : forcedCubes) {
++			long column = ChunkPos.pack(cube.x(), cube.z());
++			LongOpenHashSet ys = storage.forcedCubeYs.get(column);
++			if (ys == null) {
++				ys = new LongOpenHashSet();
++				storage.forcedCubeYs.put(column, ys);
++				ticketsToLoad.computeIfAbsent(column, k -> new ObjectArrayList<>(4)).add(forcedTicket());
++			}
++
++			ys.add(cube.y());
++		}
++
++		return storage;
++	}
++
++	/**
++	 * DeepWorld: a converted Minecraft world keeps its force-loaded chunks: every cube from {@code minSectionY} to
++	 * {@code maxSectionY} (the generated range, all a Minecraft chunk holds) of a column its file forces is forced from now on.
++	 * Called once, before the saved tickets are activated.
++	 */
++	public void forceSavedColumns(final long minSectionY, final long maxSectionY) {
++		for (long column : this.savedForcedColumns.toLongArray()) {
++			LongOpenHashSet ys = this.forcedCubeYs.get(column);
++			if (ys == null) {
++				ys = new LongOpenHashSet();
++				this.forcedCubeYs.put(column, ys);
++				this.deactivatedTickets.computeIfAbsent(column, k -> new ObjectArrayList<>(4)).add(forcedTicket());
++			}
++
++			for (long y = minSectionY; y <= maxSectionY; y++) {
++				ys.add(y);
++			}
++
++			this.setDirty();
++		}
++
++		this.savedForcedColumns.clear();
+ 	}
+ 
+ 	private List<Pair<ChunkPos, Ticket>> packTickets() {
+ 		List<Pair<ChunkPos, Ticket>> tickets = new ArrayList<>();
+ 		this.forEachTicket((pos, ticket) -> {
+-			if (ticket.getType().persist()) {
++			// DeepWorld (everything-cubic step 21): FORCED tickets are saved as their cubes (forced_cubes).
++			if (ticket.getType().persist() && ticket.getType() != TicketType.FORCED) {
+ 				tickets.add(new Pair<>(pos, ticket));
+ 			}
+ 		});
+@@ -101,6 +167,26 @@ public class TicketStorage extends SavedData {
+ 		}
+ 
+ 		this.deactivatedTickets.clear();
++		// DeepWorld (everything-cubic step 21): the forced cubes count from now on, as their columns' tickets do.
++		this.forEachForcedCube(true);
++	}
++
++	/** DeepWorld (everything-cubic step 21): tells the cube forced listener of every forced cube, forced or no longer counting. */
++	private void forEachForcedCube(final boolean forced) {
++		if (this.cubeForcedListener != null) {
++			for (Entry<LongOpenHashSet> entry : Long2ObjectMaps.fastIterable(this.forcedCubeYs)) {
++				long x = ChunkPos.getX(entry.getLongKey());
++				long z = ChunkPos.getZ(entry.getLongKey());
++				for (long y : entry.getValue().toLongArray()) {
++					this.cubeForcedListener.update(x, y, z, forced);
++				}
++			}
++		}
++	}
++
++	/** DeepWorld (everything-cubic step 21): told of every cube that is forced or no longer forced. */
++	public void setCubeForcedListener(final TicketStorage.@Nullable CubeForcedUpdated cubeForcedListener) {
++		this.cubeForcedListener = cubeForcedListener;
+ 	}
+ 
+ 	public void setLoadingChunkUpdatedListener(final TicketStorage.@Nullable ChunkUpdated loadingChunkUpdatedListener) {
+@@ -303,6 +389,8 @@ public class TicketStorage extends SavedData {
+ 
+ 	public void deactivateTicketsOnClosing() {
+ 		this.removeTicketIf((ticket, chunkPos) -> ticket.getType() != TicketType.UNKNOWN, this.deactivatedTickets);
++		// DeepWorld (everything-cubic step 21): the forced cubes stop counting with their columns' tickets; they stay to be saved.
++		this.forEachForcedCube(false);
+ 	}
+ 
+ 	public void removeTicketIf(final TicketStorage.TicketPredicate predicate, final @Nullable Long2ObjectOpenHashMap<List<Ticket>> removedTickets) {
+@@ -382,13 +470,92 @@ public class TicketStorage extends SavedData {
+ 
+ 	public boolean updateChunkForced(final ChunkPos chunkPos, final boolean forced) {
+ 		Ticket ticket = new Ticket(TicketType.FORCED, ChunkMap.FORCED_TICKET_LEVEL);
+-		return forced ? this.addTicket(chunkPos.pack(), ticket) : this.removeTicket(chunkPos.pack(), ticket);
++		// DeepWorld (everything-cubic step 21, decision 1): a column has no Y, so forcing one keeps only its 2D view; unforcing
++		// one unforces its cubes as well (/forceload remove all, the game tests).
++		if (forced) {
++			return this.addTicket(chunkPos.pack(), ticket);
++		}
++
++		LongOpenHashSet ys = this.forcedCubeYs.get(chunkPos.pack());
++		if (ys == null) {
++			return this.removeTicket(chunkPos.pack(), ticket);
++		}
++
++		for (long y : ys.toLongArray()) {
++			this.updateCubeForced(chunkPos.x(), y, chunkPos.z(), false);
++		}
++
++		return true;
+ 	}
+ 
+ 	public LongSet getForceLoadedChunks() {
+ 		return this.chunksWithForcedTickets;
+ 	}
+ 
++	/** DeepWorld (everything-cubic step 21): the ticket a column with forced cubes holds. */
++	private static Ticket forcedTicket() {
++		return new Ticket(TicketType.FORCED, ChunkMap.FORCED_TICKET_LEVEL);
++	}
++
++	/**
++	 * DeepWorld (everything-cubic step 21, decision 1): forces cube {@code sectionX}/{@code sectionY}/{@code sectionZ}, or
++	 * stops forcing it; whether that changed anything. The first forced cube of a column gives the column its FORCED ticket,
++	 * the last one takes it away.
++	 */
++	public boolean updateCubeForced(final long sectionX, final long sectionY, final long sectionZ, final boolean forced) {
++		long column = ChunkPos.pack(sectionX, sectionZ);
++		LongOpenHashSet ys = this.forcedCubeYs.get(column);
++		if (forced) {
++			if (ys == null) {
++				ys = new LongOpenHashSet();
++				this.forcedCubeYs.put(column, ys);
++			}
++
++			if (!ys.add(sectionY)) {
++				return false;
++			}
++
++			this.addTicket(column, forcedTicket());
++		} else {
++			if (ys == null || !ys.remove(sectionY)) {
++				return false;
++			}
++
++			if (ys.isEmpty()) {
++				this.forcedCubeYs.remove(column);
++				this.removeTicket(column, forcedTicket());
++			}
++		}
++
++		if (this.cubeForcedListener != null) {
++			this.cubeForcedListener.update(sectionX, sectionY, sectionZ, forced);
++		}
++
++		this.setDirty();
++		return true;
++	}
++
++	/** DeepWorld (everything-cubic step 21): whether cube {@code sectionX}/{@code sectionY}/{@code sectionZ} is forced. */
++	public boolean isCubeForced(final long sectionX, final long sectionY, final long sectionZ) {
++		LongOpenHashSet ys = this.forcedCubeYs.get(ChunkPos.pack(sectionX, sectionZ));
++		return ys != null && ys.contains(sectionY);
++	}
++
++	/** DeepWorld (everything-cubic step 21): every forced cube, sorted by X, then Y, then Z. */
++	public List<SectionPos> getForceLoadedCubes() {
++		List<SectionPos> cubes = new ArrayList<>();
++		for (Entry<LongOpenHashSet> entry : Long2ObjectMaps.fastIterable(this.forcedCubeYs)) {
++			long x = ChunkPos.getX(entry.getLongKey());
++			long z = ChunkPos.getZ(entry.getLongKey());
++			for (long y : entry.getValue().toLongArray()) {
++				cubes.add(SectionPos.of(x, y, z));
++			}
++		}
++
++		cubes.sort(java.util.Comparator.<SectionPos>comparingLong(SectionPos::x).thenComparingLong(SectionPos::y).thenComparingLong(SectionPos::z));
++		return cubes;
++	}
++
+ 	private LongSet getAllChunksWithTicketThat(final Predicate<Ticket> ticketCheck) {
+ 		LongOpenHashSet chunks = new LongOpenHashSet();
+ 
+@@ -412,4 +579,10 @@ public class TicketStorage extends SavedData {
+ 	public interface TicketPredicate {
+ 		boolean test(Ticket ticket, long chunkPos);
+ 	}
++
++	/** DeepWorld (everything-cubic step 21): a cube that is now forced or no longer forced. Server thread. */
++	@FunctionalInterface
++	public interface CubeForcedUpdated {
++		void update(final long sectionX, final long sectionY, final long sectionZ, final boolean forced);
++	}
+ }

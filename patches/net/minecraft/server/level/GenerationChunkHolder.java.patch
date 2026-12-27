@@ -1,0 +1,18 @@
+--- a/net/minecraft/server/level/GenerationChunkHolder.java
++++ b/net/minecraft/server/level/GenerationChunkHolder.java
+@@ -252,6 +252,15 @@ public abstract class GenerationChunkHolder {
+ 		}
+ 	}
+ 
++	/**
++	 * DeepWorld (everything-cubic step 13, Q1): the light engine a world generation region around this chunk reads, or
++	 * {@code null} for the level's. A generation job's temporary chunks (and only they) have their own, and such a region
++	 * leaves the level's points of interest alone: the job registers those of its own chunk when it hands it back.
++	 */
++	public net.minecraft.world.level.lighting.@Nullable LevelLightEngine getGenerationLightEngine() {
++		return null;
++	}
++
+ 	public @Nullable ChunkAccess getChunkIfPresentUnchecked(final ChunkStatus status) {
+ 		CompletableFuture<ChunkResult<ChunkAccess>> future = this.futures.get(status.getIndex());
+ 		return future == null ? null : future.getNow(NOT_DONE_YET).orElse(null);

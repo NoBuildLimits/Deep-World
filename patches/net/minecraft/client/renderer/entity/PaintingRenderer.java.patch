@@ -1,0 +1,31 @@
+--- a/net/minecraft/client/renderer/entity/PaintingRenderer.java
++++ b/net/minecraft/client/renderer/entity/PaintingRenderer.java
+@@ -76,21 +76,21 @@ public class PaintingRenderer extends EntityRenderer<Painting, PaintingRenderSta
+ 			for (int segmentX = 0; segmentX < width; segmentX++) {
+ 				float segmentOffsetX = segmentX + offsetX + 0.5F;
+ 				float segmentOffsetY = segmentY + offsetY + 0.5F;
+-				int x = entity.getBlockX();
+-				int y = Mth.floor(entity.getY() + segmentOffsetY);
+-				int z = entity.getBlockZ();
++				long x = entity.getBlockX();
++				long y = Mth.lfloor(entity.getY() + segmentOffsetY);
++				long z = entity.getBlockZ();
+ 				switch (direction) {
+ 					case NORTH:
+-						x = Mth.floor(entity.getX() + segmentOffsetX);
++						x = Mth.lfloor(entity.getX() + segmentOffsetX);
+ 						break;
+ 					case WEST:
+-						z = Mth.floor(entity.getZ() - segmentOffsetX);
++						z = Mth.lfloor(entity.getZ() - segmentOffsetX);
+ 						break;
+ 					case SOUTH:
+-						x = Mth.floor(entity.getX() - segmentOffsetX);
++						x = Mth.lfloor(entity.getX() - segmentOffsetX);
+ 						break;
+ 					case EAST:
+-						z = Mth.floor(entity.getZ() + segmentOffsetX);
++						z = Mth.lfloor(entity.getZ() + segmentOffsetX);
+ 				}
+ 
+ 				state.lightCoordsPerBlock[segmentX + segmentY * width] = LightCoordsUtil.getLightCoords(level, new BlockPos(x, y, z));

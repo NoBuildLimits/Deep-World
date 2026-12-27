@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/ambient/Bat.java
++++ b/net/minecraft/world/entity/ambient/Bat.java
+@@ -117,7 +117,7 @@ public class Bat extends AmbientCreature {
+ 		super.tick();
+ 		if (this.isResting()) {
+ 			this.setDeltaMovement(Vec3.ZERO);
+-			this.setPosRaw(this.getX(), Mth.floor(this.getY()) + 1.0 - this.getBbHeight(), this.getZ());
++			this.setPosRaw(this.getX(), Mth.lfloor(this.getY()) + 1.0 - this.getBbHeight(), this.getZ());
+ 		} else {
+ 			this.setDeltaMovement(this.getDeltaMovement().multiply(1.0, 0.6, 1.0));
+ 		}

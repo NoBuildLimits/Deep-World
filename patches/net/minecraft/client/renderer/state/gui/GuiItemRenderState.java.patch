@@ -1,0 +1,22 @@
+--- a/net/minecraft/client/renderer/state/gui/GuiItemRenderState.java
++++ b/net/minecraft/client/renderer/state/gui/GuiItemRenderState.java
+@@ -30,8 +30,8 @@ public final class GuiItemRenderState implements ScreenArea {
+ 
+ 	private @Nullable ScreenRectangle calculateOversizedItemBounds() {
+ 		AABB aabb = this.itemStackRenderState.getModelBoundingBox();
+-		int actualXSize = Mth.ceil(aabb.getXsize() * 16.0);
+-		int actualYSize = Mth.ceil(aabb.getYsize() * 16.0);
++		long actualXSize = Mth.ceilLong(aabb.getXsize() * 16.0);
++		long actualYSize = Mth.ceilLong(aabb.getYsize() * 16.0);
+ 		if (actualXSize <= 16 && actualYSize <= 16) {
+ 			return null;
+ 		}
+@@ -42,7 +42,7 @@ public final class GuiItemRenderState implements ScreenArea {
+ 		int flooredYOffset = Mth.floor(yOffset);
+ 		int actualX = this.x + flooredXOffset + 8;
+ 		int actualY = this.y - flooredYOffset + 8;
+-		return new ScreenRectangle(actualX, actualY, actualXSize, actualYSize);
++		return new ScreenRectangle(actualX, actualY, Math.toIntExact(actualXSize), Math.toIntExact(actualYSize));
+ 	}
+ 
+ 	private @Nullable ScreenRectangle calculateBounds(final ScreenRectangle itemBounds) {

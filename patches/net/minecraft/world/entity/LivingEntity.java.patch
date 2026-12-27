@@ -1,0 +1,26 @@
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -1849,9 +1849,9 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+ 
+ 	protected void playBlockFallSound() {
+ 		if (!this.isSilent()) {
+-			int xx = Mth.floor(this.getX());
+-			int yy = Mth.floor(this.getY() - 0.2F);
+-			int zz = Mth.floor(this.getZ());
++			long xx = Mth.lfloor(this.getX());
++			long yy = Mth.lfloor(this.getY() - 0.2F);
++			long zz = Mth.lfloor(this.getZ());
+ 			BlockState state = this.level().getBlockState(new BlockPos(xx, yy, zz));
+ 			if (!state.isAir()) {
+ 				SoundType soundType = state.getSoundType();
+@@ -3652,7 +3652,9 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+ 		Vec3 clamped = worldBorder.clampVec3ToBound(xx, y, zz);
+ 		BlockPos.MutableBlockPos pos = BlockPos.containing(clamped).mutable();
+ 		if (level.hasChunkAt(pos)) {
+-			while (pos.getY() > level.getMinY()) {
++			long scanFloor = level.scanFloor(pos.getY());
++
++			while (pos.getY() > scanFloor) {
+ 				pos.move(Direction.DOWN);
+ 				BlockState state = level.getBlockState(pos);
+ 				if (state.is(BlockTags.ENTITIES_CAN_TELEPORT_TO)) {

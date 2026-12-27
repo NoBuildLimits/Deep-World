@@ -1,0 +1,219 @@
+--- a/net/minecraft/world/level/entity/EntitySectionStorage.java
++++ b/net/minecraft/world/level/entity/EntitySectionStorage.java
+@@ -4,7 +4,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+ import it.unimi.dsi.fastutil.longs.LongAVLTreeSet;
+-import it.unimi.dsi.fastutil.longs.LongIterator;
+ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+ import it.unimi.dsi.fastutil.longs.LongSet;
+ import it.unimi.dsi.fastutil.longs.LongSortedSet;
+@@ -27,7 +26,12 @@ public class EntitySectionStorage<T extends EntityAccess> {
+ 	private final Class<T> entityClass;
+ 	private final Long2ObjectFunction<Visibility> intialSectionVisibility;
+ 	private final Long2ObjectMap<EntitySection<T>> sections = new Long2ObjectOpenHashMap<>();
+-	private final LongSortedSet sectionIds = new LongAVLTreeSet();
++	// DeepWorld (Goal 5): vanilla kept every section node in one ordered set and found a column's sections as a range of
++	// it, which leans on the node's bit layout (X, then Z, then Y). A section node has no such layout any more; the
++	// sections are listed per column (chunk node) by section Y instead, and visited in vanilla's order: Z, then Y, each
++	// from 0 upwards and then the negative ones from the lowest (the order of the old layout's masked bits).
++	private final Long2ObjectOpenHashMap<LongSortedSet> sectionYsByColumn = new Long2ObjectOpenHashMap<>();
++	private int sectionCount;
+ 
+ 	public EntitySectionStorage(final Class<T> entityClass, final Long2ObjectFunction<Visibility> intialSectionVisibility) {
+ 		this.entityClass = entityClass;
+@@ -35,25 +39,48 @@ public class EntitySectionStorage<T extends EntityAccess> {
+ 	}
+ 
+ 	public void forEachAccessibleNonEmptySection(final AABB bb, final AbortableIterationConsumer<EntitySection<T>> output) {
+-		int xMin = SectionPos.posToSectionCoord(bb.minX - 2.0);
+-		int yMin = SectionPos.posToSectionCoord(bb.minY - 4.0);
+-		int zMin = SectionPos.posToSectionCoord(bb.minZ - 2.0);
+-		int xMax = SectionPos.posToSectionCoord(bb.maxX + 2.0);
+-		int yMax = SectionPos.posToSectionCoord(bb.maxY + 0.0);
+-		int zMax = SectionPos.posToSectionCoord(bb.maxZ + 2.0);
+-
+-		for (int x = xMin; x <= xMax; x++) {
+-			long lowestAbsoluteSectionKey = SectionPos.asLong(x, 0, 0);
+-			long highestAbsoluteSectionKey = SectionPos.asLong(x, -1, -1);
+-			LongIterator it = this.sectionIds.subSet(lowestAbsoluteSectionKey, highestAbsoluteSectionKey + 1L).iterator();
+-
+-			while (it.hasNext()) {
+-				long sectionKey = it.nextLong();
+-				int y = SectionPos.y(sectionKey);
+-				int z = SectionPos.z(sectionKey);
+-				if (y >= yMin && y <= yMax && z >= zMin && z <= zMax) {
+-					EntitySection<T> entitySection = this.sections.get(sectionKey);
+-					if (entitySection != null && !entitySection.isEmpty() && entitySection.getStatus().isAccessible() && output.accept(entitySection).shouldAbort()) {
++		long xMin = SectionPos.posToSectionCoord(bb.minX - 2.0);
++		long yMin = SectionPos.posToSectionCoord(bb.minY - 4.0);
++		long zMin = SectionPos.posToSectionCoord(bb.minZ - 2.0);
++		long xMax = SectionPos.posToSectionCoord(bb.maxX + 2.0);
++		long yMax = SectionPos.posToSectionCoord(bb.maxY + 0.0);
++		long zMax = SectionPos.posToSectionCoord(bb.maxZ + 2.0);
++
++		// A box of more columns than there are columns with sections (a selector over a great distance): the columns
++		// that exist are looked at instead, in the same order.
++		// Each side is compared first, so the product of two sides no longer than the count cannot overflow; a side that
++		// overflowed to zero or below counts as many.
++		long width = xMax - xMin + 1L;
++		long depth = zMax - zMin + 1L;
++		long columnCount = this.sectionYsByColumn.size();
++		if (width <= 0L || depth <= 0L || width > columnCount || depth > columnCount || width * depth > columnCount) {
++			java.util.List<long[]> columns = new java.util.ArrayList<>();
++			for (long column : this.sectionYsByColumn.keySet()) {
++				long x = ChunkPos.getX(column);
++				long z = ChunkPos.getZ(column);
++				if (x >= xMin && x <= xMax && z >= zMin && z <= zMax) {
++					columns.add(new long[]{x, z});
++				}
++			}
++
++			// X upwards; Z from 0 upwards, then the negative ones from the lowest.
++			columns.sort((a, b) -> a[0] != b[0] ? Long.compare(a[0], b[0]) : (a[1] < 0L) != (b[1] < 0L) ? (a[1] < 0L ? 1 : -1) : Long.compare(a[1], b[1]));
++			for (long[] column : columns) {
++				if (this.forEachAccessibleNonEmptySectionInColumn(column[0], column[1], yMin, yMax, output)) {
++					return;
++				}
++			}
++
++			return;
++		}
++
++		for (long x = xMin; x <= xMax; x++) {
++			// Z from 0 upwards, then the negative ones.
++			for (int half = 0; half < 2; half++) {
++				long zFrom = half == 0 ? Math.max(zMin, 0L) : zMin;
++				long zTo = half == 0 ? zMax : Math.min(zMax, -1L);
++				for (long z = zFrom; z <= zTo; z++) {
++					if (this.forEachAccessibleNonEmptySectionInColumn(x, z, yMin, yMax, output)) {
+ 						return;
+ 					}
+ 				}
+@@ -61,22 +88,59 @@ public class EntitySectionStorage<T extends EntityAccess> {
+ 		}
+ 	}
+ 
++	/** DeepWorld (Goal 5): one column's sections from {@code yMin} to {@code yMax}, Y from 0 upwards, then the negative ones; true: stop. */
++	private boolean forEachAccessibleNonEmptySectionInColumn(
++		final long x, final long z, final long yMin, final long yMax, final AbortableIterationConsumer<EntitySection<T>> output
++	) {
++		LongSortedSet sectionYs = this.sectionYsByColumn.get(ChunkPos.pack(x, z));
++		if (sectionYs == null) {
++			return false;
++		}
++
++		for (int yHalf = 0; yHalf < 2; yHalf++) {
++			long yFrom = yHalf == 0 ? Math.max(yMin, 0L) : yMin;
++			long yTo = yHalf == 0 ? yMax : Math.min(yMax, -1L);
++			if (yFrom > yTo) {
++				continue;
++			}
++
++			// A copy: what is called may add or remove sections.
++			for (long y : sectionYs.subSet(yFrom, yTo + 1L).toLongArray()) {
++				EntitySection<T> entitySection = this.sections.get(SectionPos.asLong(x, y, z));
++				if (entitySection != null && !entitySection.isEmpty() && entitySection.getStatus().isAccessible() && output.accept(entitySection).shouldAbort()) {
++					return true;
++				}
++			}
++		}
++
++		return false;
++	}
++
+ 	public LongStream getExistingSectionPositionsInChunk(final long chunkKey) {
+-		int x = ChunkPos.getX(chunkKey);
+-		int z = ChunkPos.getZ(chunkKey);
+-		LongSortedSet chunkSections = this.getChunkSections(x, z);
+-		if (chunkSections.isEmpty()) {
++		long x = ChunkPos.getX(chunkKey);
++		long z = ChunkPos.getZ(chunkKey);
++		LongSortedSet sectionYs = this.sectionYsByColumn.get(chunkKey);
++		if (sectionYs == null || sectionYs.isEmpty()) {
+ 			return LongStream.empty();
+ 		}
+ 
+-		OfLong iterator = chunkSections.iterator();
+-		return StreamSupport.longStream(Spliterators.spliteratorUnknownSize(iterator, 1301), false);
+-	}
++		// A copy, in vanilla's order (Y from 0 upwards, then the negative ones): callers remove sections while they go.
++		long[] ys = sectionYs.toLongArray();
++		long[] keys = new long[ys.length];
++		int at = 0;
++		for (long y : ys) {
++			if (y >= 0L) {
++				keys[at++] = SectionPos.asLong(x, y, z);
++			}
++		}
+ 
+-	private LongSortedSet getChunkSections(final int x, final int z) {
+-		long lowestAbsoluteSectionKey = SectionPos.asLong(x, 0, z);
+-		long highestAbsoluteSectionKey = SectionPos.asLong(x, -1, z);
+-		return this.sectionIds.subSet(lowestAbsoluteSectionKey, highestAbsoluteSectionKey + 1L);
++		for (long y : ys) {
++			if (y < 0L) {
++				keys[at++] = SectionPos.asLong(x, y, z);
++			}
++		}
++
++		return LongStream.of(keys);
+ 	}
+ 
+ 	public Stream<EntitySection<T>> getExistingSectionsInChunk(final long chunkKey) {
+@@ -95,10 +159,32 @@ public class EntitySectionStorage<T extends EntityAccess> {
+ 		return this.sections.get(key);
+ 	}
+ 
++	/** DeepWorld (Goal 3 step 8f): a section's own visibility, from its column's (its cube may be less than its column). */
++	@FunctionalInterface
++	public interface SectionVisibility {
++		Visibility of(long sectionKey, Visibility columnVisibility);
++	}
++
++	private @Nullable SectionVisibility sectionVisibility;
++
++	/** DeepWorld (Goal 3 step 8f): sets how a section's visibility follows from its column's; none: the column's. */
++	public void setSectionVisibility(final @Nullable SectionVisibility sectionVisibility) {
++		this.sectionVisibility = sectionVisibility;
++	}
++
++	/** DeepWorld (Goal 3 step 8f): the visibility of section {@code sectionKey} in a column of {@code columnVisibility}. */
++	public Visibility sectionVisibility(final long sectionKey, final Visibility columnVisibility) {
++		SectionVisibility visibility = this.sectionVisibility;
++		return visibility == null ? columnVisibility : visibility.of(sectionKey, columnVisibility);
++	}
++
+ 	private EntitySection<T> createSection(final long sectionPos) {
+ 		long chunkPos = getChunkKeyFromSectionKey(sectionPos);
+-		Visibility chunkStatus = this.intialSectionVisibility.get(chunkPos);
+-		this.sectionIds.add(sectionPos);
++		Visibility chunkStatus = this.sectionVisibility(sectionPos, this.intialSectionVisibility.get(chunkPos));
++		if (this.sectionYsByColumn.computeIfAbsent(chunkPos, column -> new LongAVLTreeSet()).add(SectionPos.y(sectionPos))) {
++			this.sectionCount++;
++		}
++
+ 		return new EntitySection<>(this.entityClass, chunkStatus);
+ 	}
+ 
+@@ -118,11 +204,18 @@ public class EntitySectionStorage<T extends EntityAccess> {
+ 
+ 	public void remove(final long sectionKey) {
+ 		this.sections.remove(sectionKey);
+-		this.sectionIds.remove(sectionKey);
++		long column = getChunkKeyFromSectionKey(sectionKey);
++		LongSortedSet sectionYs = this.sectionYsByColumn.get(column);
++		if (sectionYs != null && sectionYs.remove(SectionPos.y(sectionKey))) {
++			this.sectionCount--;
++			if (sectionYs.isEmpty()) {
++				this.sectionYsByColumn.remove(column);
++			}
++		}
+ 	}
+ 
+ 	@VisibleForDebug
+ 	public int count() {
+-		return this.sectionIds.size();
++		return this.sectionCount;
+ 	}
+ }

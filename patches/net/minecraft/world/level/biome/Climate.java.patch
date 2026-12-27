@@ -1,0 +1,26 @@
+--- a/net/minecraft/world/level/biome/Climate.java
++++ b/net/minecraft/world/level/biome/Climate.java
+@@ -249,7 +249,7 @@ public class Climate {
+ 			}
+ 
+ 			List<Climate.RTree.Leaf<T>> leaves = values.stream()
+-				.map(p -> new Climate.RTree.Leaf(p.getFirst(), p.getSecond()))
++				.map(p -> new Climate.RTree.Leaf<>(p.getFirst(), p.getSecond()))
+ 				.collect(Collectors.toCollection(ArrayList::new));
+ 			return new Climate.RTree<>(build(dimensions, leaves, childrenPerNode));
+ 		}
+@@ -461,10 +461,10 @@ public class Climate {
+ 		DensitySampler.Bound depth,
+ 		DensitySampler.Bound weirdness
+ 	) {
+-		public Climate.TargetPoint sample(final int quartX, final int quartY, final int quartZ) {
+-			int blockX = QuartPos.toBlock(quartX);
+-			int blockY = QuartPos.toBlock(quartY);
+-			int blockZ = QuartPos.toBlock(quartZ);
++		public Climate.TargetPoint sample(final long quartX, final long quartY, final long quartZ) {
++			long blockX = QuartPos.toBlock(quartX);
++			long blockY = QuartPos.toBlock(quartY);
++			long blockZ = QuartPos.toBlock(quartZ);
+ 			return Climate.target(
+ 				this.temperature.sampleValue(blockX, blockY, blockZ),
+ 				this.humidity.sampleValue(blockX, blockY, blockZ),

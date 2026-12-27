@@ -1,0 +1,53 @@
+--- a/net/minecraft/world/level/BlockCollisions.java
++++ b/net/minecraft/world/level/BlockCollisions.java
+@@ -52,18 +52,18 @@ public class BlockCollisions<T> extends AbstractIterator<T> {
+ 		this.box = box;
+ 		this.onlySuffocatingBlocks = onlySuffocatingBlocks;
+ 		this.resultProvider = resultProvider;
+-		int x0 = Mth.floor(box.minX - 1.0E-7) - 1;
+-		int x1 = Mth.floor(box.maxX + 1.0E-7) + 1;
+-		int y0 = Mth.floor(box.minY - 1.0E-7) - 1;
+-		int y1 = Mth.floor(box.maxY + 1.0E-7) + 1;
+-		int z0 = Mth.floor(box.minZ - 1.0E-7) - 1;
+-		int z1 = Mth.floor(box.maxZ + 1.0E-7) + 1;
++		long x0 = Mth.lfloor(box.minX - 1.0E-7) - 1;
++		long x1 = Mth.lfloor(box.maxX + 1.0E-7) + 1;
++		long y0 = Mth.lfloor(box.minY - 1.0E-7) - 1;
++		long y1 = Mth.lfloor(box.maxY + 1.0E-7) + 1;
++		long z0 = Mth.lfloor(box.minZ - 1.0E-7) - 1;
++		long z1 = Mth.lfloor(box.maxZ + 1.0E-7) + 1;
+ 		this.cursor = new Cursor3D(x0, y0, z0, x1, y1, z1);
+ 	}
+ 
+-	private @Nullable BlockGetter getChunk(final int x, final int z) {
+-		int chunkX = SectionPos.blockToSectionCoord(x);
+-		int chunkZ = SectionPos.blockToSectionCoord(z);
++	private @Nullable BlockGetter getChunk(final long x, final long z) {
++		long chunkX = SectionPos.blockToSectionCoord(x);
++		long chunkZ = SectionPos.blockToSectionCoord(z);
+ 		long chunkPos = ChunkPos.pack(chunkX, chunkZ);
+ 		if (this.cachedBlockGetter != null && this.cachedBlockGetterPos == chunkPos) {
+ 			return this.cachedBlockGetter;
+@@ -78,15 +78,18 @@ public class BlockCollisions<T> extends AbstractIterator<T> {
+ 	@Override
+ 	protected T computeNext() {
+ 		while (this.cursor.advance()) {
+-			int x = this.cursor.nextX();
+-			int y = this.cursor.nextY();
+-			int z = this.cursor.nextZ();
++			long x = this.cursor.nextX();
++			long y = this.cursor.nextY();
++			long z = this.cursor.nextZ();
+ 			int cursorFaceType = this.cursor.getNextType();
+ 			if (cursorFaceType != 3) {
+ 				BlockGetter chunk = this.getChunk(x, z);
+ 				if (chunk != null) {
+ 					this.pos.set(x, y, z);
+-					BlockState blockState = chunk.getBlockState(this.pos);
++					// DeepWorld (Step 1.2): a cube that is not loaded is empty, as a missing chunk is; collisions never bring one in.
++					BlockState blockState = chunk instanceof net.minecraft.world.level.chunk.ChunkAccess access
++						? access.getBlockStateIfLoaded(this.pos, Blocks.AIR.defaultBlockState())
++						: chunk.getBlockState(this.pos);
+ 					if ((!this.onlySuffocatingBlocks || blockState.isSuffocating(chunk, this.pos))
+ 						&& (cursorFaceType != 1 || blockState.hasLargeCollisionShape())
+ 						&& (cursorFaceType != 2 || blockState.is(Blocks.MOVING_PISTON))) {
