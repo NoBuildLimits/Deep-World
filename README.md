@@ -16,7 +16,7 @@ There is no release yet.
 
 ## Compatibility
 
-DeepWorld is being made for Minecraft 26.3 with Fabric Loader 0.20.1 or newer, Fabric API and Java 25. It is needed on the server and on every client, in the same version. Forge, NeoForge and Quilt are not supported.
+DeepWorld is being made for Minecraft 26.3 with Fabric Loader 0.20.1 or newer, Fabric API and Java 25. It is needed on the server and on every client. The versions do not have to be the same, as long as they can play together. Forge, NeoForge and Quilt are not supported.
 
 ## License
 
