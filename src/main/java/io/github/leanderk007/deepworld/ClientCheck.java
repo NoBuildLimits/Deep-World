@@ -27,14 +27,14 @@ import io.github.leanderk007.deepworld.vanilla.VersionPayload;
  * with Fabric API's configuration-phase networking. While a client configures, the server checks
  * that it can receive {@link VersionPayload}, which only a client with DeepWorld has registered a
  * receiver for; a client that cannot is disconnected with {@link JoinRule#withoutDeepWorld}. A
- * client that can is sent the server's version as a configuration task and must answer with its
- * own; the task completes, and the client joins, only if the two are the same
- * ({@link JoinRule#refusal}). Applies to dedicated servers and to a singleplayer world opened to
+ * client that can is sent the server's {@link JoinRule#PROTOCOL} and version as a configuration task and
+ * must answer with its own; the task completes, and the client joins, only if the protocols are the same,
+ * whatever the versions ({@link JoinRule#refusal}). Applies to dedicated servers and to a singleplayer world opened to
  * LAN alike; the host's own client passes, having the same mod.
  *
  * <p>Threads: Fabric runs the configuration event and the configuration receivers on the
  * connection's network thread, not the server thread. Nothing here touches the game state; the
- * only shared data is the immutable version string.
+ * only shared data is the immutable payload.
  */
 public final class ClientCheck {
 
@@ -43,18 +43,16 @@ public final class ClientCheck {
 
 	/** Called once from the main entry point, on both the client and the dedicated server. */
 	public static void register() {
-		// Both directions use the same payload: the server sends its version, the client its own.
+		// Both directions use the same payload: the server sends its protocol and version, the client its own.
 		PayloadTypeRegistry.clientboundConfiguration().register(VersionPayload.TYPE, VersionPayload.CODEC);
 		PayloadTypeRegistry.serverboundConfiguration().register(VersionPayload.TYPE, VersionPayload.CODEC);
 
 		String serverVersion = DeepWorld.modVersion();
-		// The version with the game's fingerprint: what is sent and compared.
-		String serverBuild = DeepWorld.buildId();
 
 		// Network thread.
 		ServerConfigurationConnectionEvents.CONFIGURE.register((listener, server) -> {
 			if (ServerConfigurationNetworking.canSend(listener, VersionPayload.TYPE)) {
-				listener.addTask(new VersionTask(serverBuild));
+				listener.addTask(new VersionTask(serverVersion));
 			} else {
 				listener.disconnect(Component.literal(JoinRule.withoutDeepWorld(serverVersion)));
 			}
@@ -62,10 +60,10 @@ public final class ClientCheck {
 
 		// Network thread. The client's answer to the version task.
 		ServerConfigurationNetworking.registerGlobalReceiver(VersionPayload.TYPE, (payload, context) -> {
-			var refusal = JoinRule.refusal(serverBuild, payload.version());
+			var refusal = JoinRule.refusal(JoinRule.PROTOCOL, serverVersion, payload.protocol(), payload.version());
 			if (refusal.isPresent()) {
-				DeepWorld.LOGGER.info("DeepWorld refused a client with DeepWorld {} (this server runs {})",
-						payload.version(), serverBuild);
+				DeepWorld.LOGGER.info("DeepWorld refused a client with DeepWorld {}, protocol {} (this server runs {}, protocol {})",
+						payload.version(), payload.protocol(), serverVersion, JoinRule.PROTOCOL);
 				context.packetListener().disconnect(Component.literal(refusal.get()));
 			} else {
 				context.packetListener().completeTask(VersionTask.TYPE);
@@ -73,13 +71,13 @@ public final class ClientCheck {
 		});
 	}
 
-	/** Sends the server's DeepWorld version; completed when the client answers with the same one. */
+	/** Sends the server's protocol and version; completed when the client answers with the same protocol. */
 	private record VersionTask(String serverVersion) implements ConfigurationTask {
 		static final ConfigurationTask.Type TYPE = new ConfigurationTask.Type(VersionPayload.TYPE.id().toString());
 
 		@Override
 		public void start(Consumer<Packet<?>> sender) {
-			sender.accept(ServerConfigurationNetworking.createClientboundPacket(new VersionPayload(serverVersion)));
+			sender.accept(ServerConfigurationNetworking.createClientboundPacket(new VersionPayload(JoinRule.PROTOCOL, serverVersion)));
 		}
 
 		@Override

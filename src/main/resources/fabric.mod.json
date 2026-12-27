@@ -3,7 +3,7 @@
 	"id": "deepworld",
 	"version": "${version}",
 	"name": "DeepWorld",
-	"description": "Build and dig from Y −68 719 476 736 to 68 719 476 735 and out to X/Z ±274 877 906 928 (the world border), in every dimension; the world is loaded, saved and sent in 16×16×16 sections instead of full-height columns. DeepWorld runs on a game jar made from Minecraft's own: on its first start it makes that jar and says how to start the game with it. Required on the client too: a server with DeepWorld refuses clients without it, or with another version of it. A Minecraft world is converted once, when it is first opened; a world saved by an earlier version of DeepWorld is refused. There are no backups.",
+	"description": "Build and dig from Y −68 719 476 736 to 68 719 476 735 and out to X/Z ±274 877 906 928 (the world border), in every dimension; the world is loaded, saved and sent in 16×16×16 sections instead of full-height columns. DeepWorld runs on a game jar made from Minecraft's own: on its first start it makes that jar and says how to start the game with it. Required on the client too: a server with DeepWorld refuses clients without it, or with a version that cannot play together with it. A Minecraft world is converted once, when it is first opened; a world saved by an earlier development version of DeepWorld is refused. There are no backups.",
 	"authors": [
 		"Leander Kioutsoukis"
 	],

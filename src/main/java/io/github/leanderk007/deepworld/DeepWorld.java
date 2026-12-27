@@ -33,7 +33,7 @@ public class DeepWorld implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		// A client without DeepWorld, or with another version of it, is refused while it configures.
+		// A client without DeepWorld, or with one of another protocol, is refused while it configures.
 		ClientCheck.register();
 		// What the server sends about cubes (Step 1.6); the client registers its receivers in DeepWorldClient.
 		io.github.leanderk007.deepworld.vanilla.cube.CubePayloads.register();
@@ -48,15 +48,6 @@ public class DeepWorld implements ModInitializer {
 		return FabricLoader.getInstance().getModContainer(MOD_ID)
 				.map(c -> c.getMetadata().getVersion().getFriendlyString())
 				.orElse("unknown");
-	}
-
-	/**
-	 * What a client must match to join: the mod version, and the fingerprint of the game jar where it was made from the
-	 * shipped delta, so that two builds with one version string do not join each other. Just the version in development.
-	 */
-	public static String buildId() {
-		String fingerprint = io.github.leanderk007.deepworld.core.install.GameDelta.fingerprintOf(DeepWorld.class.getClassLoader());
-		return fingerprint == null || fingerprint.length() < 12 ? modVersion() : modVersion() + "+" + fingerprint.substring(0, 12);
 	}
 
 	/**

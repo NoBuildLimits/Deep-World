@@ -13,12 +13,20 @@ import java.util.Optional;
 
 /**
  * Which clients a DeepWorld server lets join, and what it tells the others: a client must have
- * DeepWorld, and exactly the server's version of it. Nothing is negotiated: the network protocol
- * may change from one version to the next, so a client of any other version is refused.
+ * DeepWorld with the server's {@link #PROTOCOL}. The mod's version does not matter: every version
+ * with the same protocol joins every other, older or newer.
  *
  * <p>Loader-independent: no Minecraft or loader classes. Pure functions, any thread.
  */
 public final class JoinRule {
+
+	/**
+	 * The one number that decides whether two DeepWorlds can play together. It stays the same from
+	 * version to version. Raise it by one only when a client and a server on either side of a change
+	 * would misunderstand each other: when one of DeepWorld's packets, or one of the game's as
+	 * {@code patches/} changes them, is written or read differently.
+	 */
+	public static final int PROTOCOL = 1;
 
 	private JoinRule() {
 	}
@@ -29,14 +37,15 @@ public final class JoinRule {
 	}
 
 	/**
-	 * Why a client with DeepWorld {@code clientVersion} is refused by a server running
-	 * {@code serverVersion}, or empty if it may join (the two are the same version).
+	 * Why a client with DeepWorld {@code clientVersion}, which speaks {@code clientProtocol}, is refused by a
+	 * server running {@code serverVersion} with {@code serverProtocol}, or empty if it may join (the protocols
+	 * are the same). The versions are only for the message.
 	 */
-	public static Optional<String> refusal(String serverVersion, String clientVersion) {
-		if (serverVersion.equals(clientVersion)) {
+	public static Optional<String> refusal(int serverProtocol, String serverVersion, int clientProtocol, String clientVersion) {
+		if (serverProtocol == clientProtocol) {
 			return Optional.empty();
 		}
-		return Optional.of("This server runs DeepWorld " + serverVersion + ", but you have DeepWorld " + clientVersion
-				+ ". Install DeepWorld " + serverVersion + " to join.");
+		return Optional.of("This server runs DeepWorld " + serverVersion + ", which cannot play together with your DeepWorld "
+				+ clientVersion + ". Install DeepWorld " + serverVersion + " to join.");
 	}
 }

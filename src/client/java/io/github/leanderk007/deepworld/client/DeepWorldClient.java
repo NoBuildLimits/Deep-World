@@ -13,20 +13,21 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 
 import io.github.leanderk007.deepworld.DeepWorld;
+import io.github.leanderk007.deepworld.core.network.JoinRule;
 import io.github.leanderk007.deepworld.vanilla.VersionPayload;
 
 /**
  * The client's half of "the client needs the mod" (the server's is {@code ClientCheck}). Registering
  * the receiver is what advertises the {@code deepworld:version} channel to the server; the receiver
- * answers the server's version with this client's own. The server decides; the client only answers.
+ * answers with this client's own protocol and version. The server decides; the client only answers.
  */
 public class DeepWorldClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		String clientVersion = DeepWorld.buildId();
-		// Network thread (Fabric handles configuration packets there); sends only an immutable string.
+		String clientVersion = DeepWorld.modVersion();
+		// Network thread (Fabric handles configuration packets there); sends only immutable values.
 		ClientConfigurationNetworking.registerGlobalReceiver(VersionPayload.TYPE,
-				(payload, context) -> context.responseSender().sendPacket(new VersionPayload(clientVersion)));
+				(payload, context) -> context.responseSender().sendPacket(new VersionPayload(JoinRule.PROTOCOL, clientVersion)));
 		// Cubes from the server (Step 1.6).
 		CubeClient.register();
 		// The world's settings (Options, DeepWorld).

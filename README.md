@@ -39,7 +39,7 @@ Each world has its own settings, under Options > DeepWorld...
 
 ### Multiplayer
 
-DeepWorld is needed on the server and on every client, in the same version. A client without it is refused.
+DeepWorld is needed on the server and on every client. The versions do not have to be the same, as long as they can play together. A client without DeepWorld, or with a version that does not fit, is refused with a message that names the version to install.
 
 ### Other mods
 
