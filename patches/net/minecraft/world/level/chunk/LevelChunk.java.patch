@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -57,7 +57,7 @@ import net.minecraft.world.level.material.Fluid;
+@@ -61,7 +61,7 @@ import net.minecraft.world.level.material.Fluid;
  import net.minecraft.world.level.material.FluidState;
  import net.minecraft.world.level.material.Fluids;
  import net.minecraft.world.level.storage.TagValueInput;
@@ -9,7 +9,7 @@
  import net.minecraft.world.ticks.TickContainerAccess;
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
-@@ -89,29 +89,42 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -93,29 +93,42 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  	private final Level level;
  	private @Nullable Supplier<FullChunkStatus> fullStatus;
  	private LevelChunk.@Nullable PostLoadProcessor postLoad;
@@ -58,9 +58,9 @@
 -		this.gameEventListenerRegistrySections = new Int2ObjectOpenHashMap<>();
 +		this.gameEventListenerRegistrySections = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
  
- 		for (Heightmap.Types type : Heightmap.Types.values()) {
- 			if (ChunkStatus.FULL.heightmapsAfter().contains(type)) {
-@@ -136,6 +149,18 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+ 		for (Types type : ChunkStatus.FULL.heightmapsAfter()) {
+ 			this.heightmaps.put(type, new Heightmap(this, type));
+@@ -138,6 +151,18 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  			postLoad,
  			protoChunk.getBlendingData()
  		);
@@ -80,13 +80,14 @@
  			LOGGER.error("Chunk at {} contains duplicated block entities", protoChunk.getPos());
  		}
 @@ -155,13 +180,16 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+ 		this.setAllStarts(protoChunk.getAllStarts());
+ 		this.setAllReferences(protoChunk.getAllReferences());
  
- 		for (Entry<Heightmap.Types, Heightmap> entry : protoChunk.getHeightmaps()) {
- 			if (ChunkStatus.FULL.heightmapsAfter().contains(entry.getKey())) {
--				this.setHeightmap(entry.getKey(), entry.getValue().getRawData());
-+				// DeepWorld (Goal 3): the whole surface tracker, masks included, not only vanilla's packed tops.
-+				this.getOrCreateHeightmapUnprimed(entry.getKey()).copySurfaceFrom(entry.getValue());
- 			}
+-		for (Types type : ChunkStatus.FULL.heightmapsAfter()) {
+-			this.setHeightmap(type, protoChunk.getHeightmap(type).getRawData());
++		for (Heightmap.Types type : ChunkStatus.FULL.heightmapsAfter()) {
++			// DeepWorld (Goal 3): the whole surface tracker, masks included, not only vanilla's packed tops.
++			this.getOrCreateHeightmapUnprimed(type).copySurfaceFrom(protoChunk.getHeightmap(type));
  		}
  
  		this.skyLightSources = protoChunk.skyLightSources;
@@ -215,12 +216,14 @@
  			}
  
  			return Fluids.EMPTY.defaultFluidState();
-@@ -253,17 +324,28 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -252,18 +323,29 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+ 	}
  
  	@Override
- 	public @Nullable BlockState setBlockState(final BlockPos pos, final BlockState state, final @Block.UpdateFlags int flags) {
+-	public @Nullable BlockState setBlockState(final BlockPos pos, final BlockState state, final @UpdateFlags int flags) {
 -		int y = pos.getY();
 -		LevelChunkSection section = this.getSection(this.getSectionIndex(y));
++	public @Nullable BlockState setBlockState(final BlockPos pos, final BlockState state, final @Block.UpdateFlags int flags) {
 +		long y = pos.getY();
 +		// DeepWorld (Goal 3; everything-cubic step 8): the cube of the extent that holds y, generated range or not, born empty on the
 +		// first block that is not air. A stored cube is brought in first (step 8d), never replaced by an empty one.
@@ -421,7 +424,7 @@
 -	public void replaceWithPacketData(final int chunkX, final int chunkZ, final ClientboundLevelChunkPacketData chunkData) {
 +	public void replaceWithPacketData(final long chunkX, final long chunkZ, final ClientboundLevelChunkPacketData chunkData) {
  		FriendlyByteBuf buffer = chunkData.getReadBuffer();
- 		Map<Heightmap.Types, long[]> heightmaps = chunkData.getHeightmaps();
+ 		Map<Types, long[]> heightmaps = chunkData.getHeightmaps();
  		this.clearAllBlockEntities();
 +		// DeepWorld (Step 1.6): the column packet holds no sections and no block entities (2D data only); each cube comes
 +		// in a deepworld:cube of its own (replaceCubeWithPacketData), into a chunk that starts empty.
@@ -453,7 +456,7 @@
  
 +	/** DeepWorld (Step 1.6): a block entity of a cube the client just took from the server, as vanilla's chunk packet gives them. */
 +	public void loadBlockEntityFromPacket(final BlockPos pos, final BlockEntityType<?> type, final @Nullable CompoundTag tag) {
- 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
+ 		try (ScopedCollector reporter = new ScopedCollector(this.problemPath(), LOGGER)) {
 -			chunkData.forEachBlockEntityTag(chunkX, chunkZ, (pos, type, tag) -> {
 -				BlockEntity blockEntity = this.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
 -				if (blockEntity != null && tag != null && blockEntity.getType() == type) {

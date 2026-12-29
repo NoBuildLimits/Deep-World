@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/Minecraft.java
 +++ b/net/minecraft/client/Minecraft.java
-@@ -2591,7 +2591,7 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements
+@@ -2602,7 +2602,7 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements
  	}
  
  	public CompletableFuture<Void> delayTextureReload() {

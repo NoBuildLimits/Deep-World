@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/gui/screens/options/InWorldGameRulesScreen.java
++++ b/net/minecraft/client/gui/screens/options/InWorldGameRulesScreen.java
+@@ -101,7 +101,7 @@ public class InWorldGameRulesScreen extends AbstractGameRulesScreen implements H
+ 			}
+ 
+ 			GameRules serverGameRules = new GameRules(this.serverProvidedRules);
+-			this.ruleList = this.layout.addToContents(new RuleList(this, serverGameRules));
++			this.ruleList = this.layout.addToContents(this.new RuleList(serverGameRules));
+ 			this.addRenderableWidget(this.ruleList);
+ 			this.repositionElements();
+ 		}
