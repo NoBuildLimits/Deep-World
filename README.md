@@ -14,7 +14,9 @@ DeepWorld is a Fabric mod that lets you build far higher, deeper and further out
 
 | Version | Date | Minecraft | Status | Download |
 | --- | --- | --- | --- | --- |
-| [1.0.0](#100) | 29 December 2026 | 26.3 | Pre-release, newest | [deepworld-1.0.0.jar](https://github.com/leanderk007/Deep-World/releases/download/v1.0.0/deepworld-1.0.0.jar) |
+| [1.2.0](#120) | 30 December 2026 | 26.4.1 | Pre-release, newest | [deepworld-1.2.0.jar](https://github.com/leanderk007/Deep-World/releases/download/v1.2.0/deepworld-1.2.0.jar) |
+| [1.1.0](#110) | 30 December 2026 | 26.4 | Pre-release | [deepworld-1.1.0.jar](https://github.com/leanderk007/Deep-World/releases/download/v1.1.0/deepworld-1.1.0.jar) |
+| [1.0.0](#100) | 29 December 2026 | 26.3 | Pre-release | [deepworld-1.0.0.jar](https://github.com/leanderk007/Deep-World/releases/download/v1.0.0/deepworld-1.0.0.jar) |
 
 Each version is for one version of Minecraft. The first number goes up when the mod is rebuilt in a big way, the middle one for each new version of Minecraft, and the last one for each update of the mod for that version of Minecraft.
 
@@ -27,42 +29,84 @@ You need [Fabric Loader](https://fabricmc.net/use/), [Fabric API](https://modrin
 **Client**
 
 1. Put DeepWorld and Fabric API into the `mods` folder and start the game once. It stops with a message that names a JVM argument.
-2. Add the argument to the JVM arguments of the installation in the launcher: `-Dfabric.gameJarPath.client=deepworld/deepworld-game-26.3-client.jar`
+2. Add the argument to the JVM arguments of the installation in the launcher: `-Dfabric.gameJarPath.client=deepworld/deepworld-game-26.4.1-client.jar`, with your version of Minecraft in place of 26.4.1
 3. Start the game again.
 
 **Server**
 
-1. Run `java -jar deepworld-1.0.0.jar server.jar` with Mojang's server jar. This writes `server-deepworld.jar`.
+1. Run `java -jar deepworld-1.2.0.jar server.jar` with Mojang's server jar. This writes `server-deepworld.jar`.
 2. Set `serverJar=server-deepworld.jar` in `fabric-server-launcher.properties`.
 3. Put DeepWorld and Fabric API into the `mods` folder and start the server.
 
-When you update, delete the old DeepWorld jar. The client then stops once more and makes the game jar again. On a server, repeat step 1.
+When you update, delete the old DeepWorld jar. The client then stops once more and makes the game jar again; for a new version of Minecraft, change the number in the argument too. On a server, repeat step 1.
+
+Worlds from an older release of DeepWorld open in a newer one and are brought to its form as they are loaded. There is no way back, so make a copy first.
 
 ## Compatibility
 
 | DeepWorld | Minecraft | Fabric Loader | Java | Fabric API |
 | --- | --- | --- | --- | --- |
+| 1.2.0 | 26.4.1 only | 0.20.1 or newer | 25 | Needed |
+| 1.1.0 | 26.4 only | 0.20.1 or newer | 25 | Needed |
 | 1.0.0 | 26.3 only | 0.20.1 or newer | 25 | Needed |
 
 Forge, NeoForge and Quilt are not supported.
 
-| System | 1.0.0 |
+| System | 1.0.0 to 1.2.0 |
 | --- | --- |
 | Windows | Tested on Windows 11 |
 | macOS, Linux | Should work, not tested |
 
-| Where | 1.0.0 |
-| --- | --- |
-| Singleplayer | Passes the automated tests |
-| Multiplayer | Needed on the server and on every client. Joining was tested with two players on one computer. |
+| Where | 1.2.0 and 1.1.0 | 1.0.0 |
+| --- | --- | --- |
+| Singleplayer | Passes the automated tests, except for one on sky light, see the known limits of [1.2.0](#120) | Passes the automated tests |
+| Multiplayer | Needed on the server and on every client. Joining was tested with one player on the same computer. | Needed on the server and on every client. Joining was tested with two players on one computer. |
 
-| Other mod | 1.0.0 |
+| Other mod | 1.0.0 to 1.2.0 |
 | --- | --- |
 | Fabric API | Works, except for three parts that do not fit and are left out: the server events for hitting, using and breaking blocks and for using items, biomes added to the End, and a client event for loaded chunks. |
 | Mods that protect land or log changes | **Do not rely on them.** Many use those server events, which never arrive, so they may protect or log nothing. |
 | Others | Not tested. A part of a mod that does not fit is left out, with a warning in the log. |
 
+| World from | Opens in 1.2.0 | Opens in 1.1.0 |
+| --- | --- | --- |
+| DeepWorld 1.1.0 | Yes | Yes |
+| DeepWorld 1.0.0 | Yes | Yes |
+| Minecraft | Yes, converted once | Yes, converted once |
+| A newer version | – | No |
+
 ## Changes
+
+### 1.2.0
+
+30 December 2026, for Minecraft 26.4.1. The same as 1.1.0, for the newer Minecraft.
+
+**New**
+
+- Runs on Minecraft 26.4.1. Worlds from 1.0.0 and 1.1.0 open and are brought to the new form by themselves.
+
+**Known limits**
+
+- The same as in [1.1.0](#110).
+
+### 1.1.0
+
+30 December 2026, for Minecraft 26.4.
+
+**New**
+
+- Runs on Minecraft 26.4.
+- Worlds from 1.0.0 open and are brought to the new form by themselves, each part when it is loaded. Blocks, containers, structures and light stay as they were.
+
+**Fixed**
+
+- Random numbers for new land were rounded too early. A few biome borders and blocks in the End were therefore different from Minecraft with the same seed. In the areas compared, all biomes and all blocks of the End are now the same.
+
+**Known limits**
+
+- In a world from 1.0.0, single blocks at a biome border can get the neighbouring biome, where saved land meets land that is not loaded. In a test, this happened in 16 of 9,572 sections, with up to 3 of 68 checked blocks each. No blocks change.
+- After a world is opened again, the sky light a player sees can be one level too low in a few places. 1.0.0 does this too.
+- The speed was not measured again. The other limits are those of [1.0.0](#100).
 
 ### 1.0.0
 
