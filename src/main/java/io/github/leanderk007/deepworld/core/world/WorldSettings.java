@@ -20,7 +20,7 @@ import java.util.Map;
  *
  * @param verticalViewDistance       how many cubes up and down players see; 0: as far as across
  * @param voidDepth                  how many blocks below a dimension's floor the void begins to hurt; {@link #VOID_OFF}: never
- * @param verticalSimulationDistance how many cubes up and down of a player things run; 0: the player's render distance
+ * @param verticalSimulationDistance how many cubes up and down of a player things run; 0: as far as across, the simulation distance
  * @param generationThreads          how many threads generate terrain; 0: as many as suit the processor
  */
 public record WorldSettings(int verticalViewDistance, long voidDepth, int verticalSimulationDistance, int generationThreads) {
@@ -103,17 +103,19 @@ public record WorldSettings(int verticalViewDistance, long voidDepth, int vertic
 		return verticalViewDistance == 0 ? viewDistance : verticalViewDistance;
 	}
 
-	/** How many cubes up and down of a player things run whose render distance is {@code renderDistance}. */
-	public int verticalSimulation(int renderDistance) {
-		return verticalSimulationDistance == 0 ? renderDistance : verticalSimulationDistance;
+	/** How many cubes up and down of a player things run at the server's {@code simulationDistance}. */
+	public int verticalSimulation(int simulationDistance) {
+		return verticalSimulationDistance == 0 ? simulationDistance : verticalSimulationDistance;
 	}
 
 	/**
-	 * How many cubes up and down of every player are loaded at the server's {@code viewDistance}: what players see and what
-	 * runs both have to be loaded.
+	 * How many cubes up and down of every player are loaded at the server's distances: what players see and what runs both
+	 * have to be loaded. As across, a simulation distance beyond the view distance loads nothing more, unless the world
+	 * sets the vertical one itself.
 	 */
-	public int verticalLoading(int viewDistance) {
-		return Math.max(verticalView(viewDistance), verticalSimulation(viewDistance));
+	public int verticalLoading(int viewDistance, int simulationDistance) {
+		int simulated = verticalSimulationDistance == 0 ? Math.min(simulationDistance, viewDistance) : verticalSimulationDistance;
+		return Math.max(verticalView(viewDistance), simulated);
 	}
 
 	/** How many threads generate terrain, where {@code automatic} suit a processor of {@code cores} cores. */

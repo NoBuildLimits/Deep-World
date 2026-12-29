@@ -43,7 +43,7 @@
  		return this.level.getChunkSource().chunkMap.isOldChunkAround(pos, range);
  	}
  
-@@ -123,17 +123,17 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -123,18 +123,33 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	@Override
@@ -56,6 +56,17 @@
 -	public @Nullable ChunkAccess getChunk(final int chunkX, final int chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
 -		int distance = this.center.getPos().getChessboardDistance(chunkX, chunkZ);
 +	public @Nullable ChunkAccess getChunk(final long chunkX, final long chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
++		// DeepWorld: features read and write block by block, nearly all of it in the 3x3 chunks around the centre.
++		long nearX = chunkX - this.center.getPos().x() + 1;
++		long nearZ = chunkZ - this.center.getPos().z() + 1;
++		boolean near = nearX >= 0 && nearX < 3 && nearZ >= 0 && nearZ < 3;
++		if (near) {
++			Given given = this.given[(int) (nearX * 3 + nearZ)];
++			if (given != null && targetStatus.isOrBefore(given.status)) {
++				return given.chunk;
++			}
++		}
++
 +		long distance = this.center.getPos().getChessboardDistance(chunkX, chunkZ);
  		ChunkStatus maxAllowedStatus = distance >= this.generatingStep.directDependencies().size() ? null : this.generatingStep.directDependencies().get(distance);
  		ChunkAccess chunk;
@@ -63,11 +74,23 @@
 -			chunk = this.cache.get(chunkX, chunkZ);
 +			chunk = this.cache.get(chunkX, chunkZ).getChunkIfPresentUnchecked(maxAllowedStatus);
  			if (chunk != null && targetStatus.isOrBefore(maxAllowedStatus)) {
++				if (near) {
++					this.given[(int) (nearX * 3 + nearZ)] = new Given(chunk, maxAllowedStatus);
++				}
++
  				return chunk;
  			}
-@@ -157,23 +157,23 @@ public class WorldGenRegion implements WorldGenLevel {
+ 		} else {
+@@ -156,24 +171,30 @@ public class WorldGenRegion implements WorldGenLevel {
+ 		throw new ReportedException(report);
  	}
  
++	/** DeepWorld: a chunk {@link #getChunk} gave out and the status it may be asked for; a region lives for one step, in which neither changes. */
++	private record Given(ChunkAccess chunk, ChunkStatus status) {
++	}
++
++	private final @Nullable Given[] given = new Given[9];
++
  	@Override
 -	public boolean hasChunk(final int chunkX, final int chunkZ) {
 -		int distance = this.center.getPos().getChessboardDistance(chunkX, chunkZ);
@@ -95,7 +118,7 @@
  		this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
  		return this.getChunk(chunkX, chunkZ).getFluidState(pos);
  	}
-@@ -194,13 +194,14 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -194,13 +215,14 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	@Override
@@ -112,7 +135,7 @@
  	}
  
  	@Override
-@@ -243,10 +244,10 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -243,10 +265,10 @@ public class WorldGenRegion implements WorldGenLevel {
  		return null;
  	}
  
@@ -125,7 +148,7 @@
  				String warning = "Detected unsafe terrain read during worldgen: reading from chunk ["
  					+ chunkX
  					+ ", "
-@@ -269,13 +270,13 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -269,13 +291,13 @@ public class WorldGenRegion implements WorldGenLevel {
  
  	@Override
  	public BlockMatcher findBlocksIn(final BlockPos from, final BlockPos to) {
@@ -145,7 +168,7 @@
  				this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
  			}
  		}
-@@ -284,20 +285,20 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -284,20 +306,20 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	public boolean isWithinWriteZone(final BlockPos pos) {
@@ -171,7 +194,7 @@
  			Util.logAndPauseIfInIde(
  				"Detected setBlock in a far chunk ["
  					+ chunkX
-@@ -326,7 +327,8 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -326,7 +348,8 @@ public class WorldGenRegion implements WorldGenLevel {
  
  		ChunkAccess chunk = this.getChunk(pos);
  		BlockState oldState = chunk.setBlockState(pos, blockState, updateFlags);
@@ -181,7 +204,7 @@
  			this.level.updatePOIOnBlockStateChange(pos, oldState, blockState);
  		}
  
-@@ -340,9 +342,9 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -340,9 +363,9 @@ public class WorldGenRegion implements WorldGenLevel {
  				}
  			} else {
  				CompoundTag tag = new CompoundTag();
@@ -194,7 +217,7 @@
  				tag.putString("id", "DUMMY");
  				chunk.setBlockEntityNbt(tag);
  			}
-@@ -366,8 +368,8 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -366,8 +389,8 @@ public class WorldGenRegion implements WorldGenLevel {
  
  	@Override
  	public boolean addFreshEntity(final Entity entity) {
@@ -205,7 +228,7 @@
  		this.getChunk(xc, zc).addEntity(entity);
  		return true;
  	}
-@@ -453,9 +455,9 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -453,9 +476,9 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	@Override
@@ -218,7 +241,7 @@
  		this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
  		return this.getChunk(chunkX, chunkZ).getHeight(type, x & 15, z & 15) + 1;
  	}
-@@ -509,13 +511,14 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -509,13 +532,14 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	@Override

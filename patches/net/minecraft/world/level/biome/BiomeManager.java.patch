@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/biome/BiomeManager.java
 +++ b/net/minecraft/world/level/biome/BiomeManager.java
-@@ -8,7 +8,7 @@ import net.minecraft.util.LinearCongruentialGenerator;
+@@ -8,12 +8,13 @@ import net.minecraft.util.LinearCongruentialGenerator;
  import net.minecraft.util.Mth;
  
  public class BiomeManager {
@@ -9,7 +9,13 @@
  	private static final int ZOOM_BITS = 2;
  	private static final int ZOOM = 4;
  	private static final int ZOOM_MASK = 3;
-@@ -32,13 +32,13 @@ public class BiomeManager {
+ 	private final BiomeResolver noiseBiomeSource;
+ 	private final long biomeZoomSeed;
++	private @org.jspecify.annotations.Nullable LastQuart lastQuart;
+ 
+ 	public BiomeManager(final BiomeResolver noiseBiomeSource, final long seed) {
+ 		this.noiseBiomeSource = noiseBiomeSource;
+@@ -32,62 +33,83 @@ public class BiomeManager {
  		return this.getBiome(pos.getX(), pos.getY(), pos.getZ());
  	}
  
@@ -21,6 +27,13 @@
 -		int parentY = absY >> 2;
 -		int parentZ = absZ >> 2;
 +	public Holder<Biome> getBiome(final long x, final long y, final long z) {
++		// DeepWorld: spawning asks for one block's biome several times in a row. Which quart a block belongs to depends on nothing
++		// but the block and the seed, so the last answer is kept; the biome there is read anew, as it can change (/fillbiome).
++		LastQuart last = this.lastQuart;
++		if (last != null && last.x == x && last.y == y && last.z == z) {
++			return this.noiseBiomeSource.getNoiseBiome(last.quartX, last.quartY, last.quartZ);
++		}
++
 +		long absX = x - 2;
 +		long absY = y - 2;
 +		long absZ = z - 2;
@@ -30,7 +43,17 @@
  		double fractX = (absX & 3) / 4.0;
  		double fractY = (absY & 3) / 4.0;
  		double fractZ = (absZ & 3) / 4.0;
-@@ -49,9 +49,9 @@ public class BiomeManager {
+-		int minI = 0;
++		// DeepWorld: vanilla works out all eight corners. A corner is moved by at most MAX_FIDDLE per axis, so one whose nearest
++		// possible place is no nearer than the best so far cannot win and is skipped. The unmoved nearest corner goes first, so
++		// that most are; of equally near corners the lowest number wins, as in vanilla's order.
++		int first = (fractX > 0.5 ? 4 : 0) | (fractY > 0.5 ? 2 : 0) | (fractZ > 0.5 ? 1 : 0);
++		int minI = 8;
+ 		double minFiddledDistance = Double.POSITIVE_INFINITY;
+ 
+-		for (int i = 0; i < 8; i++) {
++		for (int turn = 0; turn < 8; turn++) {
++			int i = turn ^ first;
  			boolean xEven = (i & 4) == 0;
  			boolean yEven = (i & 2) == 0;
  			boolean zEven = (i & 1) == 0;
@@ -43,7 +66,15 @@
  			double distanceX = xEven ? fractX : fractX - 1.0;
  			double distanceY = yEven ? fractY : fractY - 1.0;
  			double distanceZ = zEven ? fractZ : fractZ - 1.0;
-@@ -62,32 +62,32 @@ public class BiomeManager {
++			if (nearestPossible(distanceX) + nearestPossible(distanceY) + nearestPossible(distanceZ) > minFiddledDistance) {
++				continue;
++			}
++
+ 			double next = getFiddledDistance(this.biomeZoomSeed, cornerX, cornerY, cornerZ, distanceX, distanceY, distanceZ);
+-			if (minFiddledDistance > next) {
++			if (minFiddledDistance > next || minFiddledDistance == next && i < minI) {
+ 				minI = i;
+ 				minFiddledDistance = next;
  			}
  		}
  
@@ -53,9 +84,14 @@
 +		long biomeX = (minI & 4) == 0 ? parentX : parentX + 1;
 +		long biomeY = (minI & 2) == 0 ? parentY : parentY + 1;
 +		long biomeZ = (minI & 1) == 0 ? parentZ : parentZ + 1;
++		this.lastQuart = new LastQuart(x, y, z, biomeX, biomeY, biomeZ);
  		return this.noiseBiomeSource.getNoiseBiome(biomeX, biomeY, biomeZ);
  	}
  
++	/** DeepWorld: a block and its quart; never changed, so any thread may read the last one without a lock. */
++	private record LastQuart(long x, long y, long z, long quartX, long quartY, long quartZ) {
++	}
++
  	public Holder<Biome> getNoiseBiomeAtPosition(final double x, final double y, final double z) {
 -		int quartX = QuartPos.fromBlock(Mth.floor(x));
 -		int quartY = QuartPos.fromBlock(Mth.floor(y));
@@ -87,3 +123,19 @@
  	) {
  		long rval = seed;
  		rval = LinearCongruentialGenerator.next(rval, xRandom);
+@@ -104,6 +126,15 @@ public class BiomeManager {
+ 		return Mth.square(distanceZ + fiddleZ) + Mth.square(distanceY + fiddleY) + Mth.square(distanceX + fiddleX);
+ 	}
+ 
++	/** DeepWorld: more than {@link #getFiddle} ever gives (0.45), by enough that rounding cannot matter. */
++	private static final double MAX_FIDDLE = 0.450001;
++
++	/** DeepWorld: no more than the square one axis adds to {@link #getFiddledDistance}, whatever the fiddle. */
++	private static double nearestPossible(final double distance) {
++		double nearest = Math.abs(distance) - MAX_FIDDLE;
++		return nearest <= 0.0 ? 0.0 : nearest * nearest;
++	}
++
+ 	private static double getFiddle(final long rval) {
+ 		double uniform = Math.floorMod(rval >> 24, 1024) / 1024.0;
+ 		return (uniform - 0.5) * 0.9;

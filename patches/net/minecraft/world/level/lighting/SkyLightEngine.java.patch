@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/lighting/SkyLightEngine.java
 +++ b/net/minecraft/world/level/lighting/SkyLightEngine.java
-@@ -30,28 +30,37 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+@@ -30,32 +30,41 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
  		this.emptyChunkSources = new ChunkSkyLightSources(chunkSource.getLevel());
  	}
  
@@ -45,6 +45,11 @@
  			this.updateSourcesInColumn(x, z, lowestSourceY);
  		}
  
+-		if (this.storage.storingLightForSection(sectionNode)) {
++		if (this.mayChangeLight(sectionNode)) {
+ 			boolean isSource = y >= lowestSourceY;
+ 			if (isSource) {
+ 				this.enqueueDecrease(blockNode, REMOVE_SKY_SOURCE_ENTRY);
 @@ -72,24 +81,28 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
  		}
  	}
@@ -65,6 +70,11 @@
 -			int startY = lowestSourceY - 1;
 -
 -			for (int sectionY = SectionPos.blockToSectionCoord(startY); this.storage.hasLightDataAtOrBelow(sectionY); sectionY--) {
+-				if (this.storage.storingLightForSection(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
+-					int sectionBottomY = SectionPos.sectionToBlockCoord(sectionY);
+-					int sectionTopY = sectionBottomY + 15;
+-
+-					for (int y = Math.min(sectionTopY, startY); y >= sectionBottomY; y--) {
 +			long sectionX = SectionPos.blockToSectionCoord(x);
 +			long sectionZ = SectionPos.blockToSectionCoord(z);
 +			long startY = lowestSourceY - 1;
@@ -74,13 +84,10 @@
 +
 +			for (int i = SkyLightSectionStorage.indexBelow(storing, SectionPos.blockToSectionCoord(startY) + 1); i >= 0; i--) {
 +				long sectionY = storing[i];
- 				if (this.storage.storingLightForSection(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
--					int sectionBottomY = SectionPos.sectionToBlockCoord(sectionY);
--					int sectionTopY = sectionBottomY + 15;
++				if (this.mayChangeLight(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
 +					long sectionBottomY = SectionPos.sectionToBlockCoord(sectionY);
 +					long sectionTopY = sectionBottomY + 15;
- 
--					for (int y = Math.min(sectionTopY, startY); y >= sectionBottomY; y--) {
++
 +					for (long y = Math.min(sectionTopY, startY); y >= sectionBottomY; y--) {
  						long blockNode = BlockPos.asLong(x, y, z);
  						if (!isSourceLevel(this.storage.getStoredLevel(blockNode))) {
@@ -117,9 +124,10 @@
 -			!this.storage.isAboveData(sectionNode);
 -			sectionNode = SectionPos.offset(sectionNode, Direction.UP)
 -		) {
- 			if (this.storage.storingLightForSection(sectionNode)) {
+-			if (this.storage.storingLightForSection(sectionNode)) {
 -				int sectionBottomY = SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode));
 -				int sectionTopY = sectionBottomY + 15;
++			if (this.mayChangeLight(sectionNode)) {
 +				long sectionBottomY = SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode));
 +				long sectionTopY = sectionBottomY + 15;
  
@@ -128,7 +136,7 @@
  					long blockNode = BlockPos.asLong(x, y, z);
  					if (isSourceLevel(this.storage.getStoredLevel(blockNode))) {
  						return;
-@@ -138,7 +155,7 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+@@ -138,12 +155,12 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
  	@Override
  	protected void propagateIncrease(final long fromNode, final long increaseData, final int fromLevel) {
  		BlockState fromState = null;
@@ -137,7 +145,13 @@
  
  		for (Direction propagationDirection : PROPAGATION_DIRECTIONS) {
  			if (LightEngine.QueueEntry.shouldPropagateInDirection(increaseData, propagationDirection)) {
-@@ -172,7 +189,7 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
+ 				long toNode = BlockPos.offset(fromNode, propagationDirection);
+-				if (this.storage.storingLightForSection(SectionPos.blockToSection(toNode))) {
++				if (this.mayChangeLight(SectionPos.blockToSection(toNode))) {
+ 					int toLevel = this.storage.getStoredLevel(toNode);
+ 					int maxPossibleNewToLevel = fromLevel - 1;
+ 					if (maxPossibleNewToLevel > toLevel) {
+@@ -172,13 +189,13 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
  
  	@Override
  	protected void propagateDecrease(final long fromNode, final long decreaseData) {
@@ -146,6 +160,13 @@
  		int oldFromLevel = LightEngine.QueueEntry.getFromLevel(decreaseData);
  
  		for (Direction propagationDirection : PROPAGATION_DIRECTIONS) {
+ 			if (LightEngine.QueueEntry.shouldPropagateInDirection(decreaseData, propagationDirection)) {
+ 				long toNode = BlockPos.offset(fromNode, propagationDirection);
+-				if (this.storage.storingLightForSection(SectionPos.blockToSection(toNode))) {
++				if (this.mayChangeLight(SectionPos.blockToSection(toNode))) {
+ 					int toLevel = this.storage.getStoredLevel(toNode);
+ 					if (toLevel != 0) {
+ 						if (toLevel <= oldFromLevel - 1) {
 @@ -194,54 +211,55 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
  		}
  	}
@@ -226,7 +247,7 @@
 +
 +				for (int i = SkyLightSectionStorage.indexBelow(storing, topSectionY + 1); i >= 0 && storing[i] >= bottomSectionY; i--) {
 +					long sectionY = storing[i];
-+					if (this.storage.storingLightForSection(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
++					if (this.mayChangeLight(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
 +						long sectionMinY = SectionPos.sectionToBlockCoord(sectionY);
  
  						for (int localY = 15; localY >= 0; localY--) {

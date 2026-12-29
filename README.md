@@ -8,80 +8,133 @@ SPDX-License-Identifier: MPL-2.0
 
 # DeepWorld
 
-A Fabric mod for Minecraft 26.3 that loads and saves the world in 16×16×16 sections instead of full-height columns:
+A Fabric mod that makes the world of Minecraft 26.3 far higher, deeper and wider:
 
-- Build and dig from Y −68 719 476 736 to 68 719 476 735, in every dimension.
-- Walk and build out to X/Z ±274 877 906 928 (2^38 − 16, the world border's limit), in every dimension.
-- Only the sections around a player are in memory and sent over the network, not whole columns.
-- It runs in 1 GB of Java memory.
+- You can build and dig 68 billion blocks up and 68 billion blocks down, in every dimension.
+- The world border is up to 274 billion blocks away instead of 30 million.
+- Only what is near a player is loaded, so the game runs with 1 GB of Java memory.
+- Worlds from Minecraft can be opened and are converted once.
+- You choose how far up and down players see, and where the void begins.
 
-> **Early version.** There is no recorded full run of the automated client test on this code, and no playtest by a person. DeepWorld makes no backups: make a copy of your worlds first.
+These numbers are rounded, see [Limits](#limits).
+
+> **Early version.** The mod passes its automated client test, but has hardly been played by a person yet. It makes no backups. Make a copy of your worlds first.
 
 ## What it does
 
-DeepWorld changes how the world is stored, loaded and sent. It adds no terrain of its own: outside Minecraft's normal height the world is empty, and the Nether and the End look as they always do. There are no new commands.
+- **Sections instead of columns.** Minecraft always loads, saves and sends a chunk over its full height. DeepWorld uses 16×16×16 sections instead of full-height columns, and handles only those near a player. A higher world therefore needs no more memory.
+- **Bigger coordinates.** Minecraft stores positions in numbers that are too small for these distances. DeepWorld makes them larger in the game's own code. For this it makes a second game jar from Minecraft's, which stays as it is.
+- **Worlds from Minecraft.** Minecraft keeps its chunks in files of full-height columns. DeepWorld copies them into its own format when a world is first opened. Minecraft's chunk files stay as they are, and what you build afterwards is not in them. Chunks that were not finished are generated again, and damaged chunks that Minecraft could not read either are left out.
+- **Multiplayer.** Minecraft lets players join without the mods of the server. DeepWorld is needed on the server and on every client, but the versions can differ as long as they can play together. Other players are refused with a message that names the version to install. Without DeepWorld, it also has a button that opens this page.
+- **World settings.** Options > DeepWorld...
+
+It does not add any terrain: above and below Minecraft's normal height there is only air, and the Nether and the End look the same as in Minecraft. Worlds from earlier development versions of DeepWorld are refused. How movement and graphics behave very far out has not been checked by a person.
+
+### Limits
+
+| | Minecraft | DeepWorld |
+| --- | --- | --- |
+| Highest block, Overworld | 319 | 68,719,476,735 |
+| Lowest block, Overworld | −64 | −68,719,476,736 |
+| Highest and lowest block, Nether and End | 255 and 0 | the same as in the Overworld |
+| World border, X and Z | ±29,999,984 | ±274,877,906,928 |
 
 ### Settings
 
-Each world has its own settings, under Options > DeepWorld...
-
 | Setting | What it does |
 | --- | --- |
-| Vertical view distance | How far up and down players see |
-| Vertical simulation distance | How far up and down of a player mobs move, crops grow and redstone works |
-| Void depth | How far below the world's floor the void hurts, or not at all |
-| Generation threads | How many processor cores make new terrain. Changes the next time the world opens. |
+| Vertical view distance | How many sections players see up and down, from 2 to 32. The default is the same as across. |
+| Vertical simulation distance | How many sections up and down of a player mobs move, crops grow and redstone works, from 2 to 32. The default is the simulation distance. |
+| Void depth | How far below the world's floor the void hurts, or not at all. The default is 64 blocks, as in Minecraft. A larger number or Off lets you build deeper without being hurt. |
+| Generation threads | How many CPU cores generate new land. The default is Auto: half of the logical cores, up to 4, or one if there are 4 or fewer. Open a world again after changing this. |
 
-### Your worlds
+- Each world has its own settings. Open a world to change them.
+- On a server, only operators can change them.
 
-- A Minecraft world is converted once, when it is first opened with DeepWorld. Its own files are left as they are, and nothing you do afterwards is written back to them.
-- A world saved by an earlier development version of DeepWorld is refused.
+### Measurements
 
-### Multiplayer
+These numbers come from a fast PC that was slowed down to act like weaker ones, not from real weak computers. Results on other computers will differ. Render distance 8, simulation distance 4, both also vertically, 1366×768, with the [settings for weak computers](#config).
 
-DeepWorld is needed on the server and on every client. The versions do not have to be the same, as long as they can play together. A client without DeepWorld, or with a version that does not fit, is refused with a message that names the version to install.
+| | Playable, with stutters | Smooth |
+| --- | --- | --- |
+| Frames per second | above 30 | at least 30 in 99 % of the frames, 60 on average |
+| Processor (PassMark multithread) | 1,800, two cores with four threads | 5,000 |
+| Graphics | Intel HD Graphics 6000 or better, OpenGL 3.3 | the same |
+| Memory | 8 GB | 8 GB |
 
-### Other mods
+The game took up to 1.9 GB, and integrated graphics need about 1 GB more. Whether 4 GB are enough is not known.
 
-Mods built against Minecraft's own classes mostly keep working, because the game keeps methods with Minecraft's `int` positions next to the larger ones. A mixin of another mod that no longer fits is left out, with a warning in the log.
+Six scenes were measured: joining a new world, standing still, turning quickly, fighting 60 mobs, flying into new land and standing in finished land.
+
+| Processor (PassMark multithread) | Average fps in the six scenes | Slowest 1 % of the frames, worst scene |
+| --- | --- | --- |
+| 1,100 | 40 to 56 | from 115 ms |
+| 1,800 | 53 to 59 | from 90 ms |
+| 2,451 (Intel Core i5-5250U) | 55 to 60 | from 58 ms |
+| 3,300 | 58 to 60 | from 39 ms |
+| 5,000 | 59 to 60 | from 27 ms |
+
+With 1,100, mobs move in slow motion during the fight. The limit was set to 70 fps, and 12 % of each score was left for the operating system. The PC drew a larger window to make up for its faster graphics, and used Vulkan instead of OpenGL. Slower memory, a smaller processor cache and macOS were not simulated.
+
+### Same worlds
+
+Land is generated by Minecraft's own code. Only where trees or other features of neighbouring chunks overlap can the result differ from Minecraft, where it depends on which chunk was generated first. DeepWorld always uses the same order, so the same seed gives the same world, no matter where you go first. For that, it has to place trees, ores and buildings nine times per chunk instead of once.
 
 ## Install
 
-You need Minecraft 26.3, [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer, [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3 and Java 25.
+1. Install [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer for Minecraft 26.3. Java 25 is needed.
+2. Put `deepworld-1.0.0.jar` from the branch [`releases`](../../tree/releases) and [Fabric API](https://modrinth.com/mod/fabric-api) for Minecraft 26.3 into the `mods` folder.
+3. Start the game once. It makes the second game jar and stops with a message that names a JVM argument.
+4. Add this argument to the installation in the launcher: `-Dfabric.gameJarPath.client=deepworld/deepworld-game-26.3-client.jar`. Then start the game again.
 
-DeepWorld changes the game's own position types, which a mod cannot do from the outside. It therefore runs on a game jar made from Minecraft's own. The mod carries only the difference and makes that jar on your computer.
+After an update of DeepWorld, the game makes the jar again and stops once more. The argument stays the same.
 
-**Client**
+On a server, steps 1 and 2 are the same. Then:
 
-1. Put the DeepWorld jar and Fabric API into the `mods` folder and start the game once. It stops with a message that names a JVM argument.
-2. Add the argument to the JVM arguments of the installation in the launcher: `-Dfabric.gameJarPath.client=deepworld/deepworld-game-26.3-client.jar` (relative to the game folder).
-3. Start the game again.
+1. Run `java -jar deepworld-1.0.0.jar server.jar` with Mojang's server jar. This makes `server-deepworld.jar`. Do it again after each update of DeepWorld.
+2. Write `serverJar=server-deepworld.jar` into `fabric-server-launcher.properties` and start the server.
 
-After an update of DeepWorld the game stops once more and makes the jar again. The argument stays the same.
+## Config
 
-**Server**
+`deepworld.json` in the folder of each world
 
-1. Run `java -jar deepworld-<version>.jar server.jar` with Mojang's server jar. This writes `server-deepworld.jar`.
-2. Set `serverJar=server-deepworld.jar` in `fabric-server-launcher.properties`.
-3. Put the DeepWorld jar and Fabric API into the `mods` folder and start the server.
+| Key | Values |
+| --- | --- |
+| `verticalViewDistance` | `"2"` to `"32"`, or `"0"` (default): the same as across |
+| `verticalSimulationDistance` | `"2"` to `"32"`, or `"0"` (default): the simulation distance |
+| `voidDepth` | Number of blocks, `"64"` (default), or `"off"` |
+| `generationThreads` | `"1"` to the number of logical cores, or `"0"` (default): Auto |
+
+A key that is missing has its default. Close the world before you change the file. Do not delete it or change its other entries, because DeepWorld recognises its worlds by them.
+
+Most other mods should keep working, because the changed game still understands Minecraft's normal coordinates. If a part of another mod does not fit, DeepWorld leaves that part out and writes a warning into the log. This includes the events of Fabric API that tell a server mod when a player hits, uses or breaks a block or uses an item. Do not rely on mods that protect land or log changes: without these events, they may do nothing.
+
+On a weak computer, replace the JVM arguments of the launcher with these, but keep the one from [Install](#install):
+
+```
+-Xmx1G -XX:MetaspaceSize=160M -Dmax.bg.threads=1 -XX:CICompilerCount=2 -XX:G1HeapRegionSize=4M -XX:-ClassUnloadingWithConcurrentMark -XX:InitiatingHeapOccupancyPercent=50 -XX:-G1UseAdaptiveIHOP -XX:G1ReservePercent=20 -DMC_DEBUG_ENABLED -DMC_DEBUG_ALLOW_LOW_SIM_DISTANCE
+```
+
+- The last two allow a simulation distance below 5.
+- For even less memory, use `-Xmx768M` and `-XX:G1HeapRegionSize=2M`. The game then took 1.5 GB in total, but froze once for 1.7 seconds while joining a new world.
+- Turn off clouds, entity shadows, vignette, improved transparency and cutout leaves. Set particles to decreased, entity distance to 50 %, mipmap levels to 2 and biome blend to 3×3.
+- Set the frame rate limit to 60 or more. A limit of 30 made the game less smooth.
 
 ## Problems
 
-Please open an issue with `logs/latest.log`, the list of your mods, and what you did.
+Start the game without your other mods to check whether DeepWorld is the cause. If it is, please open an issue with `logs/latest.log`, the list of your mods, and what you did.
 
 ## Development
 
 Needs Java 25.
 
-```
-./gradlew genSources gameBase -PdeepworldGame=vanilla
-./gradlew gameJar
-./gradlew build
-```
+Run `gradlew genSources gameBase -PdeepworldGame=vanilla` once to decompile Minecraft, then `gradlew gameJar` to make the changed game from `patches/`. After that, `gradlew build` builds `build/libs/deepworld-1.0.0.jar`. The source of the tests is not published.
 
-The first command is needed only once and decompiles Minecraft. The second makes the changed game from `patches/`, and the third builds the mod in `build/libs/`. The source of the tests is not published.
+To change the game itself, edit `game/src` and run `gradlew makeGamePatches`.
 
-To change the game itself, edit `game/src` and run `./gradlew makeGamePatches`.
+### Version numbers
+
+In 1.0.0, the first number goes up when the mod is rebuilt in a big way, the middle one for each new version of Minecraft (1.0: 26.3), and the last one for each update of the mod for that version of Minecraft.
 
 ## License
 

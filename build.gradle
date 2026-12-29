@@ -365,6 +365,10 @@ tasks.named('gameJar') {
 	def patches = patchesDir
 	def core = coreClassesDirs
 	dependsOn 'coreClasses'
+	// The stamp is made from these: without them a change of core that leaves the compiled game as it was would leave the
+	// task up to date and the stamp old, and checkGameJar would fail for good.
+	inputs.dir(patches)
+	inputs.files(core)
 	outputs.file(stamp)
 	doLast { stamp.asFile.text = gameInputsHash(patches.asFile, core.files) + '\n' }
 }

@@ -31,9 +31,17 @@ public final class JoinRule {
 	private JoinRule() {
 	}
 
-	/** Why a client without DeepWorld is refused. */
-	public static String withoutDeepWorld(String serverVersion) {
+	/** Where DeepWorld can be downloaded. */
+	public static final String PAGE = "https://github.com/leanderk007/Deep-World";
+
+	/** Why a client without DeepWorld is refused, beside a button that opens {@link #PAGE}. */
+	public static String missingDeepWorld(String serverVersion) {
 		return "This server runs DeepWorld " + serverVersion + ". Install DeepWorld " + serverVersion + " to join.";
+	}
+
+	/** The same where there is no button: with {@link #PAGE} as text. */
+	public static String withoutDeepWorld(String serverVersion) {
+		return missingDeepWorld(serverVersion) + "\n" + PAGE;
 	}
 
 	/**

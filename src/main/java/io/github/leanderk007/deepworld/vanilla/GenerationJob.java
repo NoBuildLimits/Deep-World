@@ -38,6 +38,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatusTasks;
 import net.minecraft.world.level.chunk.status.ChunkStep;
 import net.minecraft.world.level.chunk.status.WorldGenContext;
 import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.ticks.ProtoChunkTicks;
 
 import io.github.leanderk007.deepworld.core.storage.ColumnKey;
 import io.github.leanderk007.deepworld.core.world.ActiveSettings;
@@ -74,13 +75,20 @@ import io.github.leanderk007.deepworld.core.world.GenerationJobs.WaitingJobs;
  */
 public final class GenerationJob {
 
-	/** Jobs that run at once, on their own threads, unless the world's settings say how many. */
-	public static final int AUTOMATIC_THREADS = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
+	/**
+	 * Jobs that run at once, on their own threads, unless the world's settings say how many. One where the processor runs no
+	 * more than four threads at once: two there make rendering and ticks wait for a turn.
+	 */
+	public static final int AUTOMATIC_THREADS = automaticThreads(Runtime.getRuntime().availableProcessors());
 	/** How many job threads there are to be, and how many there are. */
 	private static int threads;
 	private static int running;
 	/** Jobs waiting for one of the job threads, of every dimension; taken by {@link GenerationStore#loadRank}. */
 	private static final WaitingJobs<Waiting> WAITING = new WaitingJobs<>();
+
+	static int automaticThreads(int processors) {
+		return processors <= 4 ? 1 : Math.min(4, processors / 2);
+	}
 
 	static {
 		setThreads(ActiveSettings.server().threads(AUTOMATIC_THREADS, Runtime.getRuntime().availableProcessors()));
@@ -95,6 +103,8 @@ public final class GenerationJob {
 		while (running < count) {
 			Thread thread = new Thread(GenerationJob::work, "DeepWorld generation job #" + ++running);
 			thread.setDaemon(true);
+			// Behind frames, ticks and meshing where the processor is short of cores; where it is not, this changes nothing.
+			thread.setPriority(Thread.NORM_PRIORITY - 2);
 			thread.start();
 		}
 	}
@@ -353,6 +363,12 @@ public final class GenerationJob {
 		return new Result(chunk, blockLight, skyLight);
 	}
 
+	/** How far from the target a stage writes biomes or blocks; the chunks farther out only hold structure starts. */
+	private static final int BUILT_RADIUS = Math.max(Stage.BIOMES.radius(), Stage.STRUCTURE_REFERENCES.radius());
+
+	/** The empty sections of the first chunk made beyond {@link #BUILT_RADIUS}, shared by the others there, most of a job's: nothing writes to them. */
+	private volatile LevelChunkSection @Nullable [] emptySections;
+
 	private JobHolder holder(ColumnKey key) {
 		return (JobHolder) cache.get(key.cx(), key.cz());
 	}
@@ -364,16 +380,28 @@ public final class GenerationJob {
 	 */
 	private final class JobHolder extends GenerationChunkHolder {
 
-		private @Nullable ProtoChunk chunk;
+		/** Written holding this holder's lock; read without it, as every block a stage reads or writes asks for it. */
+		private volatile @Nullable ProtoChunk chunk;
 		private volatile ChunkStatus reached = ChunkStatus.STRUCTURE_STARTS;
 
 		JobHolder(ChunkPos pos) {
 			super(pos);
 		}
 
-		synchronized ProtoChunk chunk() {
+		ProtoChunk chunk() {
+			ProtoChunk known = chunk;
+			return known != null ? known : makeChunk();
+		}
+
+		private synchronized ProtoChunk makeChunk() {
 			if (chunk == null) {
-				ProtoChunk made = new ProtoChunk(pos, UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
+				boolean onlyStarts = Math.max(Math.abs(pos.x() - target.x()), Math.abs(pos.z() - target.z())) > BUILT_RADIUS;
+				// Without sections (null) the chunk makes empty ones of its own.
+				ProtoChunk made = new ProtoChunk(pos, UpgradeData.EMPTY, onlyStarts ? emptySections : null, new ProtoChunkTicks<>(),
+						new ProtoChunkTicks<>(), level, level.palettedContainerFactory(), null);
+				if (onlyStarts && emptySections == null) {
+					emptySections = made.getSections();
+				}
 				made.setAllStarts(store.starts(pos));
 				made.setPersistedStatus(ChunkStatus.STRUCTURE_STARTS);
 				chunk = made;

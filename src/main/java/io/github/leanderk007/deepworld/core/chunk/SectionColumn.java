@@ -11,6 +11,7 @@ package io.github.leanderk007.deepworld.core.chunk;
 
 import io.github.leanderk007.deepworld.core.world.VerticalExtent;
 
+import java.util.Arrays;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Objects;
@@ -41,14 +42,15 @@ import java.util.function.Supplier;
  * sections without visiting the absent ones in between, which is what a
  * caller walking a column (light, heightmaps) needs at the key's size.
  *
- * <p>The last loaded section asked for is remembered (everything-cubic step 7),
- * so repeated {@link #getIfLoaded} calls for one section, the common case of a
- * caller working inside one cube, skip the lock and the map.
+ * <p>The sections in memory are also kept as an immutable snapshot, made anew
+ * whenever one comes or goes, so {@link #getIfLoaded}, which every block read
+ * goes through, takes no lock and allocates nothing, whether the section is in
+ * memory or not and however many sections and threads take turns.
  *
- * <p>Thread-safe: every method holds the column's lock, and a section is
+ * <p>Thread-safe: every other method holds the column's lock, and a section is
  * loaded at most once however many threads ask for it at the same time. The
- * remembered section is set and cleared only under that lock and read without
- * it (a volatile field), so a reader sees it as it was at some moment, never a
+ * snapshot is replaced only under that lock and read without it (a volatile
+ * field), so a reader sees the column as it was at some moment, never a
  * section that was already taken out of memory when it looked. The
  * {@link Loader} (and the factory of {@link #loadOrCreate}) runs under that
  * lock, so it must not wait for another thread that may need this column.
@@ -93,8 +95,66 @@ public final class SectionColumn<S> {
 		private S section;
 	}
 
-	/** The last loaded section asked for: immutable, so one volatile read sees both fields together. */
-	private record Last<S>(long sectionY, S section) {
+	/** The sections in memory by ascending section Y: never changed once made, so one volatile read sees it whole. */
+	private static final class Snapshot {
+		static final Snapshot EMPTY = new Snapshot(new long[0], new Object[0]);
+
+		final long[] ys;
+		final Object[] sections;
+
+		Snapshot(long[] ys, Object[] sections) {
+			this.ys = ys;
+			this.sections = sections;
+		}
+
+		/** Where {@code sectionY} is, or {@code -(insertion point) - 1}. Without gaps, the usual case, the first guess is right. */
+		int find(long sectionY) {
+			int length = ys.length;
+			if (length == 0) {
+				return -1;
+			}
+			long guess = sectionY - ys[0];
+			if (guess >= 0 && guess < length && ys[(int) guess] == sectionY) {
+				return (int) guess;
+			}
+			return Arrays.binarySearch(ys, sectionY);
+		}
+
+		Snapshot with(long sectionY, Object section) {
+			int at = find(sectionY);
+			if (at >= 0) {
+				if (sections[at] == section) {
+					return this;
+				}
+				Object[] changed = sections.clone();
+				changed[at] = section;
+				return new Snapshot(ys, changed);
+			}
+			at = -at - 1;
+			long[] newYs = new long[ys.length + 1];
+			Object[] newSections = new Object[ys.length + 1];
+			System.arraycopy(ys, 0, newYs, 0, at);
+			System.arraycopy(sections, 0, newSections, 0, at);
+			newYs[at] = sectionY;
+			newSections[at] = section;
+			System.arraycopy(ys, at, newYs, at + 1, ys.length - at);
+			System.arraycopy(sections, at, newSections, at + 1, ys.length - at);
+			return new Snapshot(newYs, newSections);
+		}
+
+		Snapshot without(long sectionY) {
+			int at = find(sectionY);
+			if (at < 0) {
+				return this;
+			}
+			long[] newYs = new long[ys.length - 1];
+			Object[] newSections = new Object[ys.length - 1];
+			System.arraycopy(ys, 0, newYs, 0, at);
+			System.arraycopy(sections, 0, newSections, 0, at);
+			System.arraycopy(ys, at + 1, newYs, at, newYs.length - at);
+			System.arraycopy(sections, at + 1, newSections, at, newYs.length - at);
+			return new Snapshot(newYs, newSections);
+		}
 	}
 
 	private final VerticalExtent extent;
@@ -105,8 +165,8 @@ public final class SectionColumn<S> {
 	private long presentCount;
 	/** Loaded sections, counted as a {@code long}; guarded by {@code this}. */
 	private long loadedCount;
-	/** The last loaded section asked for, or {@code null}; written under {@code this}, read without it. */
-	private volatile Last<S> last;
+	/** The sections in memory; written under {@code this}, read without it. */
+	private volatile Snapshot loaded = Snapshot.EMPTY;
 
 	/**
 	 * An empty column: every section of {@code extent} is {@link State#ABSENT}.
@@ -141,32 +201,30 @@ public final class SectionColumn<S> {
 	 *
 	 * @throws IllegalArgumentException if it lies outside the extent
 	 */
+	@SuppressWarnings("unchecked") // only sections of type S go in (remember)
 	public S getIfLoaded(long sectionY) {
-		Last<S> remembered = last;
-		if (remembered != null && remembered.sectionY == sectionY) {
-			return remembered.section;
+		Snapshot snapshot = loaded;
+		int at = snapshot.find(sectionY);
+		if (at >= 0) {
+			return (S) snapshot.sections[at];
 		}
-		synchronized (this) {
-			Slot<S> slot = slots.get(extent.requireSection(sectionY));
-			if (slot == null || slot.section == null) {
-				return null;
-			}
-			remember(sectionY, slot.section);
-			return slot.section;
-		}
+		extent.requireSection(sectionY);
+		return null;
 	}
 
-	/** Remembers {@code section} as section {@code sectionY}; caller holds {@code this}. */
+	/** The Ys of the sections in memory, in ascending order: a copy. Takes no lock. */
+	public long[] loadedYs() {
+		return loaded.ys.clone();
+	}
+
+	/** Puts {@code section} into the snapshot as section {@code sectionY}; caller holds {@code this}. */
 	private void remember(long sectionY, S section) {
-		last = new Last<>(sectionY, section);
+		loaded = loaded.with(sectionY, section);
 	}
 
-	/** Forgets the remembered section if it is section {@code sectionY}; caller holds {@code this}. */
+	/** Takes section {@code sectionY} out of the snapshot; caller holds {@code this}. */
 	private void forget(long sectionY) {
-		Last<S> remembered = last;
-		if (remembered != null && remembered.sectionY == sectionY) {
-			last = null;
-		}
+		loaded = loaded.without(sectionY);
 	}
 
 	/**

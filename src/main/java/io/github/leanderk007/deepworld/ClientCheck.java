@@ -26,7 +26,7 @@ import io.github.leanderk007.deepworld.vanilla.VersionPayload;
  * The server's half of "the client needs the mod" (the client's is in {@code DeepWorldClient}),
  * with Fabric API's configuration-phase networking. While a client configures, the server checks
  * that it can receive {@link VersionPayload}, which only a client with DeepWorld has registered a
- * receiver for; a client that cannot is disconnected with {@link JoinRule#withoutDeepWorld}. A
+ * receiver for; a client that cannot is refused by {@link MissingModTask}. A
  * client that can is sent the server's {@link JoinRule#PROTOCOL} and version as a configuration task and
  * must answer with its own; the task completes, and the client joins, only if the protocols are the same,
  * whatever the versions ({@link JoinRule#refusal}). Applies to dedicated servers and to a singleplayer world opened to
@@ -54,7 +54,7 @@ public final class ClientCheck {
 			if (ServerConfigurationNetworking.canSend(listener, VersionPayload.TYPE)) {
 				listener.addTask(new VersionTask(serverVersion));
 			} else {
-				listener.disconnect(Component.literal(JoinRule.withoutDeepWorld(serverVersion)));
+				listener.addTask(new MissingModTask(listener, serverVersion));
 			}
 		});
 

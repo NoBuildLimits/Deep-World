@@ -42,7 +42,21 @@
  				int ss = 6;
  				MobSpawnSettings.SpawnerData currentSpawnData = null;
  				SpawnGroupData groupData = null;
-@@ -323,12 +326,12 @@ public final class NaturalSpawner {
+@@ -247,9 +250,11 @@ public final class NaturalSpawner {
+ 			return false;
+ 		} else if (!type.canSpawnFarFromPlayer() && nearestPlayerDistanceSqr > type.getCategory().getDespawnDistance() * type.getCategory().getDespawnDistance()) {
+ 			return false;
+-		} else if (!type.canSummon() || !canSpawnMobAt(level, structureManager, generator, mobCategory, currentSpawnData, pos)) {
++		} else if (!type.canSummon() || !SpawnPlacements.isSpawnPositionOk(type, level, pos)) {
++			// DeepWorld: asked before the mob list, not after as in vanilla. Neither draws a random number or changes anything, so
++			// the answer is the same, and most attempts, one per cube, are in open air and end here.
+ 			return false;
+-		} else if (!SpawnPlacements.isSpawnPositionOk(type, level, pos)) {
++		} else if (!canSpawnMobAt(level, structureManager, generator, mobCategory, currentSpawnData, pos)) {
+ 			return false;
+ 		} else {
+ 			return !SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, pos, level.random)
+@@ -323,12 +328,12 @@ public final class NaturalSpawner {
  		}
  	}
  
@@ -60,7 +74,7 @@
  		return new BlockPos(x, y, z);
  	}
  
-@@ -353,8 +356,8 @@ public final class NaturalSpawner {
+@@ -353,8 +358,8 @@ public final class NaturalSpawner {
  			WeightedList<MobSpawnSettings.SpawnerData> mobs = mobSettings.getMobsToSpawn(MobCategory.CREATURE);
  			if (!mobs.isEmpty()) {
  				float creatureProbability = attributes.getValue(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, sourcePos);
@@ -71,7 +85,7 @@
  
  				while (random.nextFloat() < creatureProbability) {
  					Optional<MobSpawnSettings.SpawnerData> nextSpawnerData = mobs.getRandom(random);
-@@ -362,10 +365,10 @@ public final class NaturalSpawner {
+@@ -362,10 +367,10 @@ public final class NaturalSpawner {
  						MobSpawnSettings.SpawnerData spawnerData = nextSpawnerData.get();
  						int count = spawnerData.count().sample(random);
  						SpawnGroupData groupSpawnData = null;
@@ -86,7 +100,7 @@
  
  						for (int i = 0; i < count; i++) {
  							boolean success = false;
-@@ -374,8 +377,8 @@ public final class NaturalSpawner {
+@@ -374,8 +379,8 @@ public final class NaturalSpawner {
  								BlockPos pos = getTopNonCollidingPos(level, spawnerData.type(), x, z);
  								if (spawnerData.type().canSummon() && SpawnPlacements.isSpawnPositionOk(spawnerData.type(), level, pos)) {
  									float width = spawnerData.type().getWidth();
@@ -97,7 +111,7 @@
  									if (!level.noCollision(spawnerData.type().getSpawnAABB(fx, pos.getY(), fz))
  										|| !SpawnPlacements.checkSpawnRules(
  											spawnerData.type(), level, EntitySpawnReason.CHUNK_GENERATION, BlockPos.containing(fx, pos.getY(), fz), level.getRandom()
-@@ -416,17 +419,19 @@ public final class NaturalSpawner {
+@@ -416,17 +421,19 @@ public final class NaturalSpawner {
  		}
  	}
  

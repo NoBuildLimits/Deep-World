@@ -35,7 +35,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * which a player crossing a new region every few thousand blocks does not reach in years; if it is
  * reached, packing fails with a message rather than reuse a number that may still be in a map.
  *
- * <p>Thread-safe; unpacking and packing inside a region already seen by the thread take no lock.
+ * <p>Thread-safe; unpacking, and packing inside a region packed lately, take no lock.
  */
 public final class PackedPositions {
 
@@ -44,7 +44,7 @@ public final class PackedPositions {
 	/** The most regions one table holds. */
 	public static final int MAX_REGIONS = (1 << REGION_BITS) - 2;
 
-	private static final int CACHE_SIZE = 64;
+	private static final int CACHE_SIZE = 256;
 
 	private final String what;
 	private final int bitsX;
@@ -80,7 +80,11 @@ public final class PackedPositions {
 	/** By order of issue ({@link #index}): the region's lowest coordinates, or {@code null} for a number never given. Replaced when it grows. */
 	private volatile Known[] byNumber = new Known[64];
 	private int given;
-	private final ThreadLocal<Known[]> recent = ThreadLocal.withInitial(() -> new Known[CACHE_SIZE]);
+	/**
+	 * Regions packed lately, by {@link #pack}'s slot, shared by all threads without a lock: a {@link Known} never changes and
+	 * its fields are final, so whichever one a thread reads here is whole, and it is used only if it is the region asked for.
+	 */
+	private final Known[] recent = new Known[CACHE_SIZE];
 
 	/**
 	 * @param what  what is packed, for messages
@@ -122,7 +126,7 @@ public final class PackedPositions {
 		long regionX = x >> bitsX;
 		long regionY = bitsY == 0 ? 0 : y >> bitsY;
 		long regionZ = z >> bitsZ;
-		Known[] cache = recent.get();
+		Known[] cache = recent;
 		int slot = (int) (regionX * 31 + regionY * 17 + regionZ) & (CACHE_SIZE - 1);
 		Known known = cache[slot];
 		if (known == null || known.x != regionX || known.y != regionY || known.z != regionZ) {

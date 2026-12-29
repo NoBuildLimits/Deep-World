@@ -101,8 +101,6 @@ public final class CubeTickets {
 	private final Long2IntOpenHashMap players = new Long2IntOpenHashMap();
 	/** The cubes of the players' loading tickets ({@link #cover}): how many occupied cubes' tickets each is part of. */
 	private final Long2IntOpenHashMap loadingSources = new Long2IntOpenHashMap();
-	/** The vertical simulation distance at the players' cubes, the largest where several are in one ({@link #setVerticalSimulation}). */
-	private Long2IntOpenHashMap verticalSimulation = new Long2IntOpenHashMap();
 	/** Answers of {@link #playerSimulationLevel} since a player or a distance last changed. */
 	private final Long2ByteOpenHashMap playerSimulation = new Long2ByteOpenHashMap();
 	private static final int PLAYER_SIMULATION_KEPT = 1 << 16;
@@ -170,11 +168,6 @@ public final class CubeTickets {
 		return SectionPos.asLong(SectionPos.x(sectionPos), extent.clampSection(y), SectionPos.z(sectionPos));
 	}
 
-	/** The cube a player in cube {@code sectionPos} counts at ({@link #addPlayer}). */
-	public long cubeOf(long sectionPos) {
-		return inExtent(sectionPos);
-	}
-
 	// ---- tickets ----
 
 	/** A player is now in cube {@code sectionPos} (vanilla's {@code DistanceManager#addPlayer}). */
@@ -208,7 +201,8 @@ public final class CubeTickets {
 	/** The server's simulation distance (vanilla's {@code DistanceManager#updateSimulationDistance}). */
 	public void setSimulationDistance(int simulationDistance) {
 		if (simulationDistance != this.simulationDistance) {
-			this.simulationDistance = simulationDistance;
+			// How far up and down is loaded depends on it too (WorldSettings#verticalLoading).
+			moveCover(() -> this.simulationDistance = simulationDistance);
 			playerSimulation.clear();
 			bosses.keySet().forEach(this::sourceChanged);
 			bossColumnsChanged();
@@ -221,22 +215,6 @@ public final class CubeTickets {
 			moveCover(() -> this.settings = settings);
 			playerSimulation.clear();
 		}
-	}
-
-	/**
-	 * How far up and down things run around each occupied cube ({@link WorldSettings#verticalSimulation} of the player
-	 * there); around an occupied cube that is not listed, as far as across. Told every tick.
-	 */
-	public void setVerticalSimulation(Long2IntOpenHashMap distances) {
-		if (!distances.equals(verticalSimulation)) {
-			verticalSimulation = distances;
-			playerSimulation.clear();
-		}
-	}
-
-	/** The server's view distance, the greatest a player's is. */
-	public int viewDistance() {
-		return viewDistance;
 	}
 
 	/** Changes a distance that the players' loading tickets depend on. */
@@ -253,7 +231,7 @@ public final class CubeTickets {
 	 * exceeds vertical. Where the two are the same it is the cube alone. A box stays inside the extent and the key's range.
 	 */
 	private void cover(long centre, int change) {
-		int vertical = settings.verticalLoading(viewDistance);
+		int vertical = settings.verticalLoading(viewDistance, simulationDistance);
 		int across = Math.max(0, viewDistance - vertical);
 		int upAndDown = Math.max(0, vertical - viewDistance);
 		long x = SectionPos.x(centre);
@@ -496,7 +474,7 @@ public final class CubeTickets {
 	private int loadingSource(long sectionPos) {
 		int level = NO_LOADING;
 		if (loadingSources.get(sectionPos) > 0) {
-			level = ENTITY_TICKING - Math.min(viewDistance, settings.verticalLoading(viewDistance));
+			level = ENTITY_TICKING - Math.min(viewDistance, settings.verticalLoading(viewDistance, simulationDistance));
 		}
 		if (bosses.get(sectionPos) > 0) {
 			level = Math.min(level, bossLoadingLevel());
@@ -635,7 +613,7 @@ public final class CubeTickets {
 
 	/**
 	 * The simulation level the players give cube {@code sectionPos}: entity ticking within the simulation distance of one
-	 * across and within that player's own vertical distance up and down, one level more per cube beyond.
+	 * across and within the vertical one ({@link WorldSettings#verticalSimulation}) up and down, one level more per cube beyond.
 	 */
 	private int playerSimulationLevel(long sectionPos) {
 		if (players.isEmpty()) {
@@ -649,12 +627,12 @@ public final class CubeTickets {
 		long y = SectionPos.y(sectionPos);
 		long z = SectionPos.z(sectionPos);
 		int acrossLevel = Math.max(0, ENTITY_TICKING - simulationDistance);
+		int upAndDownLevel = Math.max(0, ENTITY_TICKING - settings.verticalSimulation(simulationDistance));
 		long level = NO_SIMULATION;
 		for (LongIterator cubes = players.keySet().iterator(); cubes.hasNext(); ) {
 			long cube = cubes.nextLong();
-			int vertical = verticalSimulation.getOrDefault(cube, settings.verticalSimulation(simulationDistance));
 			long across = acrossLevel + Math.max(Math.abs(SectionPos.x(cube) - x), Math.abs(SectionPos.z(cube) - z));
-			long upAndDown = Math.max(0, ENTITY_TICKING - vertical) + Math.abs(SectionPos.y(cube) - y);
+			long upAndDown = upAndDownLevel + Math.abs(SectionPos.y(cube) - y);
 			level = Math.min(level, Math.max(across, upAndDown));
 		}
 		if (playerSimulation.size() >= PLAYER_SIMULATION_KEPT) {

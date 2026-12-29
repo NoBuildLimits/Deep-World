@@ -1,6 +1,20 @@
 --- a/net/minecraft/world/level/lighting/LightEngine.java
 +++ b/net/minecraft/world/level/lighting/LightEngine.java
-@@ -68,10 +68,22 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
+@@ -31,10 +31,13 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
+ 	private static final int CACHE_SIZE = 2;
+ 	private final long[] lastChunkPos = new long[2];
+ 	private final LightChunk[] lastChunk = new LightChunk[2];
++	// DeepWorld: whether this is a client's engine, which knows the blocks of only the cubes it was sent (see mayChangeLight).
++	private final boolean client;
+ 
+ 	protected LightEngine(final LightChunkGetter chunkSource, final S storage) {
+ 		this.chunkSource = chunkSource;
+ 		this.storage = storage;
++		this.client = chunkSource.getLevel() instanceof net.minecraft.world.level.Level level && level.isClientSide();
+ 		this.clearChunkCache();
+ 	}
+ 
+@@ -68,10 +71,39 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
  	}
  
  	protected BlockState getState(final BlockPos pos) {
@@ -20,13 +34,30 @@
 +			: chunk.getBlockState(pos);
 +	}
 +
++	/**
++	 * DeepWorld: whether this engine may work out light in section {@code sectionNode}: it holds a layer, and on a client
++	 * the client also holds the cube's blocks. The server may send a cube's light before its blocks (the cube is still
++	 * generated or read), and until they arrive the client takes the cube for air: light spread there from a neighbour
++	 * would run through solid blocks, and the server, where nothing changed, would never correct it. The light of such a
++	 * cube is the server's alone, which sends every change of it ({@code CubeSync#broadcastLight}).
++	 */
++	protected final boolean mayChangeLight(final long sectionNode) {
++		if (!this.storage.storingLightForSection(sectionNode)) {
++			return false;
++		}
++
++		return !this.client
++			|| !(this.getChunk(SectionPos.x(sectionNode), SectionPos.z(sectionNode)) instanceof net.minecraft.world.level.chunk.ChunkAccess chunk)
++			|| chunk.getLoadedCube(SectionPos.y(sectionNode)) != null;
++	}
++
 +	/** DeepWorld (Step 1.2): the section Ys of a column this engine may hold light for, lowest first. */
 +	public long[] sectionYsInColumn(final long chunkX, final long chunkZ) {
 +		return this.storage.sectionYsInColumn(chunkX, chunkZ);
  	}
  
  	protected int getOpacity(final BlockState state) {
-@@ -84,7 +96,7 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
+@@ -84,7 +116,7 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
  		return Shapes.faceShapeOccludes(fromShape, toShape);
  	}
  
@@ -35,7 +66,7 @@
  		long pos = ChunkPos.pack(chunkX, chunkZ);
  
  		for (int i = 0; i < 2; i++) {
-@@ -123,6 +135,11 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
+@@ -123,6 +155,11 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
  		this.storage.retainData(SectionPos.getZeroNode(pos.x(), pos.z()), retain);
  	}
  

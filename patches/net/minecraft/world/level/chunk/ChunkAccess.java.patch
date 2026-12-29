@@ -47,7 +47,7 @@
  
  	public ChunkAccess(
  		final ChunkPos chunkPos,
-@@ -87,24 +111,224 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -87,24 +111,228 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  		final long inhabitedTime,
  		final LevelChunkSection @Nullable [] sections,
  		final @Nullable BlendingData blendingData
@@ -158,10 +158,9 @@
 +		for (long sectionY : present) {
 +			if (this.getShape().state(sectionY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED) {
 +				present[n++] = sectionY;
- 			}
- 		}
- 
--		replaceMissingSections(containerFactory, this.sections);
++			}
++		}
++
 +		return java.util.Arrays.copyOf(present, n);
 +	}
 +
@@ -217,15 +216,20 @@
 +	 */
 +	public long[] getLoadedCubeYs() {
 +		ChunkShape<LevelChunkSection> shape = this.getShape();
++		if (!shape.hasWindow()) {
++			return shape.cubes().loadedYs();
++		}
++
 +		VerticalExtent extent = shape.extent();
 +		long[] present = shape.presentIn(extent.minSectionY(), extent.maxSectionY());
 +		int n = 0;
 +		for (long sectionY : present) {
 +			if (shape.getIfLoaded(sectionY) != null) {
 +				present[n++] = sectionY;
-+			}
-+		}
-+
+ 			}
+ 		}
+ 
+-		replaceMissingSections(containerFactory, this.sections);
 +		return java.util.Arrays.copyOf(present, n);
 +	}
 +
@@ -279,7 +283,7 @@
  	}
  
  	private static void replaceMissingSections(final PalettedContainerFactory containerFactory, final LevelChunkSection[] sections) {
-@@ -115,7 +339,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -115,7 +343,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  		}
  	}
  
@@ -288,7 +292,7 @@
  		return GameEventListenerRegistry.NOOP;
  	}
  
-@@ -127,14 +351,28 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -127,14 +355,28 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  
  	public abstract void setBlockEntity(BlockEntity blockEntity);
  
@@ -322,7 +326,7 @@
  				return sectionIndex;
  			}
  		}
-@@ -143,7 +381,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -143,7 +385,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	}
  
  	@Deprecated(forRemoval = true)
@@ -331,7 +335,7 @@
  		int sectionIndex = this.getHighestFilledSectionIndex();
  		return sectionIndex == -1 ? this.getMinY() : SectionPos.sectionToBlockCoord(this.getSectionYFromSectionIndex(sectionIndex));
  	}
-@@ -154,12 +392,50 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -154,12 +396,50 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  		return result;
  	}
  
@@ -384,7 +388,7 @@
  	}
  
  	public Collection<Entry<Heightmap.Types, Heightmap>> getHeightmaps() {
-@@ -178,7 +454,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -178,7 +458,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  		return this.heightmaps.get(type) != null;
  	}
  
@@ -393,7 +397,7 @@
  		Heightmap heightmap = this.heightmaps.get(type);
  		if (heightmap == null) {
  			if (SharedConstants.IS_RUNNING_IN_IDE && this instanceof LevelChunk) {
-@@ -204,7 +480,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -204,7 +484,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	@Override
  	public void setStartForStructure(final Structure structure, final StructureStart structureStart) {
  		this.structureStarts.put(structure, structureStart);
@@ -402,7 +406,7 @@
  	}
  
  	public Map<Structure, StructureStart> getAllStarts() {
-@@ -214,7 +490,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -214,7 +494,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	public void setAllStarts(final Map<Structure, StructureStart> starts) {
  		this.structureStarts.clear();
  		this.structureStarts.putAll(starts);
@@ -411,7 +415,7 @@
  	}
  
  	@Override
-@@ -225,7 +501,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -225,7 +505,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	@Override
  	public void addReferenceForStructure(final Structure structure, final long reference) {
  		this.structureReferences.computeIfAbsent(structure, k -> new LongOpenHashSet()).add(reference);
@@ -420,7 +424,7 @@
  	}
  
  	@Override
-@@ -237,29 +513,101 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -237,29 +517,101 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	public void setAllReferences(final Map<Structure, LongSet> data) {
  		this.structureReferences.clear();
  		this.structureReferences.putAll(data);
@@ -534,7 +538,7 @@
  	}
  
  	public boolean tryMarkSaved() {
-@@ -327,9 +675,11 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -327,9 +679,11 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  		};
  		int max = 15;
  
@@ -549,7 +553,7 @@
  				BlockPos origin = SectionPos.of(this.chunkPos, sectionY).origin();
  				BlockScanUtils.findBlocksInSection(section, origin, 0, 0, 0, 15, 15, 15, predicate, blockStateConsumer);
  			}
-@@ -341,8 +691,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -341,8 +695,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	public abstract TickContainerAccess<Fluid> getFluidTicks();
  
  	public void collectBiomesInPalette(final Set<Holder<Biome>> output) {
@@ -565,7 +569,7 @@
  		}
  	}
  
-@@ -392,17 +747,18 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -392,17 +751,18 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  
  	public void setLightCorrect(final boolean isLightCorrect) {
  		this.isLightCorrect = isLightCorrect;
@@ -589,7 +593,7 @@
  	}
  
  	@Deprecated
-@@ -415,13 +771,24 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -415,13 +775,24 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	}
  
  	@Override
@@ -620,7 +624,7 @@
  		} catch (Throwable t) {
  			CrashReport report = CrashReport.forThrowable(t, "Getting biome");
  			CrashReportCategory category = report.addCategory("Biome being got");
-@@ -432,13 +799,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -432,13 +803,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  
  	public void fillBiomesFromNoise(final BiomeResolver biomeResolver) {
  		ChunkPos pos = this.getPos();
