@@ -14,9 +14,9 @@ DeepWorld is a Fabric mod that lets you build far higher, deeper and further out
 
 | Version | Date | Minecraft | Status | Download |
 | --- | --- | --- | --- | --- |
-| [1.2.0](#120) | 30 December 2026 | 26.4.1 | Pre-release, newest | [deepworld-1.2.0.jar](https://github.com/leanderk007/Deep-World/releases/download/v1.2.0/deepworld-1.2.0.jar) |
-| [1.1.0](#110) | 30 December 2026 | 26.4 | Pre-release | [deepworld-1.1.0.jar](https://github.com/leanderk007/Deep-World/releases/download/v1.1.0/deepworld-1.1.0.jar) |
-| [1.0.0](#100) | 29 December 2026 | 26.3 | Pre-release | [deepworld-1.0.0.jar](https://github.com/leanderk007/Deep-World/releases/download/v1.0.0/deepworld-1.0.0.jar) |
+| [1.2.0](#120) | 30 December 2026 | 26.4.1 | Pre-release, newest | [deepworld-1.2.0.jar](https://github.com/NoBuildLimits/Deep-World/releases/download/v1.2.0/deepworld-1.2.0.jar) |
+| [1.1.0](#110) | 30 December 2026 | 26.4 | Pre-release | [deepworld-1.1.0.jar](https://github.com/NoBuildLimits/Deep-World/releases/download/v1.1.0/deepworld-1.1.0.jar) |
+| [1.0.0](#100) | 29 December 2026 | 26.3 | Pre-release | [deepworld-1.0.0.jar](https://github.com/NoBuildLimits/Deep-World/releases/download/v1.0.0/deepworld-1.0.0.jar) |
 
 Each version is for one version of Minecraft. The first number goes up when the mod is rebuilt in a big way, the middle one for each new version of Minecraft, and the last one for each update of the mod for that version of Minecraft.
 
