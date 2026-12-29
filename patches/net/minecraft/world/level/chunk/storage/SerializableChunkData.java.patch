@@ -1,14 +1,14 @@
 --- a/net/minecraft/world/level/chunk/storage/SerializableChunkData.java
 +++ b/net/minecraft/world/level/chunk/storage/SerializableChunkData.java
-@@ -27,7 +27,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
- import net.minecraft.core.registries.Registries;
+@@ -34,7 +34,6 @@ import net.minecraft.core.registries.Registries;
  import net.minecraft.nbt.CompoundTag;
+ import net.minecraft.nbt.IntTag;
  import net.minecraft.nbt.ListTag;
 -import net.minecraft.nbt.LongArrayTag;
  import net.minecraft.nbt.NbtException;
  import net.minecraft.nbt.NbtOps;
  import net.minecraft.nbt.NbtUtils;
-@@ -67,7 +66,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
+@@ -82,7 +81,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  import net.minecraft.world.level.lighting.LevelLightEngine;
  import net.minecraft.world.level.material.Fluid;
  import net.minecraft.world.level.storage.TagValueInput;
@@ -17,7 +17,7 @@
  import net.minecraft.world.ticks.ProtoChunkTicks;
  import net.minecraft.world.ticks.SavedTick;
  import org.jspecify.annotations.Nullable;
-@@ -76,22 +75,57 @@ import org.slf4j.Logger;
+@@ -91,14 +90,16 @@ import org.slf4j.Logger;
  public record SerializableChunkData(
  	PalettedContainerFactory containerFactory,
  	ChunkPos chunkPos,
@@ -27,7 +27,7 @@
  	long inhabitedTime,
  	ChunkStatus chunkStatus,
  	BlendingData.@Nullable Packed blendingData,
- 	@Nullable BelowZeroRetrogen belowZeroRetrogen,
+ 	@Nullable RetroGen retroGen,
  	UpgradeData upgradeData,
 -	Map<Heightmap.Types, long[]> heightmaps,
 +	// DeepWorld (Goal 3; everything-cubic step 15): the X/Z's surface index by kind, the chunk's own copies, not vanilla's
@@ -36,7 +36,8 @@
  	ChunkAccess.PackedTicks packedTicks,
  	@Nullable ShortList[] postProcessingSections,
  	boolean lightCorrect,
- 	List<SerializableChunkData.SectionData> sectionData,
+@@ -106,8 +107,42 @@ public record SerializableChunkData(
+ 	@Nullable NoiseBiomeChunk noiseBiomeChunk,
  	List<CompoundTag> entities,
  	List<CompoundTag> blockEntities,
 -	CompoundTag structureData
@@ -57,20 +58,21 @@
 +		final long inhabitedTime,
 +		final ChunkStatus chunkStatus,
 +		final BlendingData.@Nullable Packed blendingData,
-+		final @Nullable BelowZeroRetrogen belowZeroRetrogen,
++		final @Nullable RetroGen retroGen,
 +		final UpgradeData upgradeData,
 +		final Map<Heightmap.Types, io.github.leanderk007.deepworld.core.chunk.SurfaceTracker> heightmaps,
 +		final ChunkAccess.PackedTicks packedTicks,
 +		final @Nullable ShortList[] postProcessingSections,
 +		final boolean lightCorrect,
 +		final List<SerializableChunkData.SectionData> sectionData,
++		final @Nullable NoiseBiomeChunk noiseBiomeChunk,
 +		final List<CompoundTag> entities,
 +		final List<CompoundTag> blockEntities,
 +		final CompoundTag structureData
 +	) {
 +		this(
-+			containerFactory, chunkPos, minSectionY, lastUpdateTime, inhabitedTime, chunkStatus, blendingData, belowZeroRetrogen, upgradeData,
-+			heightmaps, packedTicks, postProcessingSections, lightCorrect, sectionData, entities, blockEntities, structureData, Map.of(),
++			containerFactory, chunkPos, minSectionY, lastUpdateTime, inhabitedTime, chunkStatus, blendingData, retroGen, upgradeData,
++			heightmaps, packedTicks, postProcessingSections, lightCorrect, sectionData, noiseBiomeChunk, entities, blockEntities, structureData, Map.of(),
 +			new long[0]
 +		);
 +	}
@@ -78,7 +80,7 @@
  	private static final Codec<List<SavedTick<Block>>> BLOCK_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.BLOCK.byNameCodec()).listOf();
  	private static final Codec<List<SavedTick<Fluid>>> FLUID_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.FLUID.byNameCodec()).listOf();
  	private static final Logger LOGGER = LogUtils.getLogger();
-@@ -101,6 +135,22 @@ public record SerializableChunkData(
+@@ -117,6 +152,22 @@ public record SerializableChunkData(
  	public static final String X_POS_TAG = "xPos";
  	public static final String Z_POS_TAG = "zPos";
  	public static final String HEIGHTMAPS_TAG = "Heightmaps";
@@ -101,7 +103,7 @@
  	public static final String IS_LIGHT_ON_TAG = "isLightOn";
  	public static final String SECTIONS_TAG = "sections";
  	public static final String BLOCK_LIGHT_TAG = "BlockLight";
-@@ -111,7 +161,7 @@ public record SerializableChunkData(
+@@ -130,7 +181,7 @@ public record SerializableChunkData(
  			return null;
  		}
  
@@ -109,11 +111,11 @@
 +		ChunkPos chunkPos = new ChunkPos(chunkData.getLongOr("xPos", 0L), chunkData.getLongOr("zPos", 0L));
  		long lastUpdateTime = chunkData.getLongOr("LastUpdate", 0L);
  		long inhabitedTime = chunkData.getLongOr("InhabitedTime", 0L);
- 		ChunkStatus status = chunkData.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
-@@ -119,12 +169,30 @@ public record SerializableChunkData(
+ 		ChunkStatus status = chunkData.read("status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
+@@ -138,12 +189,30 @@ public record SerializableChunkData(
  		boolean lightCorrect = chunkData.getBooleanOr("isLightOn", false);
  		BlendingData.Packed blendingData = chunkData.read("blending_data", BlendingData.Packed.CODEC).orElse(null);
- 		BelowZeroRetrogen belowZeroRetrogen = chunkData.read("below_zero_retrogen", BelowZeroRetrogen.CODEC).orElse(null);
+ 		RetroGen retroGen = chunkData.read("retrogen", RetroGen.CODEC).orElse(null);
 -		Map<Heightmap.Types, long[]> heightmaps = new EnumMap<>(Heightmap.Types.class);
 -		chunkData.getCompound("Heightmaps").ifPresent(heightmapsTag -> {
 -			for (Heightmap.Types type : Heightmap.Types.values()) {
@@ -146,7 +148,7 @@
  		List<SavedTick<Block>> blockTicks = SavedTick.filterTickListForChunk(chunkData.read("block_ticks", BLOCK_TICKS_CODEC).orElse(List.of()), chunkPos);
  		List<SavedTick<Fluid>> fluidTicks = SavedTick.filterTickListForChunk(chunkData.read("fluid_ticks", FLUID_TICKS_CODEC).orElse(List.of()), chunkPos);
  		ChunkAccess.PackedTicks packedTicks = new ChunkAccess.PackedTicks(blockTicks, fluidTicks);
-@@ -156,9 +224,12 @@ public record SerializableChunkData(
+@@ -177,9 +246,12 @@ public record SerializableChunkData(
  			Optional<CompoundTag> maybeSectionTag = sectionTags.getCompound(i);
  			if (!maybeSectionTag.isEmpty()) {
  				CompoundTag sectionTag = maybeSectionTag.get();
@@ -161,8 +163,8 @@
  					PalettedContainer<BlockState> blocks = sectionTag.getCompound("block_states")
  						.map(
  							container -> blockStatesCodec.parse(NbtOps.INSTANCE, container)
-@@ -201,7 +272,9 @@ public record SerializableChunkData(
- 			sectionData,
+@@ -231,7 +303,9 @@ public record SerializableChunkData(
+ 			noiseBiomeChunk,
  			entities,
  			blockEntities,
 -			structureData
@@ -172,7 +174,7 @@
  		);
  	}
  
-@@ -211,8 +284,9 @@ public record SerializableChunkData(
+@@ -241,8 +315,9 @@ public record SerializableChunkData(
  			level.getServer().reportMisplacedChunk(this.chunkPos, pos, regionInfo);
  		}
  
@@ -184,7 +186,7 @@
  		boolean skyLight = level.dimensionType().hasSkyLight();
  		ChunkSource chunkSource = level.getChunkSource();
  		LevelLightEngine lightEngine = chunkSource.getLightEngine();
-@@ -222,7 +296,7 @@ public record SerializableChunkData(
+@@ -252,7 +327,7 @@ public record SerializableChunkData(
  		for (SerializableChunkData.SectionData section : this.sectionData) {
  			SectionPos sectionPos = SectionPos.of(pos, section.y);
  			if (section.chunkSection != null) {
@@ -193,7 +195,7 @@
  				poiManager.checkConsistencyWithBlocks(sectionPos, section.chunkSection);
  			}
  
-@@ -240,6 +314,12 @@ public record SerializableChunkData(
+@@ -270,6 +345,12 @@ public record SerializableChunkData(
  
  				if (hasSkyLight) {
  					lightEngine.queueSectionData(LightLayer.SKY, sectionPos, section.skyLight);
@@ -206,7 +208,7 @@
  				}
  			}
  		}
-@@ -247,8 +327,8 @@ public record SerializableChunkData(
+@@ -277,8 +358,8 @@ public record SerializableChunkData(
  		ChunkType chunkType = this.chunkStatus.getChunkType();
  		ChunkAccess chunk;
  		if (chunkType == ChunkType.LEVELCHUNK) {
@@ -217,7 +219,7 @@
  			chunk = new LevelChunk(
  				level.getLevel(),
  				pos,
-@@ -256,7 +336,7 @@ public record SerializableChunkData(
+@@ -286,7 +367,7 @@ public record SerializableChunkData(
  				blockTicks,
  				fluidTicks,
  				this.inhabitedTime,
@@ -226,7 +228,7 @@
  				postLoadChunk(level, this.entities, this.blockEntities),
  				BlendingData.unpack(this.blendingData)
  			);
-@@ -264,7 +344,7 @@ public record SerializableChunkData(
+@@ -294,7 +375,7 @@ public record SerializableChunkData(
  			ProtoChunkTicks<Block> blockTicks = ProtoChunkTicks.load(this.packedTicks.blocks());
  			ProtoChunkTicks<Fluid> fluidTicks = ProtoChunkTicks.load(this.packedTicks.fluids());
  			ProtoChunk protoChunk = new ProtoChunk(
@@ -235,8 +237,8 @@
  			);
  			chunk = protoChunk;
  			chunk.setInhabitedTime(this.inhabitedTime);
-@@ -278,14 +358,44 @@ public record SerializableChunkData(
- 			}
+@@ -310,14 +391,44 @@ public record SerializableChunkData(
+ 			protoChunk.setNoiseBiomeChunk(this.noiseBiomeChunk);
  		}
  
 +		for (SerializableChunkData.SectionData cube : cubes) {
@@ -282,16 +284,16 @@
  		Heightmap.primeHeightmaps(chunk, toPrime);
  		chunk.setAllStarts(unpackStructureStart(StructurePieceSerializationContext.fromLevel(level), this.structureData, level.getSeed()));
  		chunk.setAllReferences(unpackStructureReferences(level.registryAccess(), pos, this.structureData));
-@@ -297,6 +407,8 @@ public record SerializableChunkData(
+@@ -329,6 +440,8 @@ public record SerializableChunkData(
  			}
  		}
  
 +		// DeepWorld (Step 1.3): just read, the chunk is as stored; only what changes from now on is written again.
 +		chunk.forgetCubeChanges();
  		if (chunkType == ChunkType.LEVELCHUNK) {
- 			return new ImposterProtoChunk((LevelChunk)chunk, false);
+ 			return new ImposterProtoChunk((LevelChunk)chunk);
  		}
-@@ -311,10 +423,11 @@ public record SerializableChunkData(
+@@ -343,10 +456,11 @@ public record SerializableChunkData(
  			protoChunk.setBlockEntityNbt(blockEntity);
  		}
  
@@ -304,7 +306,7 @@
  		LOGGER.error("Recoverable errors when loading section [{}, {}, {}]: {}", pos.x(), sectionY, pos.z(), message);
  	}
  
-@@ -324,20 +437,48 @@ public record SerializableChunkData(
+@@ -356,20 +470,48 @@ public record SerializableChunkData(
  		}
  
  		ChunkPos pos = chunk.getPos();
@@ -360,7 +362,7 @@
  			}
  		}
  
-@@ -356,17 +497,25 @@ public record SerializableChunkData(
+@@ -388,17 +530,25 @@ public record SerializableChunkData(
  			entities.addAll(protoChunk.getEntities());
  		}
  
@@ -387,10 +389,10 @@
 +
 +		chunk.setCubesLeftAsStored(leftAsStored.toLongArray());
  		CompoundTag structureData = packStructureData(StructurePieceSerializationContext.fromLevel(level), pos, chunk.getAllStarts(), chunk.getAllReferences());
+ 		NoiseBiomeChunk noiseBiomeChunk = chunk instanceof ProtoChunk protoChunk ? protoChunk.getNoiseBiomeChunk() : null;
  		return new SerializableChunkData(
- 			level.palettedContainerFactory(),
-@@ -385,15 +534,41 @@ public record SerializableChunkData(
- 			sectionData,
+@@ -419,15 +569,41 @@ public record SerializableChunkData(
+ 			noiseBiomeChunk,
  			entities,
  			blockEntities,
 -			structureData
@@ -434,8 +436,8 @@
 +		tag.putCoordinate("zPos", this.chunkPos.z());
  		tag.putLong("LastUpdate", this.lastUpdateTime);
  		tag.putLong("InhabitedTime", this.inhabitedTime);
- 		tag.putString("Status", BuiltInRegistries.CHUNK_STATUS.getKey(this.chunkStatus).toString());
-@@ -413,6 +588,12 @@ public record SerializableChunkData(
+ 		tag.putString("status", BuiltInRegistries.CHUNK_STATUS.getKey(this.chunkStatus).toString());
+@@ -448,6 +624,12 @@ public record SerializableChunkData(
  			if (chunkSection != null) {
  				sectionTag.store("block_states", blockStatesCodec, chunkSection.getStates());
  				sectionTag.store("biomes", biomeCodec, chunkSection.getBiomes());
@@ -447,8 +449,8 @@
 +				}
  			}
  
- 			if (section.blockLight != null) {
-@@ -424,7 +605,11 @@ public record SerializableChunkData(
+ 			if (this.noiseBiomeChunk != null) {
+@@ -466,7 +648,11 @@ public record SerializableChunkData(
  			}
  
  			if (!sectionTag.isEmpty()) {
@@ -461,7 +463,7 @@
  				sectionTags.add(sectionTag);
  			}
  		}
-@@ -445,9 +630,8 @@ public record SerializableChunkData(
+@@ -487,9 +673,8 @@ public record SerializableChunkData(
  
  		saveTicks(tag, this.packedTicks);
  		tag.put("PostProcessing", packOffsets(this.postProcessingSections));
@@ -473,7 +475,7 @@
  		tag.put("structures", this.structureData);
  		return tag;
  	}
-@@ -490,7 +674,8 @@ public record SerializableChunkData(
+@@ -532,7 +717,8 @@ public record SerializableChunkData(
  			};
  	}
  
@@ -483,7 +485,7 @@
  		final StructurePieceSerializationContext context, final ChunkPos pos, final Map<Structure, StructureStart> starts, final Map<Structure, LongSet> references
  	) {
  		CompoundTag outTag = new CompoundTag();
-@@ -504,19 +689,47 @@ public record SerializableChunkData(
+@@ -546,19 +732,47 @@ public record SerializableChunkData(
  
  		outTag.put("starts", startsTag);
  		CompoundTag referencesTag = new CompoundTag();
@@ -530,58 +532,56 @@
 -	private static Map<Structure, StructureStart> unpackStructureStart(final StructurePieceSerializationContext context, final CompoundTag tag, final long seed) {
 +	// DeepWorld (everything-cubic step 13): public, as packStructureData.
 +	public static Map<Structure, StructureStart> unpackStructureStart(final StructurePieceSerializationContext context, final CompoundTag tag, final long seed) {
- 		Map<Structure, StructureStart> outmap = Maps.newHashMap();
+ 		Builder<Structure, StructureStart> starts = ImmutableMap.builder();
  		Registry<Structure> structuresRegistry = context.registryAccess().lookupOrThrow(Registries.STRUCTURE);
  		CompoundTag startsTag = tag.getCompoundOrEmpty("starts");
-@@ -537,30 +750,38 @@ public record SerializableChunkData(
- 		return outmap;
+@@ -579,34 +793,40 @@ public record SerializableChunkData(
+ 		return starts.build();
  	}
  
--	private static Map<Structure, LongSet> unpackStructureReferences(final RegistryAccess registryAccess, final ChunkPos pos, final CompoundTag tag) {
+-	private static Map<Structure, LongSet> unpackStructureReferences(final HolderGetter.Provider registryAccess, final ChunkPos pos, final CompoundTag tag) {
 +	// DeepWorld (everything-cubic step 13): public, as packStructureData.
-+	public static Map<Structure, LongSet> unpackStructureReferences(final RegistryAccess registryAccess, final ChunkPos pos, final CompoundTag tag) {
- 		Map<Structure, LongSet> outmap = Maps.newHashMap();
- 		Registry<Structure> structuresRegistry = registryAccess.lookupOrThrow(Registries.STRUCTURE);
++	public static Map<Structure, LongSet> unpackStructureReferences(final HolderGetter.Provider registryAccess, final ChunkPos pos, final CompoundTag tag) {
+ 		Map<Structure, LongSet> outmap = new HashMap<>();
+ 		HolderGetter<Structure> structuresRegistry = registryAccess.lookupOrThrow(Registries.STRUCTURE);
  		CompoundTag referencesTag = tag.getCompoundOrEmpty("References");
 -		referencesTag.forEach((key, entry) -> {
 -			Identifier structureId = Identifier.tryParse(key);
--			Structure structureType = structuresRegistry.getValue(structureId);
--			if (structureType == null) {
--				LOGGER.warn("Found reference to unknown structure '{}' in chunk {}, discarding", structureId, pos);
+-			if (structureId == null) {
+-				LOGGER.warn("Found reference to a structure with invalid id '{}' in chunk {}, discarding", key, pos);
 -			} else {
--				Optional<long[]> longArray = entry.asLongArray();
--				if (!longArray.isEmpty()) {
--					outmap.put(structureType, new LongOpenHashSet(Arrays.stream(longArray.get()).filter(chunkLongPos -> {
--						ChunkPos refPos = ChunkPos.unpack(chunkLongPos);
--						if (refPos.getChessboardDistance(pos) > 8) {
--							LOGGER.warn("Found invalid structure reference [ {} @ {} ] for chunk {}.", structureId, refPos, pos);
--							return false;
--						} else {
--							return true;
+-				Optional<? extends Holder<Structure>> structureType = structuresRegistry.get(ResourceKey.create(Registries.STRUCTURE, structureId));
 +		// DeepWorld (Goal 5): vanilla's packed chunk positions under References, pairs of X and Z under
 +		// deepworld:far_references; in memory, chunk nodes (see packStructureData).
 +		for (String tagName : new String[]{"References", "deepworld:far_references"}) {
 +			boolean pairs = !tagName.equals("References");
 +			tag.getCompoundOrEmpty(tagName).forEach((key, entry) -> {
 +				Identifier structureId = Identifier.tryParse(key);
-+				Structure structureType = structuresRegistry.getValue(structureId);
-+				if (structureType == null) {
-+					LOGGER.warn("Found reference to unknown structure '{}' in chunk {}, discarding", structureId, pos);
-+				} else {
-+					Optional<long[]> longArray = entry.asLongArray();
-+					if (!longArray.isEmpty()) {
++				Optional<? extends Holder<Structure>> structureType = structureId == null
++					? Optional.empty()
++					: structuresRegistry.get(ResourceKey.create(Registries.STRUCTURE, structureId));
+ 				if (structureType.isEmpty()) {
+-					LOGGER.warn("Found reference to an unknown structure '{}' in chunk {}, discarding", structureId, pos);
++					LOGGER.warn("Found reference to unknown structure '{}' in chunk {}, discarding", key, pos);
+ 				} else {
+ 					Optional<long[]> longArray = entry.asLongArray();
+ 					if (!longArray.isEmpty()) {
+-						outmap.put(structureType.get().value(), new LongOpenHashSet(Arrays.stream(longArray.get()).filter(chunkLongPos -> {
+-							ChunkPos refPos = ChunkPos.unpack(chunkLongPos);
 +						long[] saved = longArray.get();
-+						LongSet nodes = outmap.computeIfAbsent(structureType, structure -> new LongOpenHashSet());
++						LongSet nodes = outmap.computeIfAbsent(structureType.get().value(), structure -> new LongOpenHashSet());
 +						for (int i = 0; i + (pairs ? 1 : 0) < saved.length; i += pairs ? 2 : 1) {
 +							ChunkPos refPos = pairs ? new ChunkPos(saved[i], saved[i + 1]) : ChunkPos.ofVanillaLong(saved[i]);
-+							if (refPos.getChessboardDistance(pos) > 8) {
-+								LOGGER.warn("Found invalid structure reference [ {} @ {} ] for chunk {}.", structureId, refPos, pos);
-+							} else {
+ 							if (refPos.getChessboardDistance(pos) > 8) {
+ 								LOGGER.warn("Found invalid structure reference [ {} @ {} ] for chunk {}.", structureId, refPos, pos);
+-								return false;
+ 							} else {
+-								return true;
 +								nodes.add(refPos.pack());
-+							}
- 						}
--					}).toArray()));
-+					}
+ 							}
+-						}).toArray()));
++						}
+ 					}
  				}
 -			}
 -		});
@@ -591,11 +591,25 @@
  		return outmap;
  	}
  
-@@ -587,6 +808,6 @@ public record SerializableChunkData(
+@@ -644,9 +864,10 @@ public record SerializableChunkData(
+ 						int version = NbtUtils.getDataVersion(chunkTag);
+ 						SimpleRegionStorage.injectDatafixingContext(chunkTag, ChunkMap.getChunkDataFixContextTag(scanner.dimension(), scanner.typeNameForDataFixer()));
+ 						CompoundTag fixedChunkTag = DataFixTypes.CHUNK.updateToCurrentVersion(scanner.fixerUpper(), chunkTag, version);
+-						ChunkStatus status = fixedChunkTag.read("status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
++						// DeepWorld (everything-cubic step 13): no status is asked for. DeepWorld's 2D data keeps none, and the structure
++						// starts it holds are final whether or not the X/Z is generated.
+ 						Optional structuresTag = fixedChunkTag.getCompound("structures");
+-						return !status.isOrBefore(ChunkStatus.STRUCTURE_STARTS) && !structuresTag.isEmpty()
++						return !structuresTag.isEmpty()
+ 							? new SerializableChunkData.StructureData(scanner.registryAccess(), (CompoundTag)structuresTag.get())
+ 							: null;
+ 					} else {
+@@ -663,7 +884,7 @@ public record SerializableChunkData(
  		}
  	}
  
 -	public record SectionData(int y, @Nullable LevelChunkSection chunkSection, @Nullable DataLayer blockLight, @Nullable DataLayer skyLight) {
 +	public record SectionData(long y, @Nullable LevelChunkSection chunkSection, @Nullable DataLayer blockLight, @Nullable DataLayer skyLight) {
  	}
- }
+ 
+ 	public record StructureData(HolderGetter.Provider registryAccess, CompoundTag structuresTag) {

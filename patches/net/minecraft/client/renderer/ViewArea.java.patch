@@ -74,6 +74,6 @@
 +		return this.sections.verticalRadius();
 +	}
 +
- 	public boolean repositionCamera(final SectionPos cameraSectionPos) {
- 		boolean result = this.sections.repositionCenter(cameraSectionPos);
- 		if (result) {
+ 	public RotatingSectionStorage<SectionRenderDispatcher.RenderSection> getSections() {
+ 		return this.sections;
+ 	}

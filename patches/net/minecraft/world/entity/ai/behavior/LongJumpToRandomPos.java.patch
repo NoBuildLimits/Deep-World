@@ -19,7 +19,7 @@
  			.filter(pos -> !pos.equals(mobPos))
 -			.map(pos -> new LongJumpToRandomPos.PossibleJump(pos.immutable(), Mth.ceil(mobPos.distSqr(pos))))
 +			.map(pos -> new LongJumpToRandomPos.PossibleJump(pos.immutable(), Math.toIntExact(Mth.ceilLong(mobPos.distSqr(pos)))))
- 			.collect(Collectors.toCollection(Lists::newArrayList));
+ 			.collect(Collectors.toCollection(ArrayList::new));
  	}
  
 @@ -183,8 +183,8 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {

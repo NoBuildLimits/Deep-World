@@ -2,7 +2,7 @@
 +++ b/net/minecraft/world/level/levelgen/structure/structures/OceanMonumentPieces.java
 @@ -178,7 +178,7 @@ public class OceanMonumentPieces {
  		private OceanMonumentPieces.RoomDefinition coreRoom;
- 		private final List<OceanMonumentPieces.OceanMonumentPiece> childPieces = Lists.newArrayList();
+ 		private final List<OceanMonumentPieces.OceanMonumentPiece> childPieces = new ArrayList<>();
  
 -		public MonumentBuilding(final RandomSource random, final int west, final int north, final Direction direction) {
 +		public MonumentBuilding(final RandomSource random, final long west, final long north, final Direction direction) {

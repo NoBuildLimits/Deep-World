@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -1849,9 +1849,9 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -1878,9 +1878,9 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
  
  	protected void playBlockFallSound() {
  		if (!this.isSilent()) {
@@ -12,8 +12,8 @@
 +			long zz = Mth.lfloor(this.getZ());
  			BlockState state = this.level().getBlockState(new BlockPos(xx, yy, zz));
  			if (!state.isAir()) {
- 				SoundType soundType = state.getSoundType();
-@@ -3652,7 +3652,9 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+ 				BlockSoundSet blockSoundSet = state.getSounds(this.level());
+@@ -3657,7 +3657,9 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
  		Vec3 clamped = worldBorder.clampVec3ToBound(xx, y, zz);
  		BlockPos.MutableBlockPos pos = BlockPos.containing(clamped).mutable();
  		if (level.hasChunkAt(pos)) {

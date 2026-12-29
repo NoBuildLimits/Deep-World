@@ -27,26 +27,26 @@
 +	private long stoneDepthBelow;
  	private int stoneDepthAbove;
  
- 	MaterialRuleContext(
-@@ -78,7 +78,7 @@ public final class MaterialRuleContext {
+ 	public MaterialRuleContext(
+@@ -84,7 +84,7 @@ public final class MaterialRuleContext {
  		);
  	}
  
--	void updateXZ(final int blockX, final int blockZ, final int surfaceGradientX, final int surfaceGradientZ) {
-+	void updateXZ(final long blockX, final long blockZ, final long surfaceGradientX, final long surfaceGradientZ) {
+-	public void updateXZ(final int blockX, final int blockZ, final int surfaceGradientX, final int surfaceGradientZ) {
++	public void updateXZ(final long blockX, final long blockZ, final long surfaceGradientX, final long surfaceGradientZ) {
  		this.lastUpdateXZ++;
  		this.lastUpdateY++;
  		this.blockX = blockX;
-@@ -88,7 +88,7 @@ public final class MaterialRuleContext {
+@@ -94,7 +94,7 @@ public final class MaterialRuleContext {
  		this.surfaceDepth = this.system.getSurfaceDepth(blockX, blockZ);
  	}
  
--	void updateY(final int stoneDepthAbove, final int stoneDepthBelow, final int waterHeight, final int blockY) {
-+	void updateY(final int stoneDepthAbove, final long stoneDepthBelow, final long waterHeight, final long blockY) {
+-	public void updateY(final int stoneDepthAbove, final int stoneDepthBelow, final int waterHeight, final int blockY) {
++	public void updateY(final int stoneDepthAbove, final int stoneDepthBelow, final long waterHeight, final long blockY) {
  		this.lastUpdateY++;
  		this.biome = null;
  		this.blockY = blockY;
-@@ -216,7 +216,7 @@ public final class MaterialRuleContext {
+@@ -221,7 +221,7 @@ public final class MaterialRuleContext {
  		return this.stoneDepthAbove;
  	}
  
@@ -55,7 +55,7 @@
  		return this.stoneDepthBelow;
  	}
  
-@@ -224,19 +224,19 @@ public final class MaterialRuleContext {
+@@ -229,19 +229,19 @@ public final class MaterialRuleContext {
  		return this.surfaceDepth;
  	}
  
@@ -79,7 +79,7 @@
  		return this.blockZ;
  	}
  
-@@ -244,19 +244,19 @@ public final class MaterialRuleContext {
+@@ -249,19 +249,19 @@ public final class MaterialRuleContext {
  		return this.pos.set(this.blockX, this.blockY, this.blockZ);
  	}
  
@@ -95,7 +95,7 @@
  
 -	public int resolveAnchorY(final VerticalAnchor anchor) {
 +	public long resolveAnchorY(final VerticalAnchor anchor) {
- 		return anchor.resolveY(this.context);
+ 		return anchor.resolveY(this.randomState.verticalAnchors());
  	}
  
 -	public BlockState getBand(final int x, final int y, final int z) {
@@ -103,3 +103,12 @@
  		return this.system.getBand(x, y, z);
  	}
  
+@@ -348,7 +348,7 @@ public final class MaterialRuleContext {
+ 		@Override
+ 		public float get() {
+ 			if (this.prefillBuffer != null) {
+-				int blockY = this.is2d ? 0 : MaterialRuleContext.this.blockY;
++				long blockY = this.is2d ? 0 : MaterialRuleContext.this.blockY;
+ 				int index = this.prefillVolume.indexOfBlock(MaterialRuleContext.this.blockX, blockY, MaterialRuleContext.this.blockZ);
+ 				if (index != -1) {
+ 					return this.prefillBuffer.get(index);

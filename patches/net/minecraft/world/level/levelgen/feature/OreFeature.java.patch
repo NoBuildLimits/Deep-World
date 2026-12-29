@@ -1,82 +1,146 @@
 --- a/net/minecraft/world/level/levelgen/feature/OreFeature.java
 +++ b/net/minecraft/world/level/levelgen/feature/OreFeature.java
-@@ -47,14 +47,14 @@ public class OreFeature extends AbstractOreFeature {
+@@ -53,11 +53,11 @@ public class OreFeature extends AbstractOreFeature {
  		int spreadY = 2;
  		double y0 = origin.getY() + random.nextInt(3) - 2;
  		double y1 = origin.getY() + random.nextInt(3) - 2;
 -		int xStart = origin.getX() - Mth.ceil(spreadXY) - maxRadius;
 -		int yStart = origin.getY() - 2 - maxRadius;
 -		int zStart = origin.getZ() - Mth.ceil(spreadXY) - maxRadius;
--		int sizeXZ = 2 * (Mth.ceil(spreadXY) + maxRadius);
-+		long xStart = origin.getX() - Mth.ceilLong(spreadXY) - maxRadius;
++		long xStart = origin.getX() - Mth.ceil(spreadXY) - maxRadius;
 +		long yStart = origin.getY() - 2 - maxRadius;
-+		long zStart = origin.getZ() - Mth.ceilLong(spreadXY) - maxRadius;
-+		long sizeXZ = 2 * (Mth.ceilLong(spreadXY) + maxRadius);
- 		int sizeY = 2 * (2 + maxRadius);
- 
--		for (int xprobe = xStart; xprobe <= xStart + sizeXZ; xprobe++) {
--			for (int zprobe = zStart; zprobe <= zStart + sizeXZ; zprobe++) {
-+		for (long xprobe = xStart; xprobe <= xStart + sizeXZ; xprobe++) {
-+			for (long zprobe = zStart; zprobe <= zStart + sizeXZ; zprobe++) {
- 				if (yStart <= level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, xprobe, zprobe)) {
- 					return this.doPlace(level, random, x0, x1, z0, z1, y0, y1, xStart, yStart, zStart, sizeXZ, sizeY);
- 				}
-@@ -73,14 +73,14 @@ public class OreFeature extends AbstractOreFeature {
++		long zStart = origin.getZ() - Mth.ceil(spreadXY) - maxRadius;
+ 		int sizeXZ = 2 * (Mth.ceil(spreadXY) + maxRadius);
+-		return level.anyHeightMatches(Heightmap.Types.OCEAN_FLOOR_WG, xStart, zStart, xStart + sizeXZ - 1, zStart + sizeXZ - 1, yStart, Integer.MAX_VALUE)
++		return level.anyHeightMatches(Heightmap.Types.OCEAN_FLOOR_WG, xStart, zStart, xStart + sizeXZ - 1, zStart + sizeXZ - 1, yStart, Long.MAX_VALUE)
+ 			? this.doPlace(level, random, x0, x1, z0, z1, y0, y1, xStart, zStart, sizeXZ)
+ 			: false;
+ 	}
+@@ -71,8 +71,8 @@ public class OreFeature extends AbstractOreFeature {
  		final double z1,
  		final double y0,
  		final double y1,
 -		final int xStart,
--		final int yStart,
 -		final int zStart,
--		final int sizeXZ,
 +		final long xStart,
-+		final long yStart,
 +		final long zStart,
-+		final long sizeXZ,
- 		final int sizeY
+ 		final int sizeXZ
  	) {
  		int placed = 0;
--		BitSet tested = new BitSet(sizeXZ * sizeY * sizeXZ);
-+		BitSet tested = new BitSet(Math.toIntExact(sizeXZ * sizeY * sizeXZ));
- 		BlockPos.MutableBlockPos orePos = new BlockPos.MutableBlockPos();
- 		double[] data = new double[this.size * 4];
+@@ -122,18 +122,18 @@ public class OreFeature extends AbstractOreFeature {
+ 			}
+ 		}
  
-@@ -124,25 +124,25 @@ public class OreFeature extends AbstractOreFeature {
- 					double xx = data[i * 4 + 0];
- 					double yy = data[i * 4 + 1];
- 					double zz = data[i * 4 + 2];
--					int xMin = Math.max(Mth.floor(xx - r), xStart);
--					int yMin = Math.max(Mth.floor(yy - r), yStart);
--					int zMin = Math.max(Mth.floor(zz - r), zStart);
--					int xMax = Math.max(Mth.floor(xx + r), xMin);
--					int yMax = Math.max(Mth.floor(yy + r), yMin);
--					int zMax = Math.max(Mth.floor(zz + r), zMin);
+-		int lowestAllowedY = level.getMinY();
+-		int highestAllowedY = level.getMaxY();
+-		int gridMaxX = xStart + sizeXZ - 1;
+-		int gridMaxZ = zStart + sizeXZ - 1;
+-		int[] columnMinY = new int[sizeXZ * sizeXZ];
+-		int[] columnMaxY = new int[sizeXZ * sizeXZ];
+-		Arrays.fill(columnMinY, Integer.MAX_VALUE);
+-		Arrays.fill(columnMaxY, Integer.MIN_VALUE);
+-		int touchedMinX = sizeXZ;
+-		int touchedMaxX = -1;
+-		int touchedMinZ = sizeXZ;
+-		int touchedMaxZ = -1;
++		long lowestAllowedY = level.getMinY();
++		long highestAllowedY = level.getMaxY();
++		long gridMaxX = xStart + sizeXZ - 1;
++		long gridMaxZ = zStart + sizeXZ - 1;
++		long[] columnMinY = new long[sizeXZ * sizeXZ];
++		long[] columnMaxY = new long[sizeXZ * sizeXZ];
++		Arrays.fill(columnMinY, Long.MAX_VALUE);
++		Arrays.fill(columnMaxY, Long.MIN_VALUE);
++		long touchedMinX = sizeXZ;
++		long touchedMaxX = -1;
++		long touchedMinZ = sizeXZ;
++		long touchedMaxZ = -1;
+ 
+ 		for (int i = 0; i < this.size; i++) {
+ 			double r = data[i * 4 + 3];
+@@ -142,32 +142,32 @@ public class OreFeature extends AbstractOreFeature {
+ 				double xx = data[i * 4 + 0];
+ 				double yy = data[i * 4 + 1];
+ 				double zz = data[i * 4 + 2];
+-				int xMin = Math.max(Mth.floor(xx - r), xStart);
+-				int zMin = Math.max(Mth.floor(zz - r), zStart);
+-				int xMax = Math.clamp(Mth.floor(xx + r), xMin, gridMaxX);
+-				int zMax = Math.clamp(Mth.floor(zz + r), zMin, gridMaxZ);
++				long xMin = Math.max(Mth.lfloor(xx - r), xStart);
++				long zMin = Math.max(Mth.lfloor(zz - r), zStart);
++				long xMax = Math.clamp(Mth.lfloor(xx + r), xMin, gridMaxX);
++				long zMax = Math.clamp(Mth.lfloor(zz + r), zMin, gridMaxZ);
+ 				touchedMinX = Math.min(touchedMinX, xMin - xStart);
+ 				touchedMaxX = Math.max(touchedMaxX, xMax - xStart);
+ 				touchedMinZ = Math.min(touchedMinZ, zMin - zStart);
+ 				touchedMaxZ = Math.max(touchedMaxZ, zMax - zStart);
+ 
+-				for (int x = xMin; x <= xMax; x++) {
++				for (long x = xMin; x <= xMax; x++) {
+ 					double dx = x + 0.5 - xx;
+ 					double remainingAfterXSqr = rSq - dx * dx;
+ 					if (!(remainingAfterXSqr <= 0.0)) {
+-						int rowOffset = (x - xStart) * sizeXZ - zStart;
++						long rowOffset = (x - xStart) * sizeXZ - zStart;
+ 
+-						for (int z = zMin; z <= zMax; z++) {
++						for (long z = zMin; z <= zMax; z++) {
+ 							double dz = z + 0.5 - zz;
+ 							double remainingSqr = remainingAfterXSqr - dz * dz;
+ 							if (!(remainingSqr <= 0.0)) {
+ 								double halfSpan = Math.sqrt(remainingSqr);
+-								int yLow = Math.max(Mth.floor(yy - 0.5 - halfSpan) + 1, lowestAllowedY);
+-								int yHigh = Math.min(Mth.ceil(yy - 0.5 + halfSpan) - 1, highestAllowedY);
++								long yLow = Math.max(Mth.lfloor(yy - 0.5 - halfSpan) + 1, lowestAllowedY);
++								long yHigh = Math.min(Mth.ceilLong(yy - 0.5 + halfSpan) - 1, highestAllowedY);
+ 								if (yLow <= yHigh) {
+-									int index = rowOffset + z;
+-									columnMinY[index] = Math.min(columnMinY[index], yLow);
+-									columnMaxY[index] = Math.max(columnMaxY[index], yHigh);
++									long index = rowOffset + z;
++									columnMinY[Math.toIntExact(index)] = Math.min(columnMinY[Math.toIntExact(index)], yLow);
++									columnMaxY[Math.toIntExact(index)] = Math.max(columnMaxY[Math.toIntExact(index)], yHigh);
+ 								}
+ 							}
+ 						}
+@@ -181,26 +181,26 @@ public class OreFeature extends AbstractOreFeature {
+ 			SectionPos activeSection = null;
+ 			LevelChunkSection section = null;
+ 
+-			for (int gridX = touchedMinX; gridX <= touchedMaxX; gridX++) {
+-				int x = xStart + gridX;
++			for (long gridX = touchedMinX; gridX <= touchedMaxX; gridX++) {
++				long x = xStart + gridX;
+ 				int sectionRelativeX = SectionPos.sectionRelative(x);
+-				int sectionX = SectionPos.blockToSectionCoord(x);
+-				int rowOffset = gridX * sizeXZ;
 -
--					for (int x = xMin; x <= xMax; x++) {
-+					long xMin = Math.max(Mth.lfloor(xx - r), xStart);
-+					long yMin = Math.max(Mth.lfloor(yy - r), yStart);
-+					long zMin = Math.max(Mth.lfloor(zz - r), zStart);
-+					long xMax = Math.max(Mth.lfloor(xx + r), xMin);
-+					long yMax = Math.max(Mth.lfloor(yy + r), yMin);
-+					long zMax = Math.max(Mth.lfloor(zz + r), zMin);
+-				for (int gridZ = touchedMinZ; gridZ <= touchedMaxZ; gridZ++) {
+-					int index = rowOffset + gridZ;
+-					int yMin = columnMinY[index];
+-					if (yMin != Integer.MAX_VALUE) {
+-						int yMax = columnMaxY[index];
+-						int z = zStart + gridZ;
++				long sectionX = SectionPos.blockToSectionCoord(x);
++				long rowOffset = gridX * sizeXZ;
 +
-+					for (long x = xMin; x <= xMax; x++) {
- 						double xd = (x + 0.5 - xx) / r;
- 						if (xd * xd < 1.0) {
--							for (int y = yMin; y <= yMax; y++) {
-+							for (long y = yMin; y <= yMax; y++) {
- 								double yd = (y + 0.5 - yy) / r;
- 								if (xd * xd + yd * yd < 1.0) {
--									for (int z = zMin; z <= zMax; z++) {
-+									for (long z = zMin; z <= zMax; z++) {
- 										double zd = (z + 0.5 - zz) / r;
- 										if (xd * xd + yd * yd + zd * zd < 1.0 && !level.isOutsideBuildHeight(y)) {
--											int bitSetIndex = x - xStart + (y - yStart) * sizeXZ + (z - zStart) * sizeXZ * sizeY;
--											if (!tested.get(bitSetIndex)) {
--												tested.set(bitSetIndex);
-+											long bitSetIndex = x - xStart + (y - yStart) * sizeXZ + (z - zStart) * sizeXZ * sizeY;
-+											if (!tested.get(Math.toIntExact(bitSetIndex))) {
-+												tested.set(Math.toIntExact(bitSetIndex));
- 												orePos.set(x, y, z);
- 												if (level.ensureCanWrite(orePos)) {
- 													LevelChunkSection section = sectionGetter.getSection(orePos);
++				for (long gridZ = touchedMinZ; gridZ <= touchedMaxZ; gridZ++) {
++					long index = rowOffset + gridZ;
++					long yMin = columnMinY[Math.toIntExact(index)];
++					if (yMin != Long.MAX_VALUE) {
++						long yMax = columnMaxY[Math.toIntExact(index)];
++						long z = zStart + gridZ;
+ 						int sectionRelativeZ = SectionPos.sectionRelative(z);
+-						int sectionZ = SectionPos.blockToSectionCoord(z);
++						long sectionZ = SectionPos.blockToSectionCoord(z);
+ 						boolean canWriteWholeColumn = level.ensureCanWrite(orePos.set(x, yMin, z)) && (yMax == yMin || level.ensureCanWrite(orePos.set(x, yMax, z)));
+ 
+-						for (int y = yMin; y <= yMax; y++) {
++						for (long y = yMin; y <= yMax; y++) {
+ 							orePos.setY(y);
+ 							if (canWriteWholeColumn || level.ensureCanWrite(orePos)) {
+-								int sectionY = SectionPos.blockToSectionCoord(y);
++								long sectionY = SectionPos.blockToSectionCoord(y);
+ 								if (activeSection == null || activeSection.getX() != sectionX || activeSection.getY() != sectionY || activeSection.getZ() != sectionZ) {
+ 									section = sectionGetter.getSection(orePos);
+ 									activeSection = SectionPos.of(sectionX, sectionY, sectionZ);

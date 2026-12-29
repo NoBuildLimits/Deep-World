@@ -1,20 +1,15 @@
 --- a/net/minecraft/util/BlockUtil.java
 +++ b/net/minecraft/util/BlockUtil.java
-@@ -137,33 +137,33 @@ public class BlockUtil {
+@@ -137,7 +137,7 @@ public class BlockUtil {
  		return forwardState.is(headBlock) ? Optional.of(forwardPos) : Optional.empty();
  	}
  
 -	public static int clampedPackDifferenceInPosition(final BlockPos pos, final BlockPos testPos, final int xRadius, final int yRadius, final int zRadius) {
 +	public static long clampedPackDifferenceInPosition(final BlockPos pos, final BlockPos testPos, final int xRadius, final int yRadius, final int zRadius) {
- 		int clampedXRadius = Mth.clamp(xRadius, 0, 127);
- 		int clampedYRadius = Mth.clamp(yRadius, 0, 127);
- 		int clampedZRadius = Mth.clamp(zRadius, 0, 127);
--		int xDiff = Mth.clamp(testPos.getX() - pos.getX(), -127, 127);
--		int yDiff = Mth.clamp(testPos.getY() - pos.getY(), -127, 127);
--		int zDiff = Mth.clamp(testPos.getZ() - pos.getZ(), -127, 127);
-+		long xDiff = Mth.clamp(testPos.getX() - pos.getX(), -127, 127);
-+		long yDiff = Mth.clamp(testPos.getY() - pos.getY(), -127, 127);
-+		long zDiff = Mth.clamp(testPos.getZ() - pos.getZ(), -127, 127);
+ 		int clampedXRadius = Math.clamp(xRadius, 0, 127);
+ 		int clampedYRadius = Math.clamp(yRadius, 0, 127);
+ 		int clampedZRadius = Math.clamp(zRadius, 0, 127);
+@@ -147,23 +147,23 @@ public class BlockUtil {
  		return packDifferenceInPositionInternal(clampedXRadius, clampedYRadius, clampedZRadius, xDiff, yDiff, zDiff);
  	}
  

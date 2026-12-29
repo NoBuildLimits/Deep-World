@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/commands/ExecuteCommand.java
 +++ b/net/minecraft/server/commands/ExecuteCommand.java
-@@ -190,7 +190,7 @@ public class ExecuteCommand {
+@@ -193,7 +193,7 @@ public class ExecuteCommand {
  								throw BlockPosArgument.ERROR_NOT_LOADED.create();
  							}
  
@@ -9,7 +9,7 @@
  							return c.getSource().withPosition(new Vec3(x, height, z));
  						})))
  				)
-@@ -813,7 +813,7 @@ public class ExecuteCommand {
+@@ -819,7 +819,7 @@ public class ExecuteCommand {
  		BoundingBox from = BoundingBox.fromCorners(startPos, endPos);
  		BoundingBox destination = BoundingBox.fromCorners(destPos, destPos.offset(from.getLength()));
  		BlockPos offset = new BlockPos(destination.minX() - from.minX(), destination.minY() - from.minY(), destination.minZ() - from.minZ());
@@ -18,8 +18,8 @@
  		if (area > 32768L) {
  			throw ERROR_AREA_TOO_LARGE.create(32768, area);
  		}
-@@ -822,9 +822,9 @@ public class ExecuteCommand {
- 		RegistryAccess registryAccess = level.registryAccess();
+@@ -828,9 +828,9 @@ public class ExecuteCommand {
+ 		HolderGetter.Provider registryAccess = level.registryAccess();
  
  		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
 -			for (int z = from.minZ(); z <= from.maxZ(); z++) {

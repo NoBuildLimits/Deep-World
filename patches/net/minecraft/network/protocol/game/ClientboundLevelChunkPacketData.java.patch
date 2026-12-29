@@ -10,7 +10,7 @@
 +		// and light go cube by cube in deepworld:cube, to the players who see each cube; the buffer and the list stay
 +		// in the packet's form, empty.
 +		this.buffer = new byte[0];
- 		this.blockEntitiesData = Lists.newArrayList();
+ 		this.blockEntitiesData = new ArrayList<>();
 -
 -		for (Entry<BlockPos, BlockEntity> entry : levelChunk.getBlockEntities().entrySet()) {
 -			this.blockEntitiesData.add(ClientboundLevelChunkPacketData.BlockEntityInfo.create(entry.getValue()));

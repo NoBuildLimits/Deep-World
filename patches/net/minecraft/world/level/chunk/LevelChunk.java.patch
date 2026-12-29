@@ -9,7 +9,7 @@
  import net.minecraft.world.ticks.TickContainerAccess;
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
-@@ -89,29 +89,39 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -89,29 +89,42 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  	private final Level level;
  	private @Nullable Supplier<FullChunkStatus> fullStatus;
  	private LevelChunk.@Nullable PostLoadProcessor postLoad;
@@ -26,7 +26,10 @@
 +	@Override
 +	protected net.minecraft.world.level.biome.@Nullable BiomeResolver generatedBiomes() {
 +		return this.level instanceof ServerLevel serverLevel
-+			? serverLevel.getChunkSource().getGenerator().getBiomeSource().createCachingResolver(serverLevel.getChunkSource().randomState())
++			? new net.minecraft.world.level.biome.BiomeManager(
++				serverLevel.getChunkSource().getGenerator().getBiomeSource().createCachingResolver(serverLevel.getChunkSource().randomState()),
++				net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(serverLevel.getSeed())
++			)
 +			: null;
 +	}
 +
@@ -57,7 +60,7 @@
  
  		for (Heightmap.Types type : Heightmap.Types.values()) {
  			if (ChunkStatus.FULL.heightmapsAfter().contains(type)) {
-@@ -136,6 +146,18 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -136,6 +149,18 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  			postLoad,
  			protoChunk.getBlendingData()
  		);
@@ -76,7 +79,7 @@
  		if (!Collections.disjoint(protoChunk.pendingBlockEntities.keySet(), protoChunk.blockEntities.keySet())) {
  			LOGGER.error("Chunk at {} contains duplicated block entities", protoChunk.getPos());
  		}
-@@ -155,13 +177,16 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -155,13 +180,16 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  
  		for (Entry<Heightmap.Types, Heightmap> entry : protoChunk.getHeightmaps()) {
  			if (ChunkStatus.FULL.heightmapsAfter().contains(entry.getKey())) {
@@ -95,7 +98,7 @@
  	}
  
  	public void setUnsavedListener(final LevelChunk.UnsavedListener unsavedListener) {
-@@ -172,9 +197,9 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -172,9 +200,9 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  	}
  
  	@Override
@@ -107,7 +110,7 @@
  		if (!wasUnsaved) {
  			this.unsavedListener.setUnsaved(this.chunkPos);
  		}
-@@ -196,18 +221,31 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -196,25 +224,39 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  	}
  
  	@Override
@@ -140,28 +143,23 @@
 +		long x = pos.getX();
 +		long y = pos.getY();
 +		long z = pos.getZ();
- 		if (this.level.isDebug()) {
- 			BlockState blockState = null;
- 			if (y == 60) {
-@@ -221,12 +259,11 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
- 			return blockState == null ? Blocks.AIR.defaultBlockState() : blockState;
- 		} else {
- 			try {
--				int sectionIndex = this.getSectionIndex(y);
--				if (sectionIndex >= 0 && sectionIndex < this.sections.length) {
--					LevelChunkSection currentSection = this.sections[sectionIndex];
--					if (!currentSection.hasOnlyAir()) {
--						return currentSection.getBlockState(x & 15, y & 15, z & 15);
--					}
-+				// DeepWorld (everything-cubic step 8): the cube's own blocks, generated range or not; an absent cube is air. A stored
-+				// cube is brought in on the server thread (step 8d: a direct block request loads the cube).
-+				LevelChunkSection cube = this.cubeForRequest(SectionPos.blockToSectionCoord(y));
-+				if (cube != null && !cube.hasOnlyAir()) {
+ 
+ 		try {
+-			int sectionIndex = this.getSectionIndex(y);
+-			if (sectionIndex >= 0 && sectionIndex < this.sections.length) {
+-				LevelChunkSection currentSection = this.sections[sectionIndex];
+-				if (!currentSection.hasOnlyAir()) {
+-					return currentSection.getBlockState(x & 15, y & 15, z & 15);
++			// DeepWorld (everything-cubic step 8): the cube's own blocks, generated range or not; an absent cube is air. A stored
++			// cube is brought in on the server thread (step 8d: a direct block request loads the cube).
++			LevelChunkSection cube = this.cubeForRequest(SectionPos.blockToSectionCoord(y));
++			if (cube != null) {
++				if (!cube.hasOnlyAir()) {
 +					return cube.getBlockState((int)(x & 15), (int)(y & 15), (int)(z & 15));
  				}
+ 			}
  
- 				return Blocks.AIR.defaultBlockState();
-@@ -239,19 +276,52 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -227,19 +269,48 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  		}
  	}
  
@@ -173,10 +171,6 @@
 +	@Override
 +	public BlockState getBlockStateIfLoaded(final BlockPos pos, final BlockState whenStored) {
 +		long y = pos.getY();
-+		if (this.level.isDebug()) {
-+			return this.getBlockState(pos);
-+		}
-+
 +		long sectionY = SectionPos.blockToSectionCoord(y);
 +		LevelChunkSection cube = this.getLoadedCube(sectionY);
 +		if (cube != null) {
@@ -221,7 +215,7 @@
  			}
  
  			return Fluids.EMPTY.defaultFluidState();
-@@ -265,17 +335,28 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -253,17 +324,28 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  
  	@Override
  	public @Nullable BlockState setBlockState(final BlockPos pos, final BlockState state, final @Block.UpdateFlags int flags) {
@@ -256,7 +250,7 @@
  		if (oldState == state) {
  			return null;
  		}
-@@ -294,7 +375,11 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -282,7 +364,11 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  		if (LightEngine.hasDifferentLightProperties(oldState, state)) {
  			ProfilerFiller profiler = Profiler.get();
  			profiler.push("updateSkyLightSources");
@@ -269,7 +263,7 @@
  			profiler.popPush("queueCheckLight");
  			this.level.getChunkSource().getLightEngine().checkBlock(pos);
  			profiler.pop();
-@@ -318,7 +403,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -306,7 +392,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  			oldState.affectNeighborsAfterRemoval(serverLevel, pos, movedByPiston);
  		}
  
@@ -278,7 +272,7 @@
  			return null;
  		}
  
-@@ -326,7 +411,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -314,7 +400,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  			state.onPlace(this.level, pos, oldState, movedByPiston);
  		}
  
@@ -287,7 +281,7 @@
  			BlockEntity blockEntity = this.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
  			if (blockEntity != null && !blockEntity.isValidBlockState(state)) {
  				LOGGER.warn("Found mismatched block entity @ {}: type = {}, state = {}", pos, blockEntity.typeHolder().getRegisteredName(), state);
-@@ -345,7 +430,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -333,7 +419,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  			}
  		}
  
@@ -296,7 +290,7 @@
  		return oldState;
  	}
  
-@@ -486,14 +571,14 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -474,14 +560,14 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  		if (blockEntity.getBlockState().getBlock() instanceof EntityBlock entityBlock) {
  			GameEventListener listener = entityBlock.getListener(level, blockEntity);
  			if (listener != null) {
@@ -313,7 +307,7 @@
  		this.gameEventListenerRegistrySections.remove(sectionY);
  	}
  
-@@ -504,6 +589,106 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -492,6 +578,106 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  		}
  	}
  
@@ -420,7 +414,7 @@
  	public void runPostLoad() {
  		if (this.postLoad != null) {
  			this.postLoad.run(this);
-@@ -515,32 +700,70 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -503,32 +689,70 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  		return false;
  	}
  
@@ -470,9 +464,12 @@
 +			if (blockEntity != null && tag != null && blockEntity.getType() == type) {
 +				blockEntity.loadWithComponents(TagValueInput.create(reporter.forChild(blockEntity.problemPath()), this.level.registryAccess(), tag));
 +			}
-+		}
-+	}
-+
+ 		}
+ 	}
+ 
+-	public void replaceBiomes(final FriendlyByteBuf buffer) {
+-		for (LevelChunkSection section : this.sections) {
+-			section.readBiomes(buffer);
 +	/**
 +	 * DeepWorld (Step 1.6): the client forgets cube {@code sectionY}, which the player no longer sees: the cube is gone, with
 +	 * its block entities (everything-cubic step 20: the generated range's as any other; an absent cube reads as air). Client thread.
@@ -489,23 +486,20 @@
 +		this.getShape().remove(sectionY);
 +
 +		return cube != null && !cube.hasOnlyAir();
- 	}
- 
--	public void replaceBiomes(final FriendlyByteBuf buffer) {
--		for (LevelChunkSection section : this.sections) {
--			section.readBiomes(buffer);
++	}
++
 +	private void removeBlockEntitiesInCube(final long sectionY) {
 +		for (BlockPos pos : java.util.List.copyOf(this.blockEntities.keySet())) {
 +			if (SectionPos.blockToSectionCoord(pos.getY()) == sectionY) {
 +				this.removeBlockEntity(pos);
 +			}
- 		}
++		}
 +
 +		this.pendingBlockEntities.keySet().removeIf(pos -> SectionPos.blockToSectionCoord(pos.getY()) == sectionY);
  	}
  
  	public void setLoaded(final boolean loaded) {
-@@ -580,6 +803,8 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -568,6 +792,8 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  				}
  
  				postProcessingSection.clear();

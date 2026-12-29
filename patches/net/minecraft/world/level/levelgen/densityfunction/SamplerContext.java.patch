@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/densityfunction/SamplerContext.java
 +++ b/net/minecraft/world/level/levelgen/densityfunction/SamplerContext.java
-@@ -74,7 +74,7 @@ public class SamplerContext {
+@@ -86,7 +86,7 @@ public class SamplerContext {
  		}
  	}
  

@@ -1,18 +1,20 @@
 --- a/net/minecraft/world/level/levelgen/structure/structures/RuinedPortalStructure.java
 +++ b/net/minecraft/world/level/levelgen/structure/structures/RuinedPortalStructure.java
-@@ -110,9 +110,9 @@ public class RuinedPortalStructure extends Structure {
+@@ -107,11 +107,11 @@ public class RuinedPortalStructure extends Structure {
  		BlockPos basePosition = context.chunkPos().getWorldPosition();
  		BoundingBox boundingBox = template.getBoundingBox(basePosition, rotation, pivot, mirror);
  		BlockPos center = boundingBox.getCenter();
--		int surfaceY = chunkGenerator.getBaseHeight(center.getX(), center.getZ(), RuinedPortalPiece.getHeightMapType(setup.placement()), heightAccessor, randomState)
-+		long surfaceY = chunkGenerator.getBaseHeight(center.getX(), center.getZ(), RuinedPortalPiece.getHeightMapType(setup.placement()), heightAccessor, randomState)
+-		int surfaceY = chunkGenerator.getFirstFreeHeight(
++		long surfaceY = chunkGenerator.getFirstFreeHeight(
+ 				center.getX(), center.getZ(), RuinedPortalPiece.getHeightMapType(setup.placement()), heightAccessor, randomState
+ 			)
  			- 1;
 -		int projectedY = findSuitableY(
 +		long projectedY = findSuitableY(
  			random, chunkGenerator, setup.placement(), airPocket, surfaceY, boundingBox.getYSpan(), boundingBox, heightAccessor, randomState
  		);
  		BlockPos origin = new BlockPos(basePosition.getX(), projectedY, basePosition.getZ());
-@@ -155,19 +155,19 @@ public class RuinedPortalStructure extends Structure {
+@@ -154,19 +154,19 @@ public class RuinedPortalStructure extends Structure {
  		return biome.value().coldEnoughToSnow(pos, seaLevel);
  	}
  
@@ -37,7 +39,7 @@
  		if (verticalPlacement == RuinedPortalPiece.VerticalPlacement.IN_NETHER) {
  			if (airPocket) {
  				newY = Mth.randomBetweenInclusive(random, 32, 100);
-@@ -177,10 +177,10 @@ public class RuinedPortalStructure extends Structure {
+@@ -176,10 +176,10 @@ public class RuinedPortalStructure extends Structure {
  				newY = Mth.randomBetweenInclusive(random, 29, 100);
  			}
  		} else if (verticalPlacement == RuinedPortalPiece.VerticalPlacement.IN_MOUNTAIN) {
@@ -50,16 +52,16 @@
  			newY = getRandomWithinInterval(random, minY, maxY);
  		} else if (verticalPlacement == RuinedPortalPiece.VerticalPlacement.PARTLY_BURIED) {
  			newY = surfaceYAtCenter - ySpan + Mth.randomBetweenInclusive(random, 2, 8);
-@@ -201,7 +201,7 @@ public class RuinedPortalStructure extends Structure {
- 			? Heightmap.Types.OCEAN_FLOOR_WG
- 			: Heightmap.Types.WORLD_SURFACE_WG;
+@@ -196,7 +196,7 @@ public class RuinedPortalStructure extends Structure {
+ 		List<NoiseColumn> columns = bottomCorners.stream().map(p -> generator.getBaseColumn(p.getX(), p.getZ(), heightAccessor, randomState)).toList();
+ 		boolean onOceanFloor = verticalPlacement == RuinedPortalPiece.VerticalPlacement.ON_OCEAN_FLOOR;
  
 -		int projectedY;
 +		long projectedY;
  		for (projectedY = newY; projectedY > minY; projectedY--) {
  			int cornersOnSolidGround = 0;
  
-@@ -218,8 +218,8 @@ public class RuinedPortalStructure extends Structure {
+@@ -213,8 +213,8 @@ public class RuinedPortalStructure extends Structure {
  		return projectedY;
  	}
  

@@ -20,7 +20,7 @@
  		this.level = level;
  		this.minSectionX = minSectionX;
  		this.minSectionY = minSectionY;
-@@ -58,7 +58,7 @@ public class RenderSectionRegion implements BlockAndTintGetter {
+@@ -62,7 +62,7 @@ public class RenderSectionRegion implements BlockAndTintGetter {
  			.getBlockEntity(pos);
  	}
  
@@ -29,15 +29,16 @@
  		return this.sections[index(this.minSectionX, this.minSectionY, this.minSectionZ, sectionX, sectionY, sectionZ)];
  	}
  
-@@ -67,15 +67,15 @@ public class RenderSectionRegion implements BlockAndTintGetter {
- 		return this.level.getBlockTint(pos, resolver);
+@@ -72,16 +72,16 @@ public class RenderSectionRegion implements BlockAndTintGetter {
  	}
  
+ 	@Override
 -	public int getMinY() {
 +	public long getMinY() {
  		return this.level.getMinY();
  	}
  
+ 	@Override
 -	public int getHeight() {
 +	public long getHeight() {
  		return this.level.getHeight();

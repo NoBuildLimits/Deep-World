@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/dimension/end/EnderDragonFight.java
 +++ b/net/minecraft/world/level/dimension/end/EnderDragonFight.java
-@@ -113,7 +113,7 @@ public class EnderDragonFight extends SavedData {
+@@ -112,7 +112,7 @@ public class EnderDragonFight extends SavedData {
  				UUIDUtil.CODEC.lenientOptionalFieldOf("dragon_uuid").forGetter(fight -> Optional.ofNullable(fight.dragonUUID)),
  				BlockPos.CODEC.lenientOptionalFieldOf("exit_portal_location").forGetter(fight -> Optional.ofNullable(fight.exitPortalLocation)),
  				Codec.list(Codec.INT).lenientOptionalFieldOf("gateways", new ArrayList<>()).forGetter(fight -> fight.gateways),
@@ -9,7 +9,7 @@
  			)
  			.apply(i, EnderDragonFight::new)
  	);
-@@ -308,8 +308,8 @@ public class EnderDragonFight extends SavedData {
+@@ -307,8 +307,8 @@ public class EnderDragonFight extends SavedData {
  	private BlockPattern.@Nullable BlockPatternMatch findExitPortal() {
  		ChunkPos chunkOrigin = ChunkPos.containing(this.origin);
  
@@ -20,7 +20,7 @@
  				LevelChunk chunk = this.level.getChunk(x, z);
  
  				for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
-@@ -330,9 +330,9 @@ public class EnderDragonFight extends SavedData {
+@@ -329,9 +329,9 @@ public class EnderDragonFight extends SavedData {
  		}
  
  		BlockPos endPodiumLocation = getPodiumLocation(this.origin);
@@ -32,7 +32,7 @@
  			BlockPattern.BlockPatternMatch match = this.exitPortalPattern.find(this.level, new BlockPos(endPodiumLocation.getX(), y, endPodiumLocation.getZ()));
  			if (match != null) {
  				if (this.exitPortalLocation == null) {
-@@ -354,8 +354,8 @@ public class EnderDragonFight extends SavedData {
+@@ -353,8 +353,8 @@ public class EnderDragonFight extends SavedData {
  
  		ChunkPos chunkOrigin = ChunkPos.containing(this.origin);
  

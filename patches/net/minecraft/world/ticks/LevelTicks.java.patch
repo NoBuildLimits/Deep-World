@@ -16,7 +16,7 @@
  import net.minecraft.core.BlockPos;
  import net.minecraft.core.SectionPos;
  import net.minecraft.core.Vec3i;
-@@ -28,10 +30,14 @@ import net.minecraft.util.profiling.ProfilerFiller;
+@@ -29,10 +31,14 @@ import net.minecraft.util.profiling.ProfilerFiller;
  import net.minecraft.world.level.ChunkPos;
  import net.minecraft.world.level.levelgen.structure.BoundingBox;
  
@@ -31,7 +31,7 @@
  	private final Long2LongMap nextTickForContainer = Util.make(new Long2LongOpenHashMap(), m -> m.defaultReturnValue(Long.MAX_VALUE));
  	private final Queue<LevelChunkTicks<T>> containersToTick = new PriorityQueue<>(CONTAINER_DRAIN_ORDER);
  	private final Queue<ScheduledTick<T>> toRunThisTick = new ArrayDeque<>();
-@@ -47,35 +53,70 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+@@ -48,35 +54,70 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
  		this.tickCheck = tickCheck;
  	}
  
@@ -98,13 +98,13 @@
 -		LevelChunkTicks<T> tickContainer = this.allContainers.get(chunkKey);
 +		LevelChunkTicks<T> tickContainer = this.allContainers.get(SectionPos.asLong(tick.pos()));
  		if (tickContainer == null) {
--			Util.logAndPauseIfInIde("Trying to schedule tick in not loaded position " + tick.pos());
+-			DevUtil.logAndPauseIfInIde("Trying to schedule tick in not loaded position " + tick.pos());
 -		} else {
 -			tickContainer.schedule(tick);
 +			// A cube without ticks so far: its column makes its container, which comes back through the listener.
 +			CubeTicks<T> column = this.columns.get(ChunkPos.pack(tick.pos()));
 +			if (column == null) {
-+				Util.logAndPauseIfInIde("Trying to schedule tick in not loaded position " + tick.pos());
++				DevUtil.logAndPauseIfInIde("Trying to schedule tick in not loaded position " + tick.pos());
 +				return;
 +			}
 +
@@ -115,7 +115,7 @@
  	}
  
  	public void tick(final long currentTick, final int maxTicksToProcess, final BiConsumer<BlockPos, T> output) {
-@@ -102,10 +143,10 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+@@ -103,10 +144,10 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
  
  		while (it.hasNext()) {
  			Entry entry = it.next();
@@ -128,7 +128,7 @@
  				if (candidateContainer == null) {
  					it.remove();
  				} else {
-@@ -114,7 +155,7 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+@@ -115,7 +156,7 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
  						it.remove();
  					} else if (scheduledTick.triggerTick() > currentTick) {
  						entry.setValue(scheduledTick.triggerTick());
@@ -137,7 +137,7 @@
  						it.remove();
  						this.containersToTick.add(candidateContainer);
  					}
-@@ -147,7 +188,7 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+@@ -148,7 +189,7 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
  	}
  
  	private void updateContainerScheduling(final ScheduledTick<T> nextTick) {
@@ -146,7 +146,7 @@
  	}
  
  	private void drainFromCurrentContainer(
-@@ -200,7 +241,7 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+@@ -201,7 +242,7 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
  
  	@Override
  	public boolean hasScheduledTick(final BlockPos pos, final T block) {
@@ -155,7 +155,7 @@
  		return tickContainer != null && tickContainer.hasScheduledTick(pos, block);
  	}
  
-@@ -217,17 +258,27 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+@@ -218,17 +259,27 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
  	}
  
  	private void forContainersInArea(final BoundingBox bb, final LevelTicks.PosAndContainerConsumer<T> ouput) {
@@ -194,7 +194,7 @@
  				}
  			}
  		}
-@@ -280,4 +331,128 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
+@@ -281,4 +332,128 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
  	private interface PosAndContainerConsumer<T> {
  		void accept(long pos, LevelChunkTicks<T> container);
  	}

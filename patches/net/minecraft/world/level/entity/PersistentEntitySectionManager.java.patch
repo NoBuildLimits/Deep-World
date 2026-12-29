@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/entity/PersistentEntitySectionManager.java
 +++ b/net/minecraft/world/level/entity/PersistentEntitySectionManager.java
-@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
+@@ -5,6 +5,7 @@ import com.mojang.logging.LogUtils;
  import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
  import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
  import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -14,7 +14,7 @@
  	private final Long2ObjectMap<Visibility> chunkVisibility = new Long2ObjectOpenHashMap<>();
 -	private final Long2ObjectMap<PersistentEntitySectionManager.ChunkLoadStatus> chunkLoadStatuses = new Long2ObjectOpenHashMap<>();
 -	private final LongSet chunksToUnload = new LongOpenHashSet();
--	private final Queue<ChunkEntities<T>> loadingInbox = Queues.newConcurrentLinkedQueue();
+-	private final Queue<ChunkEntities<T>> loadingInbox = new ConcurrentLinkedQueue<>();
 +	// DeepWorld (everything-cubic step 18): entities are loaded, stored and unloaded per cube (a 16×16×16 section, keyed by
 +	// SectionPos#asLong), not per column. A cube's visibility is the lower of its column's (chunkVisibility, vanilla's) and its
 +	// own, which its tickets give it (updateCubeStatus). visibleCubesByChunk lists, per column, the cubes whose own visibility
@@ -23,7 +23,7 @@
 +	private final Long2ObjectMap<LongSet> visibleCubesByChunk = new Long2ObjectOpenHashMap<>();
 +	private final Long2ObjectMap<PersistentEntitySectionManager.ChunkLoadStatus> cubeLoadStatuses = new Long2ObjectOpenHashMap<>();
 +	private final LongSet cubesToUnload = new LongOpenHashSet();
-+	private final Queue<PersistentEntitySectionManager.CubeEntities<T>> loadingInbox = Queues.newConcurrentLinkedQueue();
++	private final Queue<PersistentEntitySectionManager.CubeEntities<T>> loadingInbox = new ConcurrentLinkedQueue<>();
  
  	public PersistentEntitySectionManager(final Class<T> entityClass, final LevelCallback<T> callbacks, final EntityPersistentStorage<T> permanentStorage) {
  		this.visibleEntityStorage = new EntityLookup<>();

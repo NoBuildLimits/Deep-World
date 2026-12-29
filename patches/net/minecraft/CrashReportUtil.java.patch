@@ -1,0 +1,73 @@
+--- a/net/minecraft/CrashReportUtil.java
++++ b/net/minecraft/CrashReportUtil.java
+@@ -15,7 +15,7 @@ public class CrashReportUtil {
+ 		return formatLocation(levelHeightAccessor, pos.getX(), pos.getY(), pos.getZ());
+ 	}
+ 
+-	public static String formatLocation(final LevelHeightAccessor levelHeightAccessor, final int x, final int y, final int z) {
++	public static String formatLocation(final LevelHeightAccessor levelHeightAccessor, final long x, final long y, final long z) {
+ 		StringBuilder result = new StringBuilder();
+ 
+ 		try {
+@@ -27,18 +27,18 @@ public class CrashReportUtil {
+ 		result.append(", ");
+ 
+ 		try {
+-			int sectionX = SectionPos.blockToSectionCoord(x);
+-			int sectionY = SectionPos.blockToSectionCoord(y);
+-			int sectionZ = SectionPos.blockToSectionCoord(z);
+-			int relativeX = x & 15;
+-			int relativeY = y & 15;
+-			int relativeZ = z & 15;
+-			int minBlockX = SectionPos.sectionToBlockCoord(sectionX);
+-			int minBlockY = levelHeightAccessor.getMinY();
+-			int minBlockZ = SectionPos.sectionToBlockCoord(sectionZ);
+-			int maxBlockX = SectionPos.sectionToBlockCoord(sectionX + 1) - 1;
+-			int maxBlockY = levelHeightAccessor.getMaxY();
+-			int maxBlockZ = SectionPos.sectionToBlockCoord(sectionZ + 1) - 1;
++			long sectionX = SectionPos.blockToSectionCoord(x);
++			long sectionY = SectionPos.blockToSectionCoord(y);
++			long sectionZ = SectionPos.blockToSectionCoord(z);
++			int relativeX = (int)(x & 15);
++			int relativeY = (int)(y & 15);
++			int relativeZ = (int)(z & 15);
++			long minBlockX = SectionPos.sectionToBlockCoord(sectionX);
++			long minBlockY = levelHeightAccessor.getMinY();
++			long minBlockZ = SectionPos.sectionToBlockCoord(sectionZ);
++			long maxBlockX = SectionPos.sectionToBlockCoord(sectionX + 1) - 1;
++			long maxBlockY = levelHeightAccessor.getMaxY();
++			long maxBlockZ = SectionPos.sectionToBlockCoord(sectionZ + 1) - 1;
+ 			result.append(
+ 				String.format(
+ 					Locale.ROOT,
+@@ -64,18 +64,18 @@ public class CrashReportUtil {
+ 		result.append(", ");
+ 
+ 		try {
+-			int regionX = x >> 9;
+-			int regionZ = z >> 9;
+-			int minChunkX = regionX << 5;
+-			int minChunkZ = regionZ << 5;
+-			int maxChunkX = (regionX + 1 << 5) - 1;
+-			int maxChunkZ = (regionZ + 1 << 5) - 1;
+-			int minBlockX = regionX << 9;
+-			int minBlockY = levelHeightAccessor.getMinY();
+-			int minBlockZ = regionZ << 9;
+-			int maxBlockX = (regionX + 1 << 9) - 1;
+-			int maxBlockY = levelHeightAccessor.getMaxY();
+-			int maxBlockZ = (regionZ + 1 << 9) - 1;
++			long regionX = x >> 9;
++			long regionZ = z >> 9;
++			long minChunkX = regionX << 5;
++			long minChunkZ = regionZ << 5;
++			long maxChunkX = (regionX + 1 << 5) - 1;
++			long maxChunkZ = (regionZ + 1 << 5) - 1;
++			long minBlockX = regionX << 9;
++			long minBlockY = levelHeightAccessor.getMinY();
++			long minBlockZ = regionZ << 9;
++			long maxBlockX = (regionX + 1 << 9) - 1;
++			long maxBlockY = levelHeightAccessor.getMaxY();
++			long maxBlockZ = (regionZ + 1 << 9) - 1;
+ 			result.append(
+ 				String.format(
+ 					Locale.ROOT,

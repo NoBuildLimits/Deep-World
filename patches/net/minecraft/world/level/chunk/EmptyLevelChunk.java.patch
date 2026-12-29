@@ -13,8 +13,8 @@
  	}
  
  	@Override
--	public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
-+	public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+-	public Holder<Biome> getBiome(final int x, final int y, final int z) {
++	public Holder<Biome> getBiome(final long x, final long y, final long z) {
  		return this.biome;
  	}
  }

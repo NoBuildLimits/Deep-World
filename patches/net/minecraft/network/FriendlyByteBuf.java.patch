@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/FriendlyByteBuf.java
 +++ b/net/minecraft/network/FriendlyByteBuf.java
-@@ -289,8 +289,23 @@ public class FriendlyByteBuf extends ByteBuf {
+@@ -293,8 +293,23 @@ public class FriendlyByteBuf extends ByteBuf {
  		return readBlockPos(this);
  	}
  
@@ -25,7 +25,7 @@
  	}
  
  	public FriendlyByteBuf writeBlockPos(final BlockPos pos) {
-@@ -299,24 +314,29 @@ public class FriendlyByteBuf extends ByteBuf {
+@@ -303,24 +318,29 @@ public class FriendlyByteBuf extends ByteBuf {
  	}
  
  	public static void writeBlockPos(final ByteBuf output, final BlockPos pos) {

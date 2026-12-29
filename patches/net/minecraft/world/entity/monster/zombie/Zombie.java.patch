@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/monster/zombie/Zombie.java
 +++ b/net/minecraft/world/entity/monster/zombie/Zombie.java
-@@ -264,9 +264,9 @@ public class Zombie extends Monster {
+@@ -295,9 +295,9 @@ public class Zombie extends Monster {
  			&& level.getDifficulty() == Difficulty.HARD
  			&& this.random.nextFloat() < this.getAttributeValue(Attributes.SPAWN_REINFORCEMENTS_CHANCE)
  			&& level.isSpawningMonsters()) {
@@ -13,7 +13,7 @@
  			EntityType<? extends Zombie> type = this.getType();
  			Zombie reinforcement = type.create(level, EntitySpawnReason.REINFORCEMENT);
  			if (reinforcement == null) {
-@@ -274,9 +274,9 @@ public class Zombie extends Monster {
+@@ -305,9 +305,9 @@ public class Zombie extends Monster {
  			}
  
  			for (int i = 0; i < 50; i++) {

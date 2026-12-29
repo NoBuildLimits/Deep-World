@@ -20,6 +20,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.StreamTagVisitor;
+import net.minecraft.world.level.chunk.storage.SerializableChunkData;
 
 import io.github.leanderk007.deepworld.core.storage.ColumnDataCodec;
 import io.github.leanderk007.deepworld.core.storage.DeepWorldStorage;
@@ -46,18 +47,16 @@ import io.github.leanderk007.deepworld.core.world.GenerationJobs;
  * tag, never DeepWorld's encoding.
  *
  * <h2>Other game versions</h2>
- * A chunk's block-state names are those of the game version that saved it, and
- * that version is the X/Z tag's {@code DataVersion}: a save writes the X/Z's
- * tag with every cube it changed. So a column saved by an <em>older</em> game is
- * spliced exactly as it was saved and handed on with its old
- * {@code DataVersion}; vanilla's own upgrade step (which runs right after the
- * read) then treats it like any old vanilla chunk, block renames included, and
- * the chunk is stored in the new version when it is next saved. DeepWorld runs
- * no DataFixer itself. Two cases still fail closed: a column saved by a
- * <em>newer</em> game than the running one (vanilla would load it unchanged,
- * and names the running game does not know would be lost), and a column older
- * than {@link #OLDEST_STORED_DATA_VERSION}, which DeepWorld cannot have
- * written.
+ * What is stored has the form of the game version that saved it: the X/Z's own
+ * tag that of its {@code DataVersion}, each cube that of its own
+ * ({@link ChunkTagSplitter}), as a save leaves the cubes that are not in memory
+ * as they are. A read hands the X/Z's tag on as stored, with the cubes of an
+ * <em>older</em> game listed apart, and {@link StoredUpgrade} (which runs right
+ * after the read) upgrades each part with vanilla's own DataFixer. The chunk is
+ * stored in the new version when it is next saved. Two cases still fail closed:
+ * data saved by a <em>newer</em> game than the running one (names the running
+ * game does not know would be lost), and a column older than
+ * {@link #OLDEST_STORED_DATA_VERSION}, which DeepWorld cannot have written.
  *
  * <p>SAVE: a later port must keep splicing columns of an old data version in
  * the palette form that version wrote ({@link ChunkTagSplitter}), because that
@@ -86,7 +85,7 @@ public final class ChunkStorageBridge {
 	 * InhabitedTime stays. SAVE: storage format 7.
 	 */
 	private static final java.util.List<String> NOT_KEPT = java.util.List.of(
-			"Status", "LastUpdate", "isLightOn", "blending_data", "below_zero_retrogen", "UpgradeData");
+			SerializableChunkData.STATUS_TAG, "LastUpdate", SerializableChunkData.IS_LIGHT_ON_TAG, "blending_data", "retrogen", "UpgradeData");
 	private static final String X_POS = "xPos";
 	/** The chunk tag's surface index ({@code SerializableChunkData}), stored as the surface part of the 2D data. */
 	static final String SURFACE_INDEX = net.minecraft.world.level.chunk.storage.SerializableChunkData.SURFACE_INDEX_TAG;
@@ -107,8 +106,7 @@ public final class ChunkStorageBridge {
 
 	/**
 	 * Reads a chunk tag, complete with block states, or empty if the chunk was
-	 * never stored. The tag keeps the {@code DataVersion} it was stored with; upgrading it is
-	 * vanilla's next step.
+	 * never stored. The tag keeps the {@code DataVersion} it was stored with; {@link StoredUpgrade#chunk} upgrades it.
 	 *
 	 * @param currentDataVersion the running game's data version; a column stored by a newer one fails closed
 	 */
@@ -255,8 +253,7 @@ public final class ChunkStorageBridge {
 					+ ", which is older than any DeepWorld world can be (" + OLDEST_STORED_DATA_VERSION
 					+ "); the stored column is damaged, so the chunk is not loaded");
 		}
-		// stored <= current: handed on as stored. Vanilla's upgrade step, which follows the read,
-		// brings an older chunk up to date exactly as it does for its own region files.
+		// stored <= current: handed on as stored. StoredUpgrade#chunk, which follows the read, brings an older one up to date.
 		// A chunk's position is an int where it fits and a long beyond (Goal 5); either is read as a long.
 		Optional<Long> x = tag.getLong(X_POS);
 		Optional<Long> z = tag.getLong(Z_POS);
@@ -264,15 +261,23 @@ public final class ChunkStorageBridge {
 			throw new IOException("Chunk " + chunkX + ", " + chunkZ + " holds the data of chunk "
 					+ x.map(String::valueOf).orElse("?") + ", " + z.map(String::valueOf).orElse("?"));
 		}
-		// Q11: what a generated X/Z's 2D data does not keep (NOT_KEPT), as vanilla needs it: a full chunk, lit.
-		tag.putString("Status", ChunkTagSplitter.FULL_STATUS);
-		tag.putBoolean("isLightOn", true);
+		// Not for an older tag: its DataFixer would take a full chunk of that version for an unfinished one (StoredUpgrade).
+		if (stored == currentDataVersion) {
+			makeFull(tag);
+		}
 		// everything-cubic step 15: the X/Z's surface index, from the 2D data's surface part, where vanilla's reader finds it.
 		byte[] surfaceIndex = ColumnDataCodec.decode(columnData).surfaceIndex();
 		if (surfaceIndex != null) {
 			tag.putByteArray(SURFACE_INDEX, surfaceIndex);
 		}
-		return ChunkTagSplitter.splice(tag, cubeYs, sections, inMemory);
+		return ChunkTagSplitter.splice(tag, cubeYs, sections, inMemory, currentDataVersion);
+	}
+
+	/** Q11: gives {@code tag} what a generated X/Z's 2D data does not keep ({@link #NOT_KEPT}), as vanilla needs it: a full chunk, lit. */
+	static void makeFull(CompoundTag tag) {
+		NOT_KEPT.forEach(tag::remove);
+		tag.putString(SerializableChunkData.STATUS_TAG, ChunkTagSplitter.FULL_STATUS);
+		tag.putBoolean(SerializableChunkData.IS_LIGHT_ON_TAG, true);
 	}
 
 	/**

@@ -1,0 +1,203 @@
+--- a/net/minecraft/world/level/biome/CachedChunkBiomeResolver.java
++++ b/net/minecraft/world/level/biome/CachedChunkBiomeResolver.java
+@@ -19,18 +19,18 @@ public class CachedChunkBiomeResolver implements BiomeResolver {
+ 	private static final int AXIS_COUNT = 3;
+ 	private final Holder<Biome>[] noiseBiomes;
+ 	private final double[] fiddle;
+-	private final int ySize;
+-	private final int minQuartX;
+-	private final int minQuartY;
+-	private final int minQuartZ;
++	private final long ySize;
++	private final long minQuartX;
++	private final long minQuartY;
++	private final long minQuartZ;
+ 
+ 	public CachedChunkBiomeResolver(final ChunkAccess chunk, final NoiseBiomeResolver noiseBiomeResolver, final long biomeZoomSeed) {
+ 		this.minQuartX = QuartPos.fromSection(chunk.getPos().x()) - 1;
+ 		this.minQuartY = QuartPos.fromSection(chunk.getMinSectionY()) - 1;
+ 		this.minQuartZ = QuartPos.fromSection(chunk.getPos().z()) - 1;
+ 		this.ySize = chunk.getSectionsCount() * 4 + 2;
+-		this.noiseBiomes = new Holder[6 * this.ySize * 6];
+-		this.fiddle = new double[6 * this.ySize * 6 * 3];
++		this.noiseBiomes = new Holder[Math.toIntExact(6 * this.ySize * 6)];
++		this.fiddle = new double[Math.toIntExact(6 * this.ySize * 6 * 3)];
+ 		this.fill(noiseBiomeResolver, biomeZoomSeed);
+ 	}
+ 
+@@ -39,9 +39,9 @@ public class CachedChunkBiomeResolver implements BiomeResolver {
+ 			for (int z = 0; z < 6; z++) {
+ 				for (int y = 0; y < this.ySize; y++) {
+ 					int index = this.getIndex(x, y, z);
+-					int quartX = this.minQuartX + x;
+-					int quartY = this.minQuartY + y;
+-					int quartZ = this.minQuartZ + z;
++					long quartX = this.minQuartX + x;
++					long quartY = this.minQuartY + y;
++					long quartZ = this.minQuartZ + z;
+ 					this.noiseBiomes[index] = noiseBiomeResolver.getNoiseBiome(quartX, quartY, quartZ);
+ 					int fiddleIndex = getFiddleIndex(index);
+ 					long fiddleSeed = BiomeManager.prepareFiddleSeed(seed, quartX, quartY, quartZ);
+@@ -59,17 +59,17 @@ public class CachedChunkBiomeResolver implements BiomeResolver {
+ 		return 3 * index;
+ 	}
+ 
+-	private int getIndex(final int quartX, final int quartY, final int quartZ) {
+-		return (quartX * 6 + quartZ) * this.ySize + quartY;
++	private int getIndex(final long quartX, final long quartY, final long quartZ) {
++		return Math.toIntExact((quartX * 6 + quartZ) * this.ySize + quartY);
+ 	}
+ 
+-	private Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
++	private Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+ 		return this.noiseBiomes[this.getIndex(quartX, quartY, quartZ)];
+ 	}
+ 
+ 	@Override
+-	public PalettedContainer<Holder<Biome>> fillSection(final PalettedContainerRO<Holder<Biome>> biomes, final int minX, final int minY, final int minZ) {
+-		int minQuartYInSection = QuartPos.fromBlock(minY) - this.minQuartY;
++	public PalettedContainer<Holder<Biome>> fillSection(final PalettedContainerRO<Holder<Biome>> biomes, final long minX, final long minY, final long minZ) {
++		long minQuartYInSection = QuartPos.fromBlock(minY) - this.minQuartY;
+ 		int biomeCount = this.countPossibleBiomesInSection(minQuartYInSection);
+ 		Holder<Biome> noiseBiome = this.getNoiseBiome(1, minQuartYInSection, 1);
+ 		PalettedContainer<Holder<Biome>> newBiomes = biomes.recreate(noiseBiome, Mth.ceillog2(biomeCount));
+@@ -80,7 +80,7 @@ public class CachedChunkBiomeResolver implements BiomeResolver {
+ 		return newBiomes;
+ 	}
+ 
+-	private int countPossibleBiomesInSection(final int minQuartYInSection) {
++	private int countPossibleBiomesInSection(final long minQuartYInSection) {
+ 		Set<Holder<Biome>> biomeSet = new ObjectArraySet<>(1);
+ 
+ 		for (int x = 0; x < 6; x++) {
+@@ -94,22 +94,22 @@ public class CachedChunkBiomeResolver implements BiomeResolver {
+ 		return biomeSet.size();
+ 	}
+ 
+-	private void fillUpscaledBiomes(final PalettedContainer<Holder<Biome>> newBiomes, final int minX, final int minY, final int minZ) {
+-		int minQuartYBelowSection = QuartPos.fromBlock(minY) - this.minQuartY - 1;
++	private void fillUpscaledBiomes(final PalettedContainer<Holder<Biome>> newBiomes, final long minX, final long minY, final long minZ) {
++		long minQuartYBelowSection = QuartPos.fromBlock(minY) - this.minQuartY - 1;
+ 
+ 		for (int quartX = 0; quartX < 5; quartX++) {
+-			int fromX = getInterpolationCellStart(quartX);
+-			int toX = getInterpolationCellEnd(quartX);
++			long fromX = getInterpolationCellStart(quartX);
++			long toX = getInterpolationCellEnd(quartX);
+ 
+ 			for (int quartZ = 0; quartZ < 5; quartZ++) {
+-				int fromZ = getInterpolationCellStart(quartZ);
+-				int toZ = getInterpolationCellEnd(quartZ);
++				long fromZ = getInterpolationCellStart(quartZ);
++				long toZ = getInterpolationCellEnd(quartZ);
+ 
+ 				for (int quartY = 0; quartY < 5; quartY++) {
+-					int fromY = getInterpolationCellStart(quartY);
+-					int toY = getInterpolationCellEnd(quartY);
++					long fromY = getInterpolationCellStart(quartY);
++					long toY = getInterpolationCellEnd(quartY);
+ 					if (this.isUniformCell(quartX, minQuartYBelowSection + quartY, quartZ)) {
+-						newBiomes.fillUnchecked(fromX, fromY, fromZ, toX, toY, toZ, this.getNoiseBiome(quartX, minQuartYBelowSection + quartY, quartZ));
++						newBiomes.fillUnchecked(Math.toIntExact(fromX), Math.toIntExact(fromY), Math.toIntExact(fromZ), Math.toIntExact(toX), Math.toIntExact(toY), Math.toIntExact(toZ), this.getNoiseBiome(quartX, minQuartYBelowSection + quartY, quartZ));
+ 					} else {
+ 						this.fillWithQuery(newBiomes, minX, minY, minZ, fromX, fromY, fromZ, toX, toZ, toY);
+ 					}
+@@ -118,15 +118,15 @@ public class CachedChunkBiomeResolver implements BiomeResolver {
+ 		}
+ 	}
+ 
+-	private static int getInterpolationCellEnd(final int quart) {
++	private static long getInterpolationCellEnd(final int quart) {
+ 		return Math.min(QuartPos.toBlock(quart) + 2, 16) - 1;
+ 	}
+ 
+-	private static int getInterpolationCellStart(final int quart) {
++	private static long getInterpolationCellStart(final int quart) {
+ 		return Math.max(QuartPos.toBlock(quart) - 2, 0);
+ 	}
+ 
+-	private boolean isUniformCell(final int quartX, final int quartY, final int quartZ) {
++	private boolean isUniformCell(final int quartX, final long quartY, final int quartZ) {
+ 		Holder<Biome> firstBiome = this.getNoiseBiome(quartX, quartY, quartZ);
+ 		return firstBiome.equals(this.getNoiseBiome(quartX, quartY, quartZ + 1))
+ 			&& firstBiome.equals(this.getNoiseBiome(quartX, quartY + 1, quartZ))
+@@ -139,33 +139,33 @@ public class CachedChunkBiomeResolver implements BiomeResolver {
+ 
+ 	private void fillWithQuery(
+ 		final PalettedContainer<Holder<Biome>> newBiomes,
+-		final int offsetX,
+-		final int offsetY,
+-		final int offsetZ,
+-		final int fromX,
+-		final int fromY,
+-		final int fromZ,
+-		final int toX,
+-		final int toZ,
+-		final int toY
++		final long offsetX,
++		final long offsetY,
++		final long offsetZ,
++		final long fromX,
++		final long fromY,
++		final long fromZ,
++		final long toX,
++		final long toZ,
++		final long toY
+ 	) {
+-		for (int x = fromX; x <= toX; x++) {
+-			for (int z = fromZ; z <= toZ; z++) {
+-				for (int y = fromY; y <= toY; y++) {
+-					newBiomes.setUnchecked(x, y, z, this.getBiome(offsetX + x, offsetY + y, offsetZ + z));
++		for (long x = fromX; x <= toX; x++) {
++			for (long z = fromZ; z <= toZ; z++) {
++				for (long y = fromY; y <= toY; y++) {
++					newBiomes.setUnchecked(Math.toIntExact(x), Math.toIntExact(y), Math.toIntExact(z), this.getBiome(offsetX + x, offsetY + y, offsetZ + z));
+ 				}
+ 			}
+ 		}
+ 	}
+ 
+ 	@Override
+-	public Holder<Biome> getBiome(final int x, final int y, final int z) {
+-		int absX = x - 2;
+-		int absY = y - 2;
+-		int absZ = z - 2;
+-		int parentX = (absX >> 2) - this.minQuartX;
+-		int parentY = (absY >> 2) - this.minQuartY;
+-		int parentZ = (absZ >> 2) - this.minQuartZ;
++	public Holder<Biome> getBiome(final long x, final long y, final long z) {
++		long absX = x - 2;
++		long absY = y - 2;
++		long absZ = z - 2;
++		long parentX = (absX >> 2) - this.minQuartX;
++		long parentY = (absY >> 2) - this.minQuartY;
++		long parentZ = (absZ >> 2) - this.minQuartZ;
+ 		double fractX = (absX & 3) / 4.0;
+ 		double fractY = (absY & 3) / 4.0;
+ 		double fractZ = (absZ & 3) / 4.0;
+@@ -176,9 +176,9 @@ public class CachedChunkBiomeResolver implements BiomeResolver {
+ 			boolean xEven = (i & 4) == 0;
+ 			boolean yEven = (i & 2) == 0;
+ 			boolean zEven = (i & 1) == 0;
+-			int cornerX = xEven ? parentX : parentX + 1;
+-			int cornerY = yEven ? parentY : parentY + 1;
+-			int cornerZ = zEven ? parentZ : parentZ + 1;
++			long cornerX = xEven ? parentX : parentX + 1;
++			long cornerY = yEven ? parentY : parentY + 1;
++			long cornerZ = zEven ? parentZ : parentZ + 1;
+ 			double distanceX = xEven ? fractX : fractX - 1.0;
+ 			double distanceY = yEven ? fractY : fractY - 1.0;
+ 			double distanceZ = zEven ? fractZ : fractZ - 1.0;
+@@ -189,9 +189,9 @@ public class CachedChunkBiomeResolver implements BiomeResolver {
+ 			}
+ 		}
+ 
+-		int biomeX = (minI & 4) == 0 ? parentX : parentX + 1;
+-		int biomeY = (minI & 2) == 0 ? parentY : parentY + 1;
+-		int biomeZ = (minI & 1) == 0 ? parentZ : parentZ + 1;
++		long biomeX = (minI & 4) == 0 ? parentX : parentX + 1;
++		long biomeY = (minI & 2) == 0 ? parentY : parentY + 1;
++		long biomeZ = (minI & 1) == 0 ? parentZ : parentZ + 1;
+ 		return this.getNoiseBiome(biomeX, biomeY, biomeZ);
+ 	}
+ 

@@ -24,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
 import io.github.leanderk007.deepworld.DeepWorld;
@@ -55,6 +56,9 @@ public abstract class MinecraftServerImportMixin {
 	@Shadow
 	public abstract DataFixer getFixerUpper();
 
+	@Shadow
+	public abstract WorldGenSettings getWorldGenSettings();
+
 	@Inject(method = "createLevels()V", at = @At("HEAD"))
 	private void deepworld$importVanillaWorld(CallbackInfo ci) {
 		Path root = this.storageSource.getLevelDirectory().path();
@@ -65,7 +69,7 @@ public abstract class MinecraftServerImportMixin {
 			}
 			DeepWorld.LOGGER.info(gate.message());
 			WorldMarkerGate.beginImport(root, DeepWorld.modVersion(), LocalDate.now());
-			VanillaImport.run(this.storageSource, this.registryAccess(), this.getFixerUpper());
+			VanillaImport.run(this.storageSource, this.registryAccess(), this.getFixerUpper(), this.getWorldGenSettings().options().seed());
 			WorldMarkerGate.finishImport(root);
 		} catch (IOException e) {
 			String message = "Could not convert the vanilla world in '" + root.getFileName() + "' into DeepWorld's storage: "

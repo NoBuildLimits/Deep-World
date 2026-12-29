@@ -1,0 +1,28 @@
+--- a/net/minecraft/world/level/levelgen/RetroGen.java
++++ b/net/minecraft/world/level/levelgen/RetroGen.java
+@@ -40,12 +40,12 @@ public final class RetroGen {
+ 	);
+ 	public static final LevelHeightAccessor UPGRADE_HEIGHT_ACCESSOR = new LevelHeightAccessor() {
+ 		@Override
+-		public int getHeight() {
++		public long getHeight() {
+ 			return 64;
+ 		}
+ 
+ 		@Override
+-		public int getMinY() {
++		public long getMinY() {
+ 			return -64;
+ 		}
+ 	};
+@@ -74,8 +74,8 @@ public final class RetroGen {
+ 
+ 	public void applyBedrockMask(final ProtoChunk chunk) {
+ 		LevelHeightAccessor heightAccessor = chunk.getHeightAccessorForGeneration();
+-		int minY = heightAccessor.getMinY();
+-		int maxY = heightAccessor.getMaxY();
++		long minY = heightAccessor.getMinY();
++		long maxY = heightAccessor.getMaxY();
+ 
+ 		for (int x = 0; x < 16; x++) {
+ 			for (int z = 0; z < 16; z++) {

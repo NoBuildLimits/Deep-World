@@ -1,15 +1,15 @@
 --- a/net/minecraft/world/level/levelgen/heightproviders/TrapezoidHeight.java
 +++ b/net/minecraft/world/level/levelgen/heightproviders/TrapezoidHeight.java
-@@ -39,22 +39,22 @@ public class TrapezoidHeight extends HeightProvider {
+@@ -38,22 +38,22 @@ public class TrapezoidHeight extends HeightProvider {
  	}
  
  	@Override
--	public int sample(final RandomSource random, final WorldGenerationContext context) {
--		int min = this.minInclusive.resolveY(context);
--		int max = this.maxInclusive.resolveY(context);
-+	public long sample(final RandomSource random, final WorldGenerationContext context) {
-+		long min = this.minInclusive.resolveY(context);
-+		long max = this.maxInclusive.resolveY(context);
+-	public int sample(final RandomSource random, final VerticalAnchor.Context anchorContext) {
+-		int min = this.minInclusive.resolveY(anchorContext);
+-		int max = this.maxInclusive.resolveY(anchorContext);
++	public long sample(final RandomSource random, final VerticalAnchor.Context anchorContext) {
++		long min = this.minInclusive.resolveY(anchorContext);
++		long max = this.maxInclusive.resolveY(anchorContext);
  		if (min > max) {
  			LOGGER.warn("Empty height range: {}", this);
  			return min;

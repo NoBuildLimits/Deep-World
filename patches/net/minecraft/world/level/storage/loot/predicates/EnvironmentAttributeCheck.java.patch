@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/storage/loot/predicates/EnvironmentAttributeCheck.java
 +++ b/net/minecraft/world/level/storage/loot/predicates/EnvironmentAttributeCheck.java
-@@ -18,7 +18,7 @@ public record EnvironmentAttributeCheck<Value>(EnvironmentAttribute<Value> attri
+@@ -19,7 +19,7 @@ public record EnvironmentAttributeCheck<Value>(EnvironmentAttribute<Value> attri
  
  	@Override
  	public MapCodec<EnvironmentAttributeCheck<Value>> codec() {

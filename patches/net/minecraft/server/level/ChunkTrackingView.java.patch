@@ -29,13 +29,28 @@
  						boolean saw = last.contains(x, z);
  						boolean sees = next.contains(x, z);
  						if (saw != sees) {
-@@ -52,24 +52,24 @@ public interface ChunkTrackingView {
+@@ -52,16 +52,16 @@ public interface ChunkTrackingView {
  		return this.contains(pos.x(), pos.z());
  	}
  
 -	default boolean contains(final int x, final int z) {
 +	default boolean contains(final long x, final long z) {
  		return this.contains(x, z, true);
+ 	}
+ 
+-	default boolean containsChunkAround(final int chunkX, final int chunkZ, final int radius) {
++	default boolean containsChunkAround(final long chunkX, final long chunkZ, final int radius) {
+ 		return this.containsChunkAround(chunkX, chunkZ, radius, radius, radius, radius);
+ 	}
+ 
+ 	default boolean containsChunkAround(
+-		final int chunkX, final int chunkZ, final int negativeXOffset, final int xOffset, final int negativeZOffset, final int zOffset
++		final long chunkX, final long chunkZ, final int negativeXOffset, final int xOffset, final int negativeZOffset, final int zOffset
+ 	) {
+ 		for (int dx = -negativeXOffset; dx <= xOffset; dx++) {
+ 			for (int dz = -negativeZOffset; dz <= zOffset; dz++) {
+@@ -74,20 +74,20 @@ public interface ChunkTrackingView {
+ 		return false;
  	}
  
 -	boolean contains(int chunkX, int chunkZ, boolean includeNeighbors);
@@ -59,7 +74,7 @@
  	) {
  		int bufferRange = includeNeighbors ? 2 : 1;
  		long deltaX = Math.max(0, Math.abs(chunkX - centerX) - bufferRange);
-@@ -80,19 +80,19 @@ public interface ChunkTrackingView {
+@@ -98,19 +98,19 @@ public interface ChunkTrackingView {
  	}
  
  	record Positioned(ChunkPos center, int viewDistance) implements ChunkTrackingView {
@@ -83,7 +98,7 @@
  			return this.center.z() + this.viewDistance + 1;
  		}
  
-@@ -102,14 +102,14 @@ public interface ChunkTrackingView {
+@@ -120,14 +120,14 @@ public interface ChunkTrackingView {
  		}
  
  		@Override

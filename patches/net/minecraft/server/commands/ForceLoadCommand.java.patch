@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/commands/ForceLoadCommand.java
 +++ b/net/minecraft/server/commands/ForceLoadCommand.java
-@@ -5,55 +5,74 @@ import com.mojang.brigadier.CommandDispatcher;
+@@ -5,56 +5,75 @@ import com.mojang.brigadier.CommandDispatcher;
  import com.mojang.brigadier.exceptions.CommandSyntaxException;
  import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
  import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -8,6 +8,7 @@
 +import io.github.leanderk007.deepworld.core.chunk.ForceLoadArea;
  import it.unimi.dsi.fastutil.longs.LongSet;
 +import java.util.List;
+ import net.minecraft.commands.CommandPermissionLevels;
  import net.minecraft.commands.CommandSourceStack;
  import net.minecraft.commands.Commands;
  import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -98,7 +99,7 @@
  		)
  	);
  
-@@ -64,22 +83,22 @@ public class ForceLoadCommand {
+@@ -65,22 +84,22 @@ public class ForceLoadCommand {
  				.then(
  					Commands.literal("add")
  						.then(
@@ -129,7 +130,7 @@
  								)
  						)
  						.then(Commands.literal("all").executes(c -> removeAll(c.getSource())))
-@@ -87,97 +106,115 @@ public class ForceLoadCommand {
+@@ -88,97 +107,115 @@ public class ForceLoadCommand {
  				.then(
  					Commands.literal("query")
  						.executes(c -> listForceLoad(c.getSource()))

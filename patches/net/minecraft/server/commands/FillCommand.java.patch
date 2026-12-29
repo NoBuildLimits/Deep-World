@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/commands/FillCommand.java
 +++ b/net/minecraft/server/commands/FillCommand.java
-@@ -138,7 +138,7 @@ public class FillCommand {
+@@ -135,7 +135,7 @@ public class FillCommand {
  		final @Nullable Predicate<BlockInWorld> predicate,
  		final boolean strict
  	) throws CommandSyntaxException {

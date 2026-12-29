@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry.java
 +++ b/net/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry.java
 @@ -20,10 +20,10 @@ public class EuclideanGameEventListenerRegistry implements GameEventListenerRegi
- 	private final List<GameEventListener> listenersToAdd = Lists.newArrayList();
+ 	private final List<GameEventListener> listenersToAdd = new ArrayList<>();
  	private boolean processing;
  	private final ServerLevel level;
 -	private final int sectionY;

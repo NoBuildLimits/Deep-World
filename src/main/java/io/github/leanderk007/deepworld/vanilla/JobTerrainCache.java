@@ -22,9 +22,12 @@ import it.unimi.dsi.fastutil.shorts.ShortList;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -98,7 +101,7 @@ public final class JobTerrainCache {
 	}
 
 	/**
-	 * A new copy of X/Z {@code key}'s proto data at {@code stage} ({@link ChunkStatus#BIOMES} or
+	 * A new copy of X/Z {@code key}'s proto data at {@code stage} ({@link ChunkStatus#NOISE_BIOMES} or
 	 * {@link ChunkStatus#TERRAIN}), without structure starts or references, or {@code null} if the cache has none (or only
 	 * verifies).
 	 */
@@ -179,8 +182,9 @@ public final class JobTerrainCache {
 	}
 
 	/**
-	 * A copy of the proto data of {@code source} that shares nothing with it: the sections of its dense window (blocks and biomes),
-	 * heightmaps, post-processing marks, block and fluid ticks and status. Structure starts and references are left
+	 * A copy of the proto data of {@code source} that shares nothing with it but its noise biomes, which nothing changes once
+	 * they are made: the sections of its dense window (blocks and biomes), heightmaps, post-processing marks, block and
+	 * fluid ticks and status. Structure starts and references are left
 	 * out. {@code null} for a chunk that holds what this does not copy: block entities, entities, blending or retrogen
 	 * data, or a cube outside its dense window. Read-only on {@code source}.
 	 *
@@ -189,7 +193,7 @@ public final class JobTerrainCache {
 	 */
 	static @Nullable ProtoChunk copy(ProtoChunk source, LevelHeightAccessor level, PalettedContainerFactory containerFactory) {
 		if (!source.getBlockEntities().isEmpty() || !source.getBlockEntityNbts().isEmpty() || !source.getEntities().isEmpty()
-				|| source.getBlendingData() != null || source.getBelowZeroRetrogen() != null) {
+				|| source.getBlendingData() != null || source.getRetroGen() != null) {
 			return null;
 		}
 		// The dense window: the sections the job generates, lowest first.
@@ -208,6 +212,8 @@ public final class JobTerrainCache {
 		ProtoChunkTicks<Fluid> fluidTicks = ProtoChunkTicks.load(((ProtoChunkTicks<Fluid>) source.getFluidTicks()).scheduledTicks());
 		ProtoChunk copy = new ProtoChunk(source.getPos(), UpgradeData.EMPTY, copies, blockTicks, fluidTicks, level, containerFactory, null);
 		copy.setPersistedStatus(source.getPersistedStatus());
+		// The biomes of the X/Zs around it are blended with these, also once it has terrain.
+		copy.setNoiseBiomeChunk(source.getNoiseBiomeChunk());
 		for (Map.Entry<Heightmap.Types, Heightmap> heightmap : source.getHeightmaps()) {
 			copy.getOrCreateHeightmapUnprimed(heightmap.getKey()).copySurfaceFrom(heightmap.getValue());
 		}
@@ -237,6 +243,13 @@ public final class JobTerrainCache {
 			for (LevelChunkSection section : sections) {
 				section.write(out);
 			}
+			for (int i = 0; i < sections.length; i++) {
+				PalettedContainerRO<Holder<Biome>> noiseBiomes = noiseBiomes(chunk, i);
+				out.writeBoolean(noiseBiomes != null);
+				if (noiseBiomes != null) {
+					noiseBiomes.write(out);
+				}
+			}
 			out.writeByteArray(surfaceIndex(chunk));
 			ShortList[] postProcessing = chunk.getPostProcessing();
 			out.writeVarInt(postProcessing.length);
@@ -260,10 +273,16 @@ public final class JobTerrainCache {
 
 	private static long sizeOf(ProtoChunk chunk) {
 		long size = ENTRY_OVERHEAD;
-		for (LevelChunkSection section : chunk.getSections()) {
-			size += SECTION_OVERHEAD + section.getSerializedSize();
+		LevelChunkSection[] sections = chunk.getSections();
+		for (int i = 0; i < sections.length; i++) {
+			PalettedContainerRO<Holder<Biome>> noiseBiomes = noiseBiomes(chunk, i);
+			size += SECTION_OVERHEAD + sections[i].getSerializedSize() + (noiseBiomes == null ? 0 : noiseBiomes.getSerializedSize());
 		}
 		return size + surfaceIndex(chunk).length;
+	}
+
+	private static @Nullable PalettedContainerRO<Holder<Biome>> noiseBiomes(ProtoChunk chunk, int sectionIndex) {
+		return chunk.getNoiseBiomeChunk() == null ? null : chunk.getNoiseBiomeChunk().getSection(chunk.getSectionYFromSectionIndex(sectionIndex));
 	}
 
 	/** The stored form of {@code chunk}'s surface index, every kind in one (everything-cubic step 15), from copies of its heightmaps. */

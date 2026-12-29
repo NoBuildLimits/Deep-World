@@ -1,0 +1,83 @@
+--- a/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
++++ b/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
+@@ -55,12 +55,12 @@ public class ChunkTerrainBuilder {
+ 
+ 		try {
+ 			for (int x = 0; x < volume.sizeX(); x++) {
+-				int blockX = volume.blockX(x);
++				long blockX = volume.blockX(x);
+ 
+ 				for (int z = 0; z < volume.sizeZ(); z++) {
+-					int blockZ = volume.blockZ(z);
++					long blockZ = volume.blockZ(z);
+ 					NoiseColumn column = noiseChunk.prepareColumn(x, z);
+-					int initialHeight = column.topBlockY() + 1;
++					long initialHeight = column.topBlockY() + 1;
+ 					Holder<Biome> surfaceBiome = chunk.getBiome(blockX, initialHeight, blockZ);
+ 					if (surfaceBiome.is(Biomes.ERODED_BADLANDS)) {
+ 						this.surfaceExtensions.extendErodedBadlands(column, blockX, blockZ);
+@@ -81,7 +81,7 @@ public class ChunkTerrainBuilder {
+ 		}
+ 	}
+ 
+-	private BlockColumn createBlockColumn(final ChunkAccess chunk, final int blockX, final int blockZ, final CarvingMask.@Nullable Column carvingColumn) {
++	private BlockColumn createBlockColumn(final ChunkAccess chunk, final long blockX, final long blockZ, final CarvingMask.@Nullable Column carvingColumn) {
+ 		final LevelHeightAccessor generationHeight = chunk.getHeightAccessorForGeneration();
+ 		final int localX = SectionPos.sectionRelative(blockX);
+ 		final int localZ = SectionPos.sectionRelative(blockZ);
+@@ -89,12 +89,12 @@ public class ChunkTerrainBuilder {
+ 			private final BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos().set(blockX, 0, blockZ);
+ 
+ 			@Override
+-			public BlockState getBlock(final int blockY) {
++			public BlockState getBlock(final long blockY) {
+ 				return chunk.getBlockState(this.mutablePos.setY(blockY));
+ 			}
+ 
+ 			@Override
+-			public void setBlock(final int blockY, final BlockState state) {
++			public void setBlock(final long blockY, final BlockState state) {
+ 				if (!generationHeight.isOutsideBuildHeight(blockY)) {
+ 					if (carvingColumn == null || !carvingColumn.isCarved(blockY)) {
+ 						ChunkTerrainBuilder.setBlock(chunk, localX, blockY, localZ, state);
+@@ -111,8 +111,8 @@ public class ChunkTerrainBuilder {
+ 	public void fillColumn(
+ 		final ChunkAccess chunk,
+ 		final NoiseColumn column,
+-		final int blockX,
+-		final int blockZ,
++		final long blockX,
++		final long blockZ,
+ 		final CarvingMask.@Nullable Column carvingColumn,
+ 		final Aquifer aquifer
+ 	) {
+@@ -120,16 +120,16 @@ public class ChunkTerrainBuilder {
+ 		int localX = SectionPos.sectionRelative(blockX);
+ 		int localZ = SectionPos.sectionRelative(blockZ);
+ 		LevelHeightAccessor heightAccessor = chunk.getHeightAccessorForGeneration();
+-		int minGenerationY = heightAccessor.getMinY();
+-		int maxGenerationY = heightAccessor.getMaxY();
++		long minGenerationY = heightAccessor.getMinY();
++		long maxGenerationY = heightAccessor.getMaxY();
+ 		this.ruleContext.updateXZ(blockX, blockZ, column.surfaceGradientX(), column.surfaceGradientZ());
+ 		int solidAboveDepth = 0;
+-		int fluidHeight = Integer.MIN_VALUE;
++		long fluidHeight = Integer.MIN_VALUE;
+ 		int nextCeilingY = Integer.MAX_VALUE;
+ 		boolean carvedTopBlock = false;
+ 
+ 		for (int y = column.topIndexY(); y >= 0; y--) {
+-			int blockY = column.blockY(y);
++			long blockY = column.blockY(y);
+ 			boolean inReplaceableRange = blockY >= minGenerationY && blockY <= maxGenerationY;
+ 			mutablePos.setY(blockY);
+ 			boolean carved = carvingColumn != null && carvingColumn.isCarved(blockY);
+@@ -198,7 +198,7 @@ public class ChunkTerrainBuilder {
+ 		}
+ 	}
+ 
+-	private static void setBlock(final ChunkAccess chunk, final int x, final int blockY, final int z, final BlockState block) {
++	private static void setBlock(final ChunkAccess chunk, final int x, final long blockY, final int z, final BlockState block) {
+ 		LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(blockY));
+ 		section.setBlockState(x, SectionPos.sectionRelative(blockY), z, block, false);
+ 	}

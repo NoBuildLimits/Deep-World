@@ -33,11 +33,11 @@
 -			int maxY = Math.min(volume.sizeY() - 1, Math.floorDiv(this.affectedBox.maxY() - volume.minBlockY(), volume.stepBlockY()));
 -			int maxZ = Math.min(volume.sizeZ() - 1, Math.floorDiv(this.affectedBox.maxZ() - volume.minBlockZ(), volume.stepBlockZ()));
 -
--			for (int z = minZ; z <= maxZ; z++) {
--				int blockZ = volume.blockZ(z);
+-			for (int x = minX; x <= maxX; x++) {
+-				int blockX = volume.blockX(x);
 -
--				for (int x = minX; x <= maxX; x++) {
--					int blockX = volume.blockX(x);
+-				for (int z = minZ; z <= maxZ; z++) {
+-					int blockZ = volume.blockZ(z);
 -
 -					for (int y = minY; y <= maxY; y++) {
 -						int index = volume.indexUnchecked(x, y, z);
@@ -49,11 +49,11 @@
 +			long maxY = Math.min(volume.sizeY() - 1, Math.floorDiv(this.affectedBox.maxY() - volume.minBlockY(), volume.stepBlockY()));
 +			long maxZ = Math.min(volume.sizeZ() - 1, Math.floorDiv(this.affectedBox.maxZ() - volume.minBlockZ(), volume.stepBlockZ()));
 +
-+			for (long z = minZ; z <= maxZ; z++) {
-+				long blockZ = volume.blockZ(z);
++			for (long x = minX; x <= maxX; x++) {
++				long blockX = volume.blockX(x);
 +
-+				for (long x = minX; x <= maxX; x++) {
-+					long blockX = volume.blockX(x);
++				for (long z = minZ; z <= maxZ; z++) {
++					long blockZ = volume.blockZ(z);
 +
 +					for (long y = minY; y <= maxY; y++) {
 +						int index = volume.indexUnchecked(Math.toIntExact(x), Math.toIntExact(y), Math.toIntExact(z));
@@ -61,7 +61,7 @@
  						outputBuffer.set(index, this.sampleValueUnchecked(blockX, blockY, blockZ));
  					}
  				}
-@@ -134,22 +134,22 @@ public class Beardifier implements DensitySampler {
+@@ -134,24 +134,24 @@ public class Beardifier implements DensitySampler {
  	}
  
  	@Override
@@ -73,8 +73,10 @@
 -	private float sampleValueUnchecked(final int blockX, final int blockY, final int blockZ) {
 +	private float sampleValueUnchecked(final long blockX, final long blockY, final long blockZ) {
  		float noiseValue = 0.0F;
+ 		int piecesSize = this.pieces.size();
  
- 		for (Beardifier.Rigid rigid : this.pieces) {
+ 		for (int i = 0; i < piecesSize; i++) {
+ 			Beardifier.Rigid rigid = this.pieces.get(i);
  			BoundingBox box = rigid.box();
 -			int groundLevelDelta = rigid.groundLevelDelta();
 -			int dx = Math.max(0, Math.max(box.minX() - blockX, blockX - box.maxX()));
@@ -92,10 +94,10 @@
  				case NONE -> 0;
  				case BURY, BEARD_THIN -> dyToGround;
  				case BEARD_BOX -> Math.max(0, Math.max(groundY - blockY, blockY - box.maxY()));
-@@ -165,9 +165,9 @@ public class Beardifier implements DensitySampler {
- 		}
+@@ -170,9 +170,9 @@ public class Beardifier implements DensitySampler {
  
- 		for (JigsawJunction junction : this.junctions) {
+ 		for (int i = 0; i < junctionsSize; i++) {
+ 			JigsawJunction junction = this.junctions.get(i);
 -			int dx = blockX - junction.getSourceX();
 -			int dy = blockY - junction.getSourceGroundY();
 -			int dz = blockZ - junction.getSourceZ();
@@ -105,7 +107,7 @@
  			noiseValue += getBeardContribution(dx, dy, dz, dy) * 0.4F;
  		}
  
-@@ -179,21 +179,21 @@ public class Beardifier implements DensitySampler {
+@@ -184,21 +184,21 @@ public class Beardifier implements DensitySampler {
  		return distanceSq >= 36.0F ? 0.0F : 1.0F - Mth.sqrt(distanceSq) / 6.0F;
  	}
  
@@ -133,7 +135,7 @@
  		return xi >= 0 && xi < 24;
  	}
  
-@@ -207,6 +207,6 @@ public class Beardifier implements DensitySampler {
+@@ -212,6 +212,6 @@ public class Beardifier implements DensitySampler {
  	}
  
  	@VisibleForTesting

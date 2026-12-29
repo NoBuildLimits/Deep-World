@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/TracyProfiledFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/TracyProfiledFunction.java
+@@ -41,7 +41,7 @@ public record TracyProfiledFunction(String name, DensityFunction function) imple
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			try (Zone var5 = TracyClient.beginZone(this.name, false)) {
+ 				return this.sampler.sampleValue(context, blockX, blockY, blockZ);
+ 			}

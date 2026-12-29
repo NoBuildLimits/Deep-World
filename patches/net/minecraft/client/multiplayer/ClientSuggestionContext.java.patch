@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/multiplayer/ClientSuggestionContext.java
++++ b/net/minecraft/client/multiplayer/ClientSuggestionContext.java
+@@ -143,8 +143,8 @@ public class ClientSuggestionContext implements SuggestionContext {
+ 		return String.format(Locale.ROOT, "%.2f", value);
+ 	}
+ 
+-	private static String prettyPrint(final int value) {
+-		return Integer.toString(value);
++	private static String prettyPrint(final long value) {
++		return Long.toString(value);
+ 	}
+ 
+ 	@Override

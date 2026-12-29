@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/chunk/ProtoChunk.java
 +++ b/net/minecraft/world/level/chunk/ProtoChunk.java
-@@ -34,7 +34,7 @@ import net.minecraft.world.level.material.Fluid;
+@@ -36,7 +36,7 @@ import net.minecraft.world.level.material.Fluid;
  import net.minecraft.world.level.material.FluidState;
  import net.minecraft.world.level.material.Fluids;
  import net.minecraft.world.level.storage.TagValueOutput;
@@ -9,7 +9,7 @@
  import net.minecraft.world.ticks.ProtoChunkTicks;
  import net.minecraft.world.ticks.TickContainerAccess;
  import org.jspecify.annotations.Nullable;
-@@ -91,31 +91,31 @@ public class ProtoChunk extends ChunkAccess {
+@@ -94,31 +94,31 @@ public class ProtoChunk extends ChunkAccess {
  
  	@Override
  	public BlockState getBlockState(final BlockPos pos) {
@@ -48,7 +48,7 @@
  		if (this.isOutsideBuildHeight(y)) {
  			return Blocks.VOID_AIR.defaultBlockState();
  		}
-@@ -131,15 +131,21 @@ public class ProtoChunk extends ChunkAccess {
+@@ -134,15 +134,21 @@ public class ProtoChunk extends ChunkAccess {
  		int localY = SectionPos.sectionRelative(y);
  		int localZ = SectionPos.sectionRelative(z);
  		BlockState oldState = section.setBlockState(localX, localY, localZ, state);
@@ -73,21 +73,24 @@
  			}
  		}
  
-@@ -225,11 +231,12 @@ public class ProtoChunk extends ChunkAccess {
- 			this.setBelowZeroRetrogen(null);
- 		}
+@@ -224,6 +230,7 @@ public class ProtoChunk extends ChunkAccess {
  
+ 	public void setPersistedStatus(final ChunkStatus status) {
+ 		this.status = status;
 +		// A generation step changes the generated range's blocks without marking them: every cube counts as changed (Step 1.3).
  		this.markUnsaved();
  	}
  
+@@ -242,7 +249,7 @@ public class ProtoChunk extends ChunkAccess {
+ 	}
+ 
  	@Override
--	public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
-+	public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+-	public Holder<Biome> getBiome(final int x, final int y, final int z) {
++	public Holder<Biome> getBiome(final long x, final long y, final long z) {
  		if (this.getHighestGeneratedStatus().isOrAfter(ChunkStatus.BIOMES)) {
- 			return super.getNoiseBiome(quartX, quartY, quartZ);
+ 			return super.getBiome(x, y, z);
  		} else {
-@@ -238,19 +245,19 @@ public class ProtoChunk extends ChunkAccess {
+@@ -251,19 +258,19 @@ public class ProtoChunk extends ChunkAccess {
  	}
  
  	public static short packOffsetCoordinates(final BlockPos pos) {
@@ -117,8 +120,8 @@
  		return new BlockPos(posX, posY, posZ);
  	}
  
-@@ -295,15 +302,16 @@ public class ProtoChunk extends ChunkAccess {
- 		return this.belowZeroRetrogen;
+@@ -308,15 +315,16 @@ public class ProtoChunk extends ChunkAccess {
+ 		return this.retroGen;
  	}
  
 -	private static <T> LevelChunkTicks<T> unpackTicks(final ProtoChunkTicks<T> ticks) {

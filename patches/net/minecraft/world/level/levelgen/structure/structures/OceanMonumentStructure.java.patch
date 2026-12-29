@@ -9,7 +9,7 @@
 +		long offsetX = context.chunkPos().getBlockX(9);
 +		long offsetZ = context.chunkPos().getBlockZ(9);
  
- 		for (Holder<Biome> biome : context.biomeResolver().getBiomesWithin(offsetX, context.chunkGenerator().getSeaLevel(), offsetZ, 29)) {
+ 		for (Holder<Biome> biome : context.noiseBiomeResolver().getBiomesWithin(offsetX, context.chunkGenerator().getSeaLevel(), offsetZ, 29)) {
  			if (!biome.is(BiomeTags.REQUIRED_OCEAN_MONUMENT_SURROUNDING)) {
 @@ -41,8 +41,8 @@ public class OceanMonumentStructure extends Structure {
  	}
@@ -22,9 +22,9 @@
  		Direction orientation = Direction.Plane.HORIZONTAL.getRandomDirection(random);
  		return new OceanMonumentPieces.MonumentBuilding(random, west, north, orientation);
  	}
-@@ -60,8 +60,8 @@ public class OceanMonumentStructure extends Structure {
+@@ -56,8 +56,8 @@ public class OceanMonumentStructure extends Structure {
  		random.setLargeFeatureSeed(seed, chunkPos.x(), chunkPos.z());
- 		StructurePiece oldTopPiece = savedPieces.pieces().get(0);
+ 		StructurePiece oldTopPiece = savedPieces.pieces().getFirst();
  		BoundingBox oldBoundingBox = oldTopPiece.getBoundingBox();
 -		int west = oldBoundingBox.minX();
 -		int north = oldBoundingBox.minZ();

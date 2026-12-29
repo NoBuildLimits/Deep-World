@@ -1,6 +1,6 @@
 --- a/net/minecraft/data/recipes/packs/VanillaRecipeProvider.java
 +++ b/net/minecraft/data/recipes/packs/VanillaRecipeProvider.java
-@@ -94,7 +94,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
+@@ -93,7 +93,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
  	}
  
  	@Override

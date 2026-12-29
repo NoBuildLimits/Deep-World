@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/item/consume_effects/TeleportRandomlyConsumeEffect.java
 +++ b/net/minecraft/world/item/consume_effects/TeleportRandomlyConsumeEffect.java
-@@ -48,12 +48,26 @@ public record TeleportRandomlyConsumeEffect(float diameter, boolean directionalP
+@@ -47,12 +47,26 @@ public record TeleportRandomlyConsumeEffect(float diameter, boolean directionalP
  		return ConsumeEffect.Type.TELEPORT_RANDOMLY;
  	}
  
@@ -22,13 +22,13 @@
  	public boolean apply(final Level level, final ItemStack stack, final LivingEntity user) {
  		for (int attempt = 0; attempt < 16; attempt++) {
  			double xx = user.getX() + (user.getRandom().nextDouble() - 0.5) * this.diameter;
- 			double yy = Mth.clamp(
+ 			double yy = Math.clamp(
 -				user.getY() + (user.getRandom().nextDouble() - 0.5) * this.diameter, level.getMinY(), level.getMinY() + ((ServerLevel)level).getLogicalHeight() - 1
 +				user.getY() + (user.getRandom().nextDouble() - 0.5) * this.diameter, (double)teleportMinY(level, user), (double)teleportMaxY(level, user)
  			);
  			double zz = user.getZ() + (user.getRandom().nextDouble() - 0.5) * this.diameter;
  			if (user.isPassenger()) {
-@@ -77,7 +91,7 @@ public record TeleportRandomlyConsumeEffect(float diameter, boolean directionalP
+@@ -79,7 +93,7 @@ public record TeleportRandomlyConsumeEffect(float diameter, boolean directionalP
  				if (this.directionalParticles) {
  					BlockPos origin = BlockPos.containing(oldPos);
  					BlockPos target = user.blockPosition();

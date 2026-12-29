@@ -1,17 +1,17 @@
 --- a/net/minecraft/world/level/chunk/ImposterProtoChunk.java
 +++ b/net/minecraft/world/level/chunk/ImposterProtoChunk.java
-@@ -54,7 +54,9 @@ public class ImposterProtoChunk extends ProtoChunk {
+@@ -52,7 +52,9 @@ public class ImposterProtoChunk extends ProtoChunk {
  
  	@Override
  	public LevelChunkSection getSection(final int sectionIndex) {
--		return this.allowWrites ? this.wrapped.getSection(sectionIndex) : super.getSection(sectionIndex);
+-		return super.getSection(sectionIndex);
 +		// DeepWorld (everything-cubic step 8): the wrapped chunk's cube either way, as vanilla's super.getSection read it
 +		// through getSections(); the wrapped chunk has no array to index, so it is asked for the one cube.
 +		return this.wrapped.getSection(sectionIndex);
  	}
  
  	@Override
-@@ -88,6 +90,12 @@ public class ImposterProtoChunk extends ProtoChunk {
+@@ -77,6 +79,12 @@ public class ImposterProtoChunk extends ProtoChunk {
  		return this.wrapped.getSections();
  	}
  
@@ -24,22 +24,16 @@
  	@Override
  	public void setHeightmap(final Heightmap.Types key, final long[] data) {
  	}
-@@ -106,12 +114,12 @@ public class ImposterProtoChunk extends ProtoChunk {
+@@ -100,7 +108,7 @@ public class ImposterProtoChunk extends ProtoChunk {
  	}
  
  	@Override
--	public int getHeight(final Heightmap.Types type, final int x, final int z) {
-+	public long getHeight(final Heightmap.Types type, final long x, final long z) {
- 		return this.wrapped.getHeight(this.fixType(type), x, z);
+-	public Holder<Biome> getBiome(final int x, final int y, final int z) {
++	public Holder<Biome> getBiome(final long x, final long y, final long z) {
+ 		return this.wrapped.getBiome(x, y, z);
  	}
  
- 	@Override
--	public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
-+	public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
- 		return this.wrapped.getNoiseBiome(quartX, quartY, quartZ);
- 	}
- 
-@@ -161,6 +169,31 @@ public class ImposterProtoChunk extends ProtoChunk {
+@@ -150,6 +158,31 @@ public class ImposterProtoChunk extends ProtoChunk {
  		this.wrapped.markUnsaved();
  	}
  

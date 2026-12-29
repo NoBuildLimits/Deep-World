@@ -35,9 +35,9 @@ import java.util.function.ToLongFunction;
  * <p><b>What a job for target X/Z C does.</b> It runs vanilla's statuses
  * ({@link Stage}) in order. Each stage runs over the square of X/Z within
  * {@link Stage#radius()} of C, the radius vanilla's {@code ChunkPyramid}
- * requirements add up to: structure starts within 11, references and biomes
- * within 3, terrain (noise, surface, carvers) within 2, features within 1,
- * light within 1, spawning at C. Features run in {@link #featureOrder()}, one
+ * requirements add up to: structure starts within 11, references and noise
+ * biomes within 3, block biomes and terrain (noise, surface, carvers) within 2,
+ * features within 1, light within 1, spawning at C. Features run in {@link #featureOrder()}, one
  * after the other, each writing into its own 3×3. Then C's blocks are final
  * (vanilla: a chunk is full only when its whole 3×3 has run features), and
  * the job installs C's cubes; everything else the job built is thrown away.
@@ -139,13 +139,16 @@ public final class GenerationJobs {
 
 	/**
 	 * Vanilla's generation statuses as stages of a job, in order. The
-	 * requirements mirror {@code ChunkPyramid.GENERATION_PYRAMID} in 26.3:
+	 * requirements mirror vanilla's {@code ChunkPyramid.GENERATION_PYRAMID} in 26.4:
 	 * a stage runs at an X/Z only after the stage before it ran there, and
 	 * after each required stage ran at every X/Z within the given distance.
 	 */
 	public enum Stage {
 		STRUCTURE_STARTS(Status.STRUCTURE_STARTS),
 		STRUCTURE_REFERENCES(Status.STRUCTURE_REFERENCES),
+		/** One biome per 4×4×4 blocks. */
+		NOISE_BIOMES(null),
+		/** Every block's biome, blended from the noise biomes around it. */
 		BIOMES(null),
 		TERRAIN(null),
 		FEATURES(null),
@@ -177,11 +180,12 @@ public final class GenerationJobs {
 		static {
 			Map<Stage, Map<Stage, Integer>> requires = new EnumMap<>(Stage.class);
 			requires.put(STRUCTURE_REFERENCES, Map.of(STRUCTURE_STARTS, 8));
-			requires.put(BIOMES, Map.of(STRUCTURE_STARTS, 8));
-			requires.put(TERRAIN, Map.of(STRUCTURE_STARTS, 8, BIOMES, 1));
+			requires.put(NOISE_BIOMES, Map.of(STRUCTURE_STARTS, 8));
+			requires.put(BIOMES, Map.of(NOISE_BIOMES, 1));
+			requires.put(TERRAIN, Map.of(STRUCTURE_STARTS, 8));
 			requires.put(FEATURES, Map.of(STRUCTURE_STARTS, 8, TERRAIN, 1));
 			requires.put(LIGHT, Map.of(INITIALIZE_LIGHT, 1));
-			requires.put(SPAWN, Map.of(BIOMES, 1));
+			requires.put(SPAWN, Map.of(FEATURES, 1));
 			Stage[] stages = values();
 			// Requirements only point to earlier stages, so walking back from FULL
 			// sees every stage that needs this one before this one.

@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/level/levelgen/placement/PlacementContext.java
 +++ b/net/minecraft/world/level/levelgen/placement/PlacementContext.java
-@@ -20,7 +20,7 @@ public class PlacementContext extends WorldGenerationContext {
- 		this.topFeature = topFeature;
+@@ -13,7 +13,7 @@ public record PlacementContext(VerticalAnchor.Context verticalAnchorContext, Wor
+ 		this(VerticalAnchor.Context.from(generator, level), level, generator, topFeature);
  	}
  
 -	public int getHeight(final Heightmap.Types type, final int x, final int z) {
@@ -9,7 +9,7 @@
  		return this.level.getHeight(type, x, z);
  	}
  
-@@ -28,7 +28,7 @@ public class PlacementContext extends WorldGenerationContext {
+@@ -21,7 +21,7 @@ public record PlacementContext(VerticalAnchor.Context verticalAnchorContext, Wor
  		return this.level.getBlockState(pos);
  	}
  
@@ -17,4 +17,4 @@
 +	public long getMinY() {
  		return this.level.getMinY();
  	}
- 
+ }

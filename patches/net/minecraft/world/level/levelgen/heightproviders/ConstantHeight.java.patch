@@ -1,11 +1,11 @@
 --- a/net/minecraft/world/level/levelgen/heightproviders/ConstantHeight.java
 +++ b/net/minecraft/world/level/levelgen/heightproviders/ConstantHeight.java
-@@ -23,7 +23,7 @@ public class ConstantHeight extends HeightProvider {
+@@ -22,7 +22,7 @@ public class ConstantHeight extends HeightProvider {
  	}
  
  	@Override
--	public int sample(final RandomSource random, final WorldGenerationContext context) {
-+	public long sample(final RandomSource random, final WorldGenerationContext context) {
- 		return this.value.resolveY(context);
+-	public int sample(final RandomSource random, final VerticalAnchor.Context anchorContext) {
++	public long sample(final RandomSource random, final VerticalAnchor.Context anchorContext) {
+ 		return this.value.resolveY(anchorContext);
  	}
  

@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/LevelReader.java
 +++ b/net/minecraft/world/level/LevelReader.java
-@@ -28,14 +28,14 @@ import net.minecraft.world.phys.AABB;
+@@ -26,23 +26,23 @@ import net.minecraft.world.phys.AABB;
  import org.jspecify.annotations.Nullable;
  
  public interface LevelReader extends BlockAndLightGetter, CollisionGetter, SignalGetter, BiomeResolver {
@@ -19,8 +19,21 @@
  		return this.getHeight(type, pos.getX(), pos.getZ());
  	}
  
-@@ -48,22 +48,22 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
- 	}
+ 	default boolean anyHeightMatches(
+-		final Heightmap.Types type, final int minX, final int minZ, final int maxX, final int maxZ, final int requiredMinY, final int requiredMaxY
++		final Heightmap.Types type, final long minX, final long minZ, final long maxX, final long maxZ, final long requiredMinY, final long requiredMaxY
+ 	) {
+-		for (int xprobe = minX; xprobe <= maxX; xprobe++) {
+-			for (int zprobe = minZ; zprobe <= maxZ; zprobe++) {
+-				int height = this.getHeight(type, xprobe, zprobe);
++		for (long xprobe = minX; xprobe <= maxX; xprobe++) {
++			for (long zprobe = minZ; zprobe <= maxZ; zprobe++) {
++				long height = this.getHeight(type, xprobe, zprobe);
+ 				if (height >= requiredMinY && height <= requiredMaxY) {
+ 					return true;
+ 				}
+@@ -55,22 +55,22 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+ 	int getSkyDarken();
  
  	default Stream<BlockState> getBlockStatesIfLoaded(final AABB box) {
 -		int x0 = Mth.floor(box.minX);
@@ -39,18 +52,18 @@
  	}
  
  	@Override
--	default Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
-+	default Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
- 		ChunkAccess chunk = this.getChunk(QuartPos.toSection(quartX), QuartPos.toSection(quartZ), ChunkStatus.BIOMES, false);
- 		return chunk != null ? chunk.getNoiseBiome(quartX, quartY, quartZ) : this.getUncachedNoiseBiome(quartX, quartY, quartZ);
+-	default Holder<Biome> getBiome(final int x, final int y, final int z) {
++	default Holder<Biome> getBiome(final long x, final long y, final long z) {
+ 		ChunkAccess chunk = this.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z), ChunkStatus.BIOMES, false);
+ 		return chunk != null ? chunk.getBiome(x, y, z) : this.getUncachedBiome(x, y, z);
  	}
  
--	Holder<Biome> getUncachedNoiseBiome(int quartX, int quartY, int quartZ);
-+	Holder<Biome> getUncachedNoiseBiome(long quartX, long quartY, long quartZ);
+-	Holder<Biome> getUncachedBiome(int x, int y, int z);
++	Holder<Biome> getUncachedBiome(long x, long y, long z);
  
  	boolean isClientSide();
  
-@@ -72,13 +72,21 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+@@ -79,13 +79,21 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
  	DimensionType dimensionType();
  
  	@Override
@@ -76,7 +89,7 @@
  	}
  
  	default BlockPos getHeightmapPos(final Heightmap.Types type, final BlockPos pos) {
-@@ -124,16 +132,16 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+@@ -131,16 +139,16 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
  		return this.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
  	}
  
@@ -96,7 +109,7 @@
  		return this.getChunk(chunkX, chunkZ, ChunkStatus.EMPTY, false);
  	}
  
-@@ -150,7 +158,7 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+@@ -157,7 +165,7 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
  	}
  
  	default int getMaxLocalRawBrightness(final BlockPos pos, final int skyDarkening) {
@@ -105,7 +118,7 @@
  	}
  
  	default int getEffectiveSkyBrightness(final BlockPos pos) {
-@@ -182,7 +190,7 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+@@ -189,7 +197,7 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
  	}
  
  	@Deprecated
@@ -114,7 +127,7 @@
  		return this.hasChunk(SectionPos.blockToSectionCoord(blockX), SectionPos.blockToSectionCoord(blockZ));
  	}
  
-@@ -197,19 +205,19 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
+@@ -204,19 +212,19 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
  	}
  
  	@Deprecated

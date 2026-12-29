@@ -18,7 +18,7 @@
 +	private final LongOpenHashSet nonEmptySections = new LongOpenHashSet();
  	private final LongOpenHashSet loadedChunks = new LongOpenHashSet();
  	private volatile @Nullable BlockingQueue<SectionRenderDispatcher.RenderSection> nextSectionsToPropagateFrom;
- 	private double prevCamX = Double.MIN_VALUE;
+ 	private double prevCamX = Double.NaN;
 @@ -80,7 +82,7 @@ public class SectionOcclusionGraph {
  			this.invalidate();
  		} else {
@@ -38,7 +38,7 @@
  		this.fullUpdateTask = CompletableFuture.runAsync(() -> {
  			SectionOcclusionGraph.GraphState newState = new SectionOcclusionGraph.GraphState(this.viewArea);
 @@ -168,7 +170,7 @@ public class SectionOcclusionGraph {
- 			Queue<SectionOcclusionGraph.Node> queue = Queues.newArrayDeque();
+ 			Queue<SectionOcclusionGraph.Node> queue = new ArrayDeque<>();
  			this.initializeQueueForFullUpdate(camera.blockPos, queue);
  			queue.forEach(node -> newState.storage.sectionToNodeMap.put(node.section, node));
 -			this.runUpdates(newState.storage, camera.pos, queue, camera.smartCull, node -> {}, clonedEmptySections, clonedLoadedChunks);
@@ -65,7 +65,7 @@
 -			int sectionY = isBelowTheWorld ? this.viewArea.minSectionY() : this.viewArea.maxSectionY();
 +			long sectionY = isBelowTheWorld ? this.viewArea.minSectionY() : this.viewArea.maxSectionY();
  			int viewDistance = this.viewArea.getViewDistance();
- 			List<SectionOcclusionGraph.Node> toAdd = Lists.newArrayList();
+ 			List<SectionOcclusionGraph.Node> toAdd = new ArrayList<>();
 -			int cameraSectionX = SectionPos.x(cameraSectionNode);
 -			int cameraSectionZ = SectionPos.z(cameraSectionNode);
 +			long cameraSectionX = SectionPos.x(cameraSectionNode);

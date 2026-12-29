@@ -1,15 +1,15 @@
 --- a/net/minecraft/world/level/levelgen/carver/CaveWorldCarver.java
 +++ b/net/minecraft/world/level/levelgen/carver/CaveWorldCarver.java
-@@ -53,7 +53,7 @@ public record CaveWorldCarver(
- 	public boolean carve(
- 		final WorldGenerationContext context, final RandomSource random, final ChunkPos chunkPos, final ChunkPos sourceChunkPos, final CarverOutput output
+@@ -57,7 +57,7 @@ public record CaveWorldCarver(
+ 		final ChunkPos sourceChunkPos,
+ 		final CarverOutput output
  	) {
 -		int maxDistance = SectionPos.sectionToBlockCoord(this.getRange() * 2 - 1);
 +		long maxDistance = SectionPos.sectionToBlockCoord(this.getRange() * 2 - 1);
  		int caveCount = this.count.sample(random);
  
  		for (int cave = 0; cave < caveCount; cave++) {
-@@ -77,7 +77,7 @@ public record CaveWorldCarver(
+@@ -81,7 +81,7 @@ public record CaveWorldCarver(
  				float horizontalRotation = random.nextFloat() * (float) (Math.PI * 2);
  				float verticalRotation = (random.nextFloat() - 0.5F) / 4.0F;
  				float thickness = this.getThickness(random);
@@ -18,7 +18,7 @@
  				int initialStep = 0;
  				this.createTunnel(
  					chunkPos,
-@@ -138,13 +138,13 @@ public record CaveWorldCarver(
+@@ -142,13 +142,13 @@ public record CaveWorldCarver(
  		float horizontalRotation,
  		float verticalRotation,
  		final int step,

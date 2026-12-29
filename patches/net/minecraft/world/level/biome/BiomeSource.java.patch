@@ -14,14 +14,14 @@
  		final RandomSource random,
 @@ -70,16 +70,20 @@ public abstract class BiomeSource {
  
- 		BiomeResolver resolver = this.createCachingResolver(randomState);
+ 		NoiseBiomeResolver resolver = this.createCachingResolver(randomState);
  		int sampleRadius = Math.floorDiv(searchRadius, sampleResolutionHorizontal);
 -		int[] sampleYs = Mth.outFromOrigin(origin.getY(), level.getMinY() + 1, level.getMaxY() + 1, sampleResolutionVertical).toArray();
 +		// DeepWorld (Goal 5): the Ys of the generated range, where biomes differ; outside it a column's biomes are the generated range's edge layers.
 +		io.github.leanderk007.deepworld.core.world.VerticalExtent generatedRange = level.getGeneratedRange();
 +		int generatedRangeMinY = Math.toIntExact(generatedRange.minBlockY());
 +		int generatedRangeMaxY = Math.toIntExact(generatedRange.maxBlockY());
-+		int[] sampleYs = Mth.outFromOrigin((int)Mth.clamp(origin.getY(), (long)generatedRangeMinY, (long)generatedRangeMaxY), generatedRangeMinY + 1, generatedRangeMaxY + 1, sampleResolutionVertical).toArray();
++		int[] sampleYs = Mth.outFromOrigin(Math.clamp(origin.getY(), generatedRangeMinY, generatedRangeMaxY), generatedRangeMinY + 1, generatedRangeMaxY + 1, sampleResolutionVertical).toArray();
  
  		for (BlockPos.MutableBlockPos sampleColumn : BlockPos.spiralAround(BlockPos.ZERO, sampleRadius, Direction.EAST, Direction.SOUTH)) {
 -			int blockX = origin.getX() + sampleColumn.getX() * sampleResolutionHorizontal;
@@ -63,7 +63,7 @@
 +		long noiseCenterZ = QuartPos.fromBlock(originZ);
 +		long noiseRadius = QuartPos.fromBlock(searchRadius);
 +		long noiseY = QuartPos.fromBlock(originY);
- 		BiomeResolver resolver = this.createCachingResolver(randomState);
+ 		NoiseBiomeResolver resolver = this.createCachingResolver(randomState);
  		Pair<BlockPos, Holder<Biome>> result = null;
  		int found = 0;
 -		int startRadius = findClosest ? 0 : noiseRadius;
@@ -97,7 +97,7 @@
  						if (result == null || random.nextInt(found + 1) == 0) {
 @@ -163,12 +167,12 @@ public abstract class BiomeSource {
  
- 	public BiomeResolver createResolverForChunk(
+ 	public NoiseBiomeResolver createResolverForChunk(
  		final Climate.Sampler sampler,
 -		final int minQuartX,
 -		final int minQuartY,

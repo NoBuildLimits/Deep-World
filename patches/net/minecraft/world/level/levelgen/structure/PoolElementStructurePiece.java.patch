@@ -7,7 +7,7 @@
 -	private final int groundLevelDelta;
 +	private final long groundLevelDelta;
  	protected final Rotation rotation;
- 	private final List<JigsawJunction> junctions = Lists.newArrayList();
+ 	private final List<JigsawJunction> junctions = new ArrayList<>();
  	private final StructureTemplateManager structureTemplateManager;
 @@ -37,7 +37,7 @@ public class PoolElementStructurePiece extends StructurePiece {
  		final StructureTemplateManager structureTemplateManager,

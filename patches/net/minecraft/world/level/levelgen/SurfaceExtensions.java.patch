@@ -1,0 +1,50 @@
+--- a/net/minecraft/world/level/levelgen/SurfaceExtensions.java
++++ b/net/minecraft/world/level/levelgen/SurfaceExtensions.java
+@@ -33,7 +33,7 @@ public class SurfaceExtensions {
+ 		this.icebergSurfaceNoise = randomState.getOrCreateNoise(Noises.ICEBERG_SURFACE);
+ 	}
+ 
+-	public void extendErodedBadlands(final NoiseColumn column, final int blockX, final int blockZ) {
++	public void extendErodedBadlands(final NoiseColumn column, final long blockX, final long blockZ) {
+ 		double pillarNoiseScale = 0.2;
+ 		double pillarBuffer = Math.min(
+ 			Math.abs(this.badlandsSurfaceNoise.get(blockX, 0.0, blockZ) * 8.25), this.badlandsPillarNoise.get(blockX * 0.2, 0.0, blockZ * 0.2) * 15.0F
+@@ -43,9 +43,9 @@ public class SurfaceExtensions {
+ 			double floorAmplitude = 1.5;
+ 			double pillarFloor = Math.abs(this.badlandsPillarRoofNoise.get(blockX * 0.75, 0.0, blockZ * 0.75) * 1.5);
+ 			double extensionTop = 64.0 + Math.min(pillarBuffer * pillarBuffer * 2.5, Math.ceil(pillarFloor * 50.0) + 24.0);
+-			int startBlockY = Math.min(Mth.floor(extensionTop), column.maxBlockY());
++			long startBlockY = Math.min(Mth.floor(extensionTop), column.maxBlockY());
+ 			if (column.topBlockY() + 1 <= startBlockY) {
+-				for (int y = startBlockY; y >= column.minBlockY(); y--) {
++				for (long y = startBlockY; y >= column.minBlockY(); y--) {
+ 					BlockState block = column.getBlock(y);
+ 					if (block == NoiseColumn.SOLID) {
+ 						break;
+@@ -56,7 +56,7 @@ public class SurfaceExtensions {
+ 					}
+ 				}
+ 
+-				for (int y = startBlockY; y >= column.minBlockY() && column.isEmpty(y); y--) {
++				for (long y = startBlockY; y >= column.minBlockY() && column.isEmpty(y); y--) {
+ 					column.setSolid(y);
+ 				}
+ 			}
+@@ -64,7 +64,7 @@ public class SurfaceExtensions {
+ 	}
+ 
+ 	public void extendFrozenOcean(
+-		final int minSurfaceLevel, final Biome surfaceBiome, final BlockColumn column, final int blockX, final int blockZ, final int height
++		final int minSurfaceLevel, final Biome surfaceBiome, final BlockColumn column, final long blockX, final long blockZ, final long height
+ 	) {
+ 		double pillarScale = 1.28;
+ 		double iceberg = Math.min(
+@@ -88,7 +88,7 @@ public class SurfaceExtensions {
+ 				int minSnowHeight = this.seaLevel + 18 + random.nextInt(10);
+ 				int snowDepth = 0;
+ 
+-				for (int y = Math.max(height, (int)extensionTop + 1); y >= minSurfaceLevel; y--) {
++				for (long y = Math.max(height, (int)extensionTop + 1); y >= minSurfaceLevel; y--) {
+ 					BlockState block = column.getBlock(y);
+ 					if (block.isAir() && y < (int)extensionTop && random.nextDouble() > 0.01
+ 						|| block.is(Blocks.WATER) && y > (int)extensionBottom && y < this.seaLevel && random.nextDouble() > 0.15) {

@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/blockentity/TheEndGatewayRenderer.java
 +++ b/net/minecraft/client/renderer/blockentity/TheEndGatewayRenderer.java
-@@ -32,7 +32,7 @@ public class TheEndGatewayRenderer extends AbstractEndPortalRenderer<TheEndGatew
+@@ -34,7 +34,7 @@ public class TheEndGatewayRenderer extends AbstractEndPortalRenderer<TheEndGatew
  		Level level = blockEntity.getLevel();
  		if (blockEntity.isSpawning() || blockEntity.isCoolingDown() && level != null) {
  			state.scale = blockEntity.isSpawning() ? blockEntity.getSpawnPercent(partialTicks) : blockEntity.getCooldownPercent(partialTicks);
@@ -8,4 +8,4 @@
 +			double beamDistance = blockEntity.isSpawning() ? blockEntity.getLevel().getGeneratedMaxY() : 50.0;
  			state.scale = Mth.sin(state.scale * (float) Math.PI);
  			state.height = Mth.floor(state.scale * beamDistance);
- 			state.color = blockEntity.isSpawning() ? DyeColor.MAGENTA.getTextureDiffuseColor() : DyeColor.PURPLE.getTextureDiffuseColor();
+ 			state.color = blockEntity.isSpawning() ? BEAM_TINTS.magenta() : BEAM_TINTS.purple();

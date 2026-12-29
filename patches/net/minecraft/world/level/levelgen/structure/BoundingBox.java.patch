@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/structure/BoundingBox.java
 +++ b/net/minecraft/world/level/levelgen/structure/BoundingBox.java
-@@ -21,10 +21,11 @@ import org.slf4j.Logger;
+@@ -22,10 +22,11 @@ import org.slf4j.Logger;
  
  public class BoundingBox {
  	private static final Logger LOGGER = LogUtils.getLogger();
@@ -16,7 +16,7 @@
  		)
  		.stable();
  	public static final StreamCodec<ByteBuf, BoundingBox> STREAM_CODEC = StreamCodec.composite(
-@@ -34,18 +35,18 @@ public class BoundingBox {
+@@ -35,18 +36,18 @@ public class BoundingBox {
  		box -> new BlockPos(box.maxX, box.maxY, box.maxZ),
  		(min, max) -> new BoundingBox(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ())
  	);
@@ -42,7 +42,7 @@
  		this.minX = minX;
  		this.minY = minY;
  		this.minZ = minZ;
-@@ -75,13 +76,15 @@ public class BoundingBox {
+@@ -76,13 +77,15 @@ public class BoundingBox {
  	}
  
  	public static BoundingBox infinite() {
@@ -62,7 +62,7 @@
  		final int offX,
  		final int offY,
  		final int offZ,
-@@ -104,10 +107,10 @@ public class BoundingBox {
+@@ -105,10 +108,10 @@ public class BoundingBox {
  	}
  
  	public Stream<ChunkPos> intersectingChunks() {
@@ -77,7 +77,7 @@
  		return ChunkPos.rangeClosed(new ChunkPos(minChunkX, minChunkZ), new ChunkPos(maxChunkX, maxChunkZ));
  	}
  
-@@ -115,11 +118,11 @@ public class BoundingBox {
+@@ -116,11 +119,11 @@ public class BoundingBox {
  		return this.intersects(other.minX, other.minY, other.minZ, other.maxX, other.maxY, other.maxZ);
  	}
  
@@ -91,7 +91,7 @@
  		return this.maxX >= minX && this.minX <= maxX && this.maxZ >= minZ && this.minZ <= maxZ;
  	}
  
-@@ -175,7 +178,7 @@ public class BoundingBox {
+@@ -176,7 +179,7 @@ public class BoundingBox {
  	}
  
  	@Deprecated
@@ -100,7 +100,7 @@
  		this.minX += dx;
  		this.minY += dy;
  		this.minZ += dz;
-@@ -190,7 +193,7 @@ public class BoundingBox {
+@@ -191,7 +194,7 @@ public class BoundingBox {
  		return this.move(amount.getX(), amount.getY(), amount.getZ());
  	}
  
@@ -109,7 +109,7 @@
  		return new BoundingBox(this.minX + dx, this.minY + dy, this.minZ + dz, this.maxX + dx, this.maxY + dy, this.maxZ + dz);
  	}
  
-@@ -208,7 +211,7 @@ public class BoundingBox {
+@@ -209,7 +212,7 @@ public class BoundingBox {
  		return this.isInside(pos.getX(), pos.getY(), pos.getZ());
  	}
  
@@ -118,7 +118,7 @@
  		return x >= this.minX && x <= this.maxX && z >= this.minZ && z <= this.maxZ && y >= this.minY && y <= this.maxY;
  	}
  
-@@ -216,18 +219,30 @@ public class BoundingBox {
+@@ -217,18 +220,30 @@ public class BoundingBox {
  		return new Vec3i(this.maxX - this.minX, this.maxY - this.minY, this.maxZ - this.minZ);
  	}
  
@@ -152,7 +152,7 @@
  	public BlockPos getCenter() {
  		return new BlockPos(this.minX + (this.maxX - this.minX + 1) / 2, this.minY + (this.maxY - this.minY + 1) / 2, this.minZ + (this.maxZ - this.minZ + 1) / 2);
  	}
-@@ -272,27 +287,27 @@ public class BoundingBox {
+@@ -289,27 +304,27 @@ public class BoundingBox {
  		return Objects.hash(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
  	}
  

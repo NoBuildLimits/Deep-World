@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/placement/CountOnEveryLayerPlacement.java
 +++ b/net/minecraft/world/level/levelgen/placement/CountOnEveryLayerPlacement.java
-@@ -34,10 +34,10 @@ public record CountOnEveryLayerPlacement(IntProvider count) implements Placement
+@@ -35,10 +35,10 @@ public record CountOnEveryLayerPlacement(IntProvider count) implements Placement
  			foundAny = false;
  
  			for (int i = 0; i < this.count.sample(random); i++) {
@@ -15,7 +15,7 @@
  				if (y != Integer.MAX_VALUE) {
  					output.accept(new BlockPos(x, y, z));
  					foundAny = true;
-@@ -53,12 +53,12 @@ public record CountOnEveryLayerPlacement(IntProvider count) implements Placement
+@@ -59,12 +59,12 @@ public record CountOnEveryLayerPlacement(IntProvider count) implements Placement
  		return CODEC;
  	}
  

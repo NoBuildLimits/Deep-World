@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/densityfunction/DensityBuffer.java
 +++ b/net/minecraft/world/level/levelgen/densityfunction/DensityBuffer.java
-@@ -4,14 +4,14 @@ import java.util.Arrays;
+@@ -4,22 +4,22 @@ import java.util.Arrays;
  
  public class DensityBuffer {
  	protected final float[] values;
@@ -8,9 +8,14 @@
 +	protected long size;
  
 -	protected DensityBuffer(final int size) {
--		this.values = new float[size];
+-		this(new float[size], size);
 +	protected DensityBuffer(final long size) {
-+		this.values = new float[Math.toIntExact(size)];
++		this(new float[Math.toIntExact(size)], size);
+ 	}
+ 
+-	private DensityBuffer(final float[] values, final int size) {
++	private DensityBuffer(final float[] values, final long size) {
+ 		this.values = values;
  		this.size = size;
  	}
  
@@ -19,7 +24,12 @@
  		return new DensityBuffer(size);
  	}
  
-@@ -19,8 +19,8 @@ public class DensityBuffer {
+-	public DensityBuffer slice(final int size) {
++	public DensityBuffer slice(final long size) {
+ 		if (size > this.size) {
+ 			throw new IllegalArgumentException(size + " larger than maximum " + this.size);
+ 		} else {
+@@ -31,8 +31,8 @@ public class DensityBuffer {
  		this.values[index] = value;
  	}
  
@@ -30,7 +40,7 @@
  	}
  
  	public void addTo(final int index, final float value) {
-@@ -32,7 +32,7 @@ public class DensityBuffer {
+@@ -44,7 +44,7 @@ public class DensityBuffer {
  	}
  
  	public void fill(final float value) {
@@ -39,7 +49,7 @@
  	}
  
  	public void copyFrom(final DensityBuffer other) {
-@@ -40,14 +40,14 @@ public class DensityBuffer {
+@@ -52,16 +52,16 @@ public class DensityBuffer {
  			throw new IllegalArgumentException("Cannot copy from buffer with size=" + other.size() + ", expected" + this.size());
  		}
  
@@ -47,7 +57,19 @@
 +		System.arraycopy(other.values, 0, this.values, 0, Math.toIntExact(this.size()));
  	}
  
- 	public int capacity() {
+-	public void copyFrom(final DensityBuffer other, final int fromIndex, final int toIndex, final int length) {
++	public void copyFrom(final DensityBuffer other, final int fromIndex, final int toIndex, final long length) {
+ 		if (fromIndex < 0 || fromIndex + length > other.size) {
+ 			throw new IllegalArgumentException("Cannot copy " + length + " values from " + fromIndex + " in buffer with size=" + other.size);
+ 		}
+ 
+ 		if (toIndex >= 0 && toIndex + length <= this.size) {
+-			System.arraycopy(other.values, fromIndex, this.values, toIndex, length);
++			System.arraycopy(other.values, fromIndex, this.values, toIndex, Math.toIntExact(length));
+ 		} else {
+ 			throw new IllegalArgumentException("Cannot copy " + length + " values to " + toIndex + " in buffer with size=" + this.size);
+ 		}
+@@ -71,7 +71,7 @@ public class DensityBuffer {
  		return this.values.length;
  	}
  
@@ -55,4 +77,4 @@
 +	public long size() {
  		return this.size;
  	}
- }
+ 

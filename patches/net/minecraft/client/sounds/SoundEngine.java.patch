@@ -1,18 +1,15 @@
 --- a/net/minecraft/client/sounds/SoundEngine.java
 +++ b/net/minecraft/client/sounds/SoundEngine.java
-@@ -510,7 +510,14 @@ public class SoundEngine {
- 	public void updateSource(final Camera camera) {
- 		if (this.loaded && camera.isInitialized()) {
- 			ListenerTransform transform = new ListenerTransform(camera.position(), new Vec3(camera.forwardVector()), new Vec3(camera.upVector()));
--			this.executor.execute(() -> this.listener.setTransform(transform));
-+			this.executor.execute(() -> {
-+				Vec3 originBefore = Listener.origin();
-+				this.listener.setTransform(transform);
-+				// DeepWorld: the positions of the sounds that play are relative to the listener's origin (see Listener).
-+				if (Listener.origin() != originBefore) {
-+					this.channelAccess.executeOnChannels(channels -> channels.forEach(Channel::updateSelfPosition));
-+				}
-+			});
+@@ -482,7 +482,12 @@ public class SoundEngine {
+ 			this.executor.execute(() -> {
+ 				this.listener.setTransform(transform);
+ 				if (this.loaded) {
++					Vec3 originBefore = Listener.origin();
+ 					this.listener.update();
++					// DeepWorld: the positions of the sounds that play are relative to the listener's origin (see Listener).
++					if (Listener.origin() != originBefore) {
++						this.channelAccess.executeOnChannels(channels -> channels.forEach(Channel::updateSelfPosition));
++					}
+ 				}
+ 			});
  		}
- 	}
- 

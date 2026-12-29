@@ -1,24 +1,6 @@
 --- a/net/minecraft/client/data/models/BlockModelGenerators.java
 +++ b/net/minecraft/client/data/models/BlockModelGenerators.java
-@@ -314,7 +314,7 @@ public class BlockModelGenerators {
- 	 * Access widened by fabric-data-generation-api-v1 to accessible
- 	 */
- 	public static MultiVariant variants(final net.minecraft.client.renderer.block.dispatch.Variant... variant) {
--		return new MultiVariant(WeightedList.of(Arrays.stream(variant).map(v -> new Weighted(v, 1)).toList()));
-+		return new MultiVariant(WeightedList.of(Arrays.stream(variant).map(v -> new Weighted<>(v, 1)).toList()));
- 	}
- 
- 	/**
-@@ -1693,7 +1693,7 @@ public class BlockModelGenerators {
- 		return new MultiVariant(
- 			WeightedList.of(
- 				IntStream.range(1, 5)
--					.mapToObj(i -> new Weighted(plainModel(ModelLocationUtils.getModelLocation(Blocks.BAMBOO, i + ageSuffix)), 1))
-+					.mapToObj(i -> new Weighted<>(plainModel(ModelLocationUtils.getModelLocation(Blocks.BAMBOO, i + ageSuffix)), 1))
- 					.collect(Collectors.toList())
- 			)
- 		);
-@@ -4514,7 +4514,7 @@ public class BlockModelGenerators {
+@@ -4532,7 +4532,7 @@ public class BlockModelGenerators {
  		private final TextureMapping mapping;
  		private final Map<ModelTemplate, Identifier> models = new HashMap<>();
  		private @Nullable BlockFamily family;

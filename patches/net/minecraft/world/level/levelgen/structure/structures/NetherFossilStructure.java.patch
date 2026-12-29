@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/structure/structures/NetherFossilStructure.java
 +++ b/net/minecraft/world/level/levelgen/structure/structures/NetherFossilStructure.java
-@@ -29,11 +29,11 @@ public class NetherFossilStructure extends Structure {
+@@ -25,10 +25,10 @@ public class NetherFossilStructure extends Structure {
  	@Override
  	public Optional<Structure.GenerationStub> findGenerationPoint(final Structure.GenerationContext context) {
  		WorldgenRandom random = context.random();
@@ -9,9 +9,8 @@
 +		long blockX = context.chunkPos().getMinBlockX() + random.nextInt(16);
 +		long blockZ = context.chunkPos().getMinBlockZ() + random.nextInt(16);
  		int seaLevel = context.chunkGenerator().getSeaLevel();
- 		WorldGenerationContext generationContext = new WorldGenerationContext(context.chunkGenerator(), context.heightAccessor());
--		int y = this.height.sample(random, generationContext);
-+		long y = this.height.sample(random, generationContext);
+-		int y = this.height.sample(random, VerticalAnchor.Context.from(context.chunkGenerator(), context.heightAccessor()));
++		long y = this.height.sample(random, VerticalAnchor.Context.from(context.chunkGenerator(), context.heightAccessor()));
  		NoiseColumn column = context.chunkGenerator().getBaseColumn(blockX, blockZ, context.heightAccessor(), context.randomState());
- 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(blockX, y, blockZ);
  
+ 		while (y > seaLevel) {

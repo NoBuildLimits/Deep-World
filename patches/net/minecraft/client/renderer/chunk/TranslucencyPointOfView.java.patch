@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/chunk/TranslucencyPointOfView.java
 +++ b/net/minecraft/client/renderer/chunk/TranslucencyPointOfView.java
-@@ -6,9 +6,9 @@ import net.minecraft.util.Mth;
+@@ -5,9 +5,9 @@ import net.minecraft.core.SectionPos;
  import net.minecraft.world.phys.Vec3;
  
  public final class TranslucencyPointOfView {
@@ -13,14 +13,14 @@
  
  	public static TranslucencyPointOfView of(final Vec3 cameraPos, final long sectionNode) {
  		return new TranslucencyPointOfView().set(cameraPos, sectionNode);
-@@ -21,8 +21,8 @@ public final class TranslucencyPointOfView {
+@@ -20,8 +20,8 @@ public final class TranslucencyPointOfView {
  		return this;
  	}
  
 -	private static int getCoordinate(final double cameraCoordinate, final int section) {
 -		int relativeSection = SectionPos.blockToSectionCoord(cameraCoordinate) - section;
-+	private static long getCoordinate(final double cameraCoordinate, final long section) {
++	private static int getCoordinate(final double cameraCoordinate, final long section) {
 +		long relativeSection = SectionPos.blockToSectionCoord(cameraCoordinate) - section;
- 		return Mth.clamp(relativeSection, -1, 1);
+ 		return Math.clamp(relativeSection, -1, 1);
  	}
  

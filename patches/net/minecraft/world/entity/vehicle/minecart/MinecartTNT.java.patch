@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java
 +++ b/net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java
-@@ -130,7 +130,7 @@ public class MinecartTNT extends AbstractMinecart {
+@@ -129,7 +129,7 @@ public class MinecartTNT extends AbstractMinecart {
  	}
  
  	@Override

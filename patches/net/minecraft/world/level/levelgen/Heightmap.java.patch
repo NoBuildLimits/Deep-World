@@ -1,8 +1,8 @@
 --- a/net/minecraft/world/level/levelgen/Heightmap.java
 +++ b/net/minecraft/world/level/levelgen/Heightmap.java
-@@ -9,35 +9,93 @@ import java.util.List;
+@@ -8,37 +8,95 @@ import java.util.EnumSet;
+ import java.util.List;
  import java.util.Set;
- import java.util.function.IntFunction;
  import java.util.function.Predicate;
 +import io.github.leanderk007.deepworld.core.chunk.SurfaceTracker;
 +import io.github.leanderk007.deepworld.core.world.VerticalExtent;
@@ -12,7 +12,6 @@
  import net.minecraft.network.codec.StreamCodec;
  import net.minecraft.tags.BlockTags;
 -import net.minecraft.util.BitStorage;
- import net.minecraft.util.ByIdMap;
 -import net.minecraft.util.Mth;
 -import net.minecraft.util.SimpleBitStorage;
  import net.minecraft.util.StringRepresentable;
@@ -98,10 +97,15 @@
 +	 * from its blocks top-down per x/z, which rebuilds the masks; each top is the highest matching block, as vanilla's
 +	 * top-down scan finds it, and is left as it was where no block matches (vanilla's rule).
 +	 */
+ 	public static void copyHeightmap(final ChunkAccess chunk, final Heightmap.Types fromType, final Heightmap.Types toType) {
+-		Heightmap from = chunk.getOrCreateHeightmapUnprimed(fromType);
+-		chunk.setHeightmap(toType, from.getRawData());
++		// DeepWorld: the tops with their masks; both kinds match the same blocks.
++		chunk.getOrCreateHeightmapUnprimed(toType).copySurfaceFrom(chunk.getOrCreateHeightmapUnprimed(fromType));
+ 	}
+ 
  	public static void primeHeightmaps(final ChunkAccess chunk, final Set<Heightmap.Types> types) {
- 		if (!types.isEmpty()) {
- 			int size = types.size();
-@@ -47,101 +105,284 @@ public class Heightmap {
+@@ -50,101 +108,284 @@ public class Heightmap {
  				allHeightmaps.add(chunk.getOrCreateHeightmapUnprimed(type));
  			}
  

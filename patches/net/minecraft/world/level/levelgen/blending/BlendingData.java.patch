@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/blending/BlendingData.java
 +++ b/net/minecraft/world/level/levelgen/blending/BlendingData.java
-@@ -40,9 +40,9 @@ public class BlendingData {
+@@ -42,9 +42,9 @@ public class BlendingData {
  	private static final float SOLID_DENSITY = 1.0F;
  	private static final float AIR_DENSITY = -1.0F;
  	private static final int CELLS_PER_SECTION_Y = 2;
@@ -13,7 +13,7 @@
  	private static final int CELL_COLUMN_INSIDE_COUNT = 2 * CELL_HORIZONTAL_MAX_INDEX_INSIDE + 1;
  	private static final int CELL_COLUMN_OUTSIDE_COUNT = 2 * CELL_HORIZONTAL_MAX_INDEX_OUTSIDE + 1;
  	private static final int CELL_COLUMN_COUNT = CELL_COLUMN_INSIDE_COUNT + CELL_COLUMN_OUTSIDE_COUNT;
-@@ -66,14 +66,14 @@ public class BlendingData {
+@@ -68,14 +68,14 @@ public class BlendingData {
  	private final List<@Nullable List<@Nullable Holder<Biome>>> biomes;
  	private final transient float[][] densities;
  
@@ -31,7 +31,7 @@
  		this.areaWithOldGeneration = LevelHeightAccessor.create(minY, height);
  	}
  
-@@ -98,7 +98,7 @@ public class BlendingData {
+@@ -100,7 +100,7 @@ public class BlendingData {
  		);
  	}
  
@@ -39,8 +39,8 @@
 +	public static @Nullable BlendingData getOrUpdateBlendingData(final WorldGenRegion region, final long chunkX, final long chunkZ) {
  		ChunkAccess chunk = region.getChunk(chunkX, chunkZ);
  		BlendingData blendingData = chunk.getBlendingData();
- 		if (blendingData != null && !chunk.getHighestGeneratedStatus().isBefore(ChunkStatus.BIOMES)) {
-@@ -110,13 +110,13 @@ public class BlendingData {
+ 		if (blendingData != null && !chunk.getHighestGeneratedStatus().isBefore(ChunkStatus.NOISE_BIOMES)) {
+@@ -112,13 +112,13 @@ public class BlendingData {
  	}
  
  	public static Set<CompositeDirection.Direction8> sideByGenerationAge(
@@ -57,7 +57,7 @@
  			if (region.getChunk(testChunkX, testChunkZ).isOldNoiseGeneration() == wantedOldGen) {
  				sides.add(direction8);
  			}
-@@ -180,15 +180,15 @@ public class BlendingData {
+@@ -182,15 +182,15 @@ public class BlendingData {
  		this.biomes.set(index, this.getBiomeColumn(chunk, blockX, blockZ));
  	}
  
@@ -76,16 +76,16 @@
  		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(blockX, height, blockZ);
  
  		while (pos.getY() > minY) {
-@@ -246,7 +246,7 @@ public class BlendingData {
- 		biomes.size(this.quartCountPerColumn());
+@@ -254,7 +254,7 @@ public class BlendingData {
+ 		}
  
  		for (int quartIndex = 0; quartIndex < biomes.size(); quartIndex++) {
 -			int quartY = quartIndex + QuartPos.fromBlock(this.areaWithOldGeneration.getMinY());
 +			long quartY = quartIndex + QuartPos.fromBlock(this.areaWithOldGeneration.getMinY());
- 			biomes.set(quartIndex, chunk.getNoiseBiome(QuartPos.fromBlock(blockX), quartY, QuartPos.fromBlock(blockZ)));
- 		}
- 
-@@ -266,7 +266,7 @@ public class BlendingData {
+ 			Holder<Biome> biome;
+ 			if (noiseBiomeChunk != null) {
+ 				biome = noiseBiomeChunk.getNoiseBiome(QuartPos.fromBlock(blockX), quartY, QuartPos.fromBlock(blockZ));
+@@ -281,7 +281,7 @@ public class BlendingData {
  		}
  	}
  
@@ -94,7 +94,7 @@
  		if (cellX == CELL_HORIZONTAL_MAX_INDEX_OUTSIDE || cellZ == CELL_HORIZONTAL_MAX_INDEX_OUTSIDE) {
  			return this.heights[getOutsideIndex(cellX, cellZ)];
  		} else {
-@@ -274,7 +274,7 @@ public class BlendingData {
+@@ -289,7 +289,7 @@ public class BlendingData {
  		}
  	}
  
@@ -103,7 +103,7 @@
  		if (densityColumn == null) {
  			return Float.MAX_VALUE;
  		}
-@@ -283,7 +283,7 @@ public class BlendingData {
+@@ -298,7 +298,7 @@ public class BlendingData {
  		return yIndex >= 0 && yIndex < densityColumn.length ? densityColumn[yIndex] * 0.1F : Float.MAX_VALUE;
  	}
  
@@ -112,7 +112,7 @@
  		if (cellY == this.getMinY()) {
  			return 0.1F;
  		} else if (cellX == CELL_HORIZONTAL_MAX_INDEX_OUTSIDE || cellZ == CELL_HORIZONTAL_MAX_INDEX_OUTSIDE) {
-@@ -293,14 +293,14 @@ public class BlendingData {
+@@ -308,14 +308,14 @@ public class BlendingData {
  		}
  	}
  
@@ -130,7 +130,7 @@
  					if (value != null) {
  						biomeConsumer.consume(minCellX + getX(i), minCellZ + getZ(i), value);
  					}
-@@ -309,7 +309,7 @@ public class BlendingData {
+@@ -324,7 +324,7 @@ public class BlendingData {
  		}
  	}
  
@@ -139,7 +139,7 @@
  		for (int i = 0; i < this.heights.length; i++) {
  			float value = this.heights[i];
  			if (value != Float.MAX_VALUE) {
-@@ -319,51 +319,51 @@ public class BlendingData {
+@@ -334,51 +334,51 @@ public class BlendingData {
  	}
  
  	protected void iterateDensities(
@@ -209,7 +209,7 @@
  	}
  
  	private static int getX(final int index) {
-@@ -393,23 +393,23 @@ public class BlendingData {
+@@ -408,23 +408,23 @@ public class BlendingData {
  	}
  
  	protected interface BiomeConsumer {

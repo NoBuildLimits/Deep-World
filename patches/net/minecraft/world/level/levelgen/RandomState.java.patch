@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/RandomState.java
 +++ b/net/minecraft/world/level/levelgen/RandomState.java
-@@ -107,7 +107,7 @@ public final class RandomState {
+@@ -127,7 +127,7 @@ public final class RandomState {
  			}
  
  			@Override

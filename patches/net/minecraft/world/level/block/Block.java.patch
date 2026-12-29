@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/Block.java
 +++ b/net/minecraft/world/level/block/Block.java
-@@ -409,9 +409,9 @@ public class Block extends BlockBehaviour implements ItemLike, FabricBlock {
+@@ -404,9 +404,9 @@ public class Block extends BlockBehaviour implements ItemLike, FabricBlock {
  	}
  
  	public static void popResourceFromFace(final Level level, final BlockPos pos, final Direction face, final ItemStack itemStack) {
@@ -13,12 +13,3 @@
  		double halfWidth = EntityTypes.ITEM.getWidth() / 2.0;
  		double halfHeight = EntityTypes.ITEM.getHeight() / 2.0;
  		RandomSource random = level.getRandom();
-@@ -598,7 +598,7 @@ public class Block extends BlockBehaviour implements ItemLike, FabricBlock {
- 	}
- 
- 	private static <S extends StateHolder<?, S>, T extends Comparable<T>> S setValueHelper(final S state, final Property<T> property, final Object value) {
--		return state.setValue(property, (Comparable)value);
-+		return state.setValue(property, (T)value);
- 	}
- 
- 	@Deprecated

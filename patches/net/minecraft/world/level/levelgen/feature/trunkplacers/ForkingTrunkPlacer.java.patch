@@ -1,8 +1,8 @@
 --- a/net/minecraft/world/level/levelgen/feature/trunkplacers/ForkingTrunkPlacer.java
 +++ b/net/minecraft/world/level/levelgen/feature/trunkplacers/ForkingTrunkPlacer.java
-@@ -4,7 +4,7 @@ import com.google.common.collect.Lists;
- import com.mojang.serialization.MapCodec;
+@@ -4,7 +4,7 @@ import com.mojang.serialization.MapCodec;
  import com.mojang.serialization.codecs.RecordCodecBuilder;
+ import java.util.ArrayList;
  import java.util.List;
 -import java.util.OptionalInt;
 +import java.util.OptionalLong;

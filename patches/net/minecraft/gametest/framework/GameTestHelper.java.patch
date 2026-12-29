@@ -1,6 +1,6 @@
 --- a/net/minecraft/gametest/framework/GameTestHelper.java
 +++ b/net/minecraft/gametest/framework/GameTestHelper.java
-@@ -1004,7 +1004,7 @@ public class GameTestHelper {
+@@ -1026,7 +1026,7 @@ public class GameTestHelper {
  		}
  	}
  

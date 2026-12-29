@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -1103,12 +1103,12 @@ public abstract class Entity
+@@ -1091,12 +1091,12 @@ public abstract class Entity
  
  			BlockState belowState = this.level().getBlockState(getOnPos);
  			return (!(offset <= 0.5) || !belowState.is(BlockTags.FENCES)) && !belowState.is(BlockTags.WALLS) && !(belowState.getBlock() instanceof FenceGateBlock)
@@ -17,7 +17,7 @@
  			return new BlockPos(xTruncated, yTruncatedBelow, zTruncated);
  		}
  	}
-@@ -1444,7 +1444,7 @@ public abstract class Entity
+@@ -1438,7 +1438,7 @@ public abstract class Entity
  	public BlockPos adjustSpawnLocation(final ServerLevel level, final BlockPos spawnSuggestion) {
  		BlockPos spawnBlockPos = level.getRespawnData().pos();
  		Vec3 spawnPos = Vec3.atCenterOf(spawnBlockPos);
@@ -26,66 +26,66 @@
  		return BlockPos.containing(spawnPos.x, spawnHeight, spawnPos.z);
  	}
  
-@@ -1713,7 +1713,7 @@ public abstract class Entity
- 			this.playSound(this.getSwimHighSpeedSplashSound(), speed, 1.0F + (this.random.nextFloat() - this.random.nextFloat()) * 0.4F);
- 		}
+@@ -1735,7 +1735,7 @@ public abstract class Entity
+ 		float width = this.dimensions.width();
+ 		BlockPos fluidPos = this.fluidInteraction.getFluidPos(FluidTags.WATER);
+ 		BlockPos checkPos = fluidPos != null ? fluidPos : this.blockPosition;
+-		float yt = Mth.floor(checkPos.getY()) + this.level.getFluidState(checkPos).getHeight(this.level, checkPos);
++		double yt = (double)checkPos.getY() + this.level.getFluidState(checkPos).getHeight(this.level, checkPos);
  
--		float yt = Mth.floor(this.getY());
-+		double yt = Mth.lfloor(this.getY());
- 
- 		for (int i = 0; i < 1.0F + this.dimensions.width() * 20.0F; i++) {
- 			double xo = (this.random.nextDouble() * 2.0 - 1.0) * this.dimensions.width();
-@@ -1753,11 +1753,11 @@ public abstract class Entity
+ 		for (int i = 0; i < 1.0F + width * 20.0F; i++) {
+ 			double xo = (this.random.nextDouble() * 2.0 - 1.0) * width;
+@@ -1774,11 +1774,11 @@ public abstract class Entity
  			double x = this.getX() + (this.random.nextDouble() - 0.5) * this.dimensions.width();
  			double z = this.getZ() + (this.random.nextDouble() - 0.5) * this.dimensions.width();
  			if (entityPosition.getX() != pos.getX()) {
--				x = Mth.clamp(x, pos.getX(), pos.getX() + 1.0);
-+				x = Mth.clamp(x, (double)pos.getX(), pos.getX() + 1.0);
+-				x = Math.clamp(x, pos.getX(), pos.getX() + 1.0);
++				x = Math.clamp(x, (double)pos.getX(), pos.getX() + 1.0);
  			}
  
  			if (entityPosition.getZ() != pos.getZ()) {
--				z = Mth.clamp(z, pos.getZ(), pos.getZ() + 1.0);
-+				z = Mth.clamp(z, (double)pos.getZ(), pos.getZ() + 1.0);
+-				z = Math.clamp(z, pos.getZ(), pos.getZ() + 1.0);
++				z = Math.clamp(z, (double)pos.getZ(), pos.getZ() + 1.0);
  			}
  
  			this.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, blockState), x, this.getY() + 0.1, z, movement.x * -4.0, 1.5, movement.z * -4.0);
-@@ -1809,8 +1809,8 @@ public abstract class Entity
+@@ -1822,8 +1822,8 @@ public abstract class Entity
  	}
  
  	public void absSnapTo(final double x, final double y, final double z) {
--		double cx = Mth.clamp(x, -3.0E7, 3.0E7);
--		double cz = Mth.clamp(z, -3.0E7, 3.0E7);
-+		double cx = Mth.clamp(x, (double)-Level.MAX_LEVEL_SIZE, (double)Level.MAX_LEVEL_SIZE);
-+		double cz = Mth.clamp(z, (double)-Level.MAX_LEVEL_SIZE, (double)Level.MAX_LEVEL_SIZE);
+-		double cx = Math.clamp(x, -3.0E7, 3.0E7);
+-		double cz = Math.clamp(z, -3.0E7, 3.0E7);
++		double cx = Math.clamp(x, (double)-Level.MAX_LEVEL_SIZE, (double)Level.MAX_LEVEL_SIZE);
++		double cz = Math.clamp(z, (double)-Level.MAX_LEVEL_SIZE, (double)Level.MAX_LEVEL_SIZE);
  		this.xo = cx;
  		this.yo = y;
  		this.zo = cz;
-@@ -2191,8 +2191,13 @@ public abstract class Entity
+@@ -2204,8 +2204,13 @@ public abstract class Entity
  			Vec2 rotation = input.read("Rotation", Vec2.CODEC).orElse(Vec2.ZERO);
  			this.setDeltaMovement(Math.abs(motion.x) > 10.0 ? 0.0 : motion.x, Math.abs(motion.y) > 10.0 ? 0.0 : motion.y, Math.abs(motion.z) > 10.0 ? 0.0 : motion.z);
  			this.needsSync = true;
 -			double maxHorizontalPosition = 3.0000512E7;
--			this.setPosRaw(Mth.clamp(pos.x, -3.0000512E7, 3.0000512E7), Mth.clamp(pos.y, -2.0E7, 2.0E7), Mth.clamp(pos.z, -3.0000512E7, 3.0000512E7));
+-			this.setPosRaw(Math.clamp(pos.x, -3.0000512E7, 3.0000512E7), Math.clamp(pos.y, -2.0E7, 2.0E7), Math.clamp(pos.z, -3.0000512E7, 3.0000512E7));
 +			// DeepWorld (Goal 5): the key's range where vanilla has 30 000 512 and 20 000 000.
 +			double maxHorizontalPosition = Level.MAX_LEVEL_SIZE + 512.0;
 +			this.setPosRaw(
-+				Mth.clamp(pos.x, -maxHorizontalPosition, maxHorizontalPosition),
-+				Mth.clamp(pos.y, (double)Level.MIN_ENTITY_SPAWN_Y, (double)Level.MAX_ENTITY_SPAWN_Y),
-+				Mth.clamp(pos.z, -maxHorizontalPosition, maxHorizontalPosition)
++				Math.clamp(pos.x, -maxHorizontalPosition, maxHorizontalPosition),
++				Math.clamp(pos.y, (double)Level.MIN_ENTITY_SPAWN_Y, (double)Level.MAX_ENTITY_SPAWN_Y),
++				Math.clamp(pos.z, -maxHorizontalPosition, maxHorizontalPosition)
 +			);
  			this.setYRot(rotation.x);
  			this.setXRot(rotation.y);
  			this.setOldPosAndRot();
-@@ -3340,7 +3345,7 @@ public abstract class Entity
+@@ -3355,7 +3360,7 @@ public abstract class Entity
  		category.setDetail("Entity Name", () -> this.getPlainTextName());
  		category.setDetail("Entity's Exact location", String.format(Locale.ROOT, "%.2f, %.2f, %.2f", this.getX(), this.getY(), this.getZ()));
  		category.setDetail(
--			"Entity's Block location", CrashReportCategory.formatLocation(this.level(), Mth.floor(this.getX()), Mth.floor(this.getY()), Mth.floor(this.getZ()))
-+			"Entity's Block location", CrashReportCategory.formatLocation(this.level(), Mth.lfloor(this.getX()), Mth.lfloor(this.getY()), Mth.lfloor(this.getZ()))
+-			"Entity's Block location", CrashReportUtil.formatLocation(this.level(), Mth.floor(this.getX()), Mth.floor(this.getY()), Mth.floor(this.getZ()))
++			"Entity's Block location", CrashReportUtil.formatLocation(this.level(), Mth.lfloor(this.getX()), Mth.lfloor(this.getY()), Mth.lfloor(this.getZ()))
  		);
  		Vec3 movement = this.getDeltaMovement();
  		category.setDetail("Entity's Momentum", String.format(Locale.ROOT, "%.2f, %.2f, %.2f", movement.x, movement.y, movement.z));
-@@ -3777,10 +3782,10 @@ public abstract class Entity
+@@ -3809,10 +3814,10 @@ public abstract class Entity
  
  	public boolean touchingUnloadedChunk() {
  		AABB box = this.getBoundingBox().inflate(1.0);
@@ -100,8 +100,8 @@
  		return !this.level().hasChunksAt(x0, z0, x1, z1);
  	}
  
-@@ -3858,7 +3863,7 @@ public abstract class Entity
- 		this.setDeltaMovement(new Vec3(xd, yd, zd));
+@@ -3894,7 +3899,7 @@ public abstract class Entity
+ 		this.addDeltaMovement(new Vec3(xd, yd, zd));
  	}
  
 -	public final int getBlockX() {
@@ -109,7 +109,7 @@
  		return this.blockPosition.getX();
  	}
  
-@@ -3874,7 +3879,7 @@ public abstract class Entity
+@@ -3910,7 +3915,7 @@ public abstract class Entity
  		return this.getX((2.0 * this.random.nextDouble() - 1.0) * spread);
  	}
  
@@ -118,7 +118,7 @@
  		return this.blockPosition.getY();
  	}
  
-@@ -3898,7 +3903,7 @@ public abstract class Entity
+@@ -3934,7 +3939,7 @@ public abstract class Entity
  		return this.position.y + this.eyeHeight;
  	}
  
@@ -127,7 +127,7 @@
  		return this.blockPosition.getZ();
  	}
  
-@@ -3917,9 +3922,9 @@ public abstract class Entity
+@@ -3953,9 +3958,9 @@ public abstract class Entity
  	public final void setPosRaw(final double x, final double y, final double z) {
  		if (this.position.x != x || this.position.y != y || this.position.z != z) {
  			this.position = new Vec3(x, y, z);

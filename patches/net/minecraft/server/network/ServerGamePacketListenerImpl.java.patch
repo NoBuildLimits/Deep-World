@@ -1,20 +1,20 @@
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -441,11 +441,11 @@ public class ServerGamePacketListenerImpl
+@@ -443,11 +443,11 @@ public class ServerGamePacketListenerImpl
  	}
  
  	private static double clampHorizontal(final double value) {
--		return Mth.clamp(value, -3.0E7, 3.0E7);
-+		return Mth.clamp(value, (double)-Level.MAX_LEVEL_SIZE, (double)Level.MAX_LEVEL_SIZE);
+-		return Math.clamp(value, -3.0E7, 3.0E7);
++		return Math.clamp(value, (double)-Level.MAX_LEVEL_SIZE, (double)Level.MAX_LEVEL_SIZE);
  	}
  
  	private static double clampVertical(final double value) {
--		return Mth.clamp(value, -2.0E7, 2.0E7);
-+		return Mth.clamp(value, (double)Level.MIN_ENTITY_SPAWN_Y, (double)Level.MAX_ENTITY_SPAWN_Y);
+-		return Math.clamp(value, -2.0E7, 2.0E7);
++		return Math.clamp(value, (double)Level.MIN_ENTITY_SPAWN_Y, (double)Level.MAX_ENTITY_SPAWN_Y);
  	}
  
  	@Override
-@@ -1010,7 +1010,7 @@ public class ServerGamePacketListenerImpl
+@@ -1012,7 +1012,7 @@ public class ServerGamePacketListenerImpl
  		if (carried.has(DataComponents.WRITABLE_BOOK_CONTENT)) {
  			ItemStack writtenBook = carried.transmuteCopy(Items.WRITTEN_BOOK);
  			writtenBook.remove(DataComponents.WRITABLE_BOOK_CONTENT);
@@ -23,7 +23,7 @@
  			writtenBook.set(
  				DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(this.filterableFromOutgoing(title), this.player.getPlainTextName(), 0, pages, true)
  			);
-@@ -1402,8 +1402,8 @@ public class ServerGamePacketListenerImpl
+@@ -1406,8 +1406,8 @@ public class ServerGamePacketListenerImpl
  					if (Math.abs(distance.x()) < 1.0000001 && Math.abs(distance.y()) < 1.0000001 && Math.abs(distance.z()) < 1.0000001) {
  						Direction direction = blockHit.getDirection();
  						this.player.resetLastActionTime();
@@ -34,7 +34,7 @@
  						if (pos.getY() > maxY) {
  							this.player.sendBuildLimitMessage(true, maxY);
  						} else if (pos.getY() < minY) {
-@@ -2095,7 +2095,8 @@ public class ServerGamePacketListenerImpl
+@@ -2098,7 +2098,8 @@ public class ServerGamePacketListenerImpl
  		this.player.resetLastActionTime();
  		ServerLevel level = this.player.level();
  		BlockPos pos = packet.pos();

@@ -1,6 +1,6 @@
 --- a/net/minecraft/nbt/CompoundTag.java
 +++ b/net/minecraft/nbt/CompoundTag.java
-@@ -236,6 +236,18 @@ public final class CompoundTag implements Tag {
+@@ -235,6 +235,18 @@ public final class CompoundTag implements Tag {
  		this.tags.put(name, IntTag.valueOf(value));
  	}
  

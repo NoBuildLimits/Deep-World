@@ -1,12 +1,12 @@
 --- a/net/minecraft/world/level/chunk/LevelChunkSection.java
 +++ b/net/minecraft/world/level/chunk/LevelChunkSection.java
-@@ -193,7 +193,8 @@ public class LevelChunkSection {
- 		return this.biomes.get(quartX, quartY, quartZ);
+@@ -191,7 +191,8 @@ public class LevelChunkSection {
+ 		return this.biomes.get(x, y, z);
  	}
  
--	public void fillBiomesFromNoise(final BiomeResolver biomeResolver, final int quartMinX, final int quartMinY, final int quartMinZ) {
-+	// DeepWorld (Goal 5): where the section lies, in quarts: longs.
-+	public void fillBiomesFromNoise(final BiomeResolver biomeResolver, final long quartMinX, final long quartMinY, final long quartMinZ) {
- 		PalettedContainer<Holder<Biome>> newBiomes = this.biomes.recreate();
- 		int size = 4;
+-	public void fillBiome(final BiomeResolver biomeResolver, final int minX, final int minY, final int minZ) {
++	// DeepWorld (Goal 5): where the section lies, in blocks: longs.
++	public void fillBiome(final BiomeResolver biomeResolver, final long minX, final long minY, final long minZ) {
+ 		this.biomes = biomeResolver.fillSection(this.biomes, minX, minY, minZ);
+ 	}
  

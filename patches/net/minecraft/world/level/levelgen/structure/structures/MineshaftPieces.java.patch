@@ -250,7 +250,7 @@
  				BlockState existingState = level.getBlockState(pos);
 @@ -905,7 +906,7 @@ public class MineshaftPieces {
  	public static class MineShaftRoom extends MineshaftPieces.MineShaftPiece {
- 		private final List<BoundingBox> childEntranceBoxes = Lists.newLinkedList();
+ 		private final List<BoundingBox> childEntranceBoxes = new ArrayList<>();
  
 -		public MineShaftRoom(final int genDepth, final RandomSource random, final int west, final int north, final MineshaftStructure.Type type) {
 +		public MineShaftRoom(final int genDepth, final RandomSource random, final long west, final long north, final MineshaftStructure.Type type) {

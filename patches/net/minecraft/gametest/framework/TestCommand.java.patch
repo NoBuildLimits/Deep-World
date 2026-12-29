@@ -1,6 +1,6 @@
 --- a/net/minecraft/gametest/framework/TestCommand.java
 +++ b/net/minecraft/gametest/framework/TestCommand.java
-@@ -260,9 +260,9 @@ public class TestCommand {
+@@ -273,9 +273,9 @@ public class TestCommand {
  							teleportPosition.getZ(),
  							teleportYRot
  						);
@@ -13,7 +13,7 @@
  						Component coordinates = ComponentUtils.wrapInSquareBrackets(
  								Component.translatable("chat.coordinates", structurePos.pos().getX(), structurePos.pos().getY(), structurePos.pos().getZ())
  									.append(Component.literal(" ->[" + structurePos.dimension().identifier().getPath() + "]"))
-@@ -632,7 +632,7 @@ public class TestCommand {
+@@ -637,7 +637,7 @@ public class TestCommand {
  		BlockPos testPos = new BlockPos(playerPos.getX(), 384, playerPos.getZ());
  		ServerLevel level = source.getServer().getLevel(dimension);
  		level.getChunk(testPos);
@@ -22,7 +22,7 @@
  		return new TestCommand.Info(source.getPlayer(), playerPos, testPos, surfaceY);
  	}
  
-@@ -716,7 +716,7 @@ public class TestCommand {
+@@ -721,7 +721,7 @@ public class TestCommand {
  		return testDimensions.size() <= 1 && testDimensions.contains(playerDimensionKey) && testDimensions.contains(Level.OVERWORLD);
  	}
  

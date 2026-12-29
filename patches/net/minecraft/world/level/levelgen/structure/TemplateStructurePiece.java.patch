@@ -7,7 +7,7 @@
 -		this.templatePosition = new BlockPos(tag.getIntOr("TPX", 0), tag.getIntOr("TPY", 0), tag.getIntOr("TPZ", 0));
 +		this.templatePosition = new BlockPos(tag.getLongOr("TPX", 0L), tag.getLongOr("TPY", 0L), tag.getLongOr("TPZ", 0L));
  		Identifier templateLocation = this.makeTemplateLocation();
- 		this.template = structureTemplateManager.getOrCreate(templateLocation);
+ 		this.template = structureTemplateManager.getOrEmpty(templateLocation);
  		this.placeSettings = structurePlaceSettingsSupplier.apply(templateLocation);
 @@ -72,9 +72,9 @@ public abstract class TemplateStructurePiece extends StructurePiece {
  

@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/biome/Climate.java
 +++ b/net/minecraft/world/level/biome/Climate.java
-@@ -249,7 +249,7 @@ public class Climate {
+@@ -285,7 +285,7 @@ public class Climate {
  			}
  
  			List<Climate.RTree.Leaf<T>> leaves = values.stream()
@@ -9,7 +9,7 @@
  				.collect(Collectors.toCollection(ArrayList::new));
  			return new Climate.RTree<>(build(dimensions, leaves, childrenPerNode));
  		}
-@@ -461,10 +461,10 @@ public class Climate {
+@@ -497,10 +497,10 @@ public class Climate {
  		DensitySampler.Bound depth,
  		DensitySampler.Bound weirdness
  	) {

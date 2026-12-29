@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate.java
 +++ b/net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate.java
-@@ -155,9 +155,9 @@ public class StructureTemplate {
+@@ -166,9 +166,9 @@ public class StructureTemplate {
  		final List<StructureTemplate.StructureBlockInfo> blockEntitiesList,
  		final List<StructureTemplate.StructureBlockInfo> otherBlocksList
  	) {
@@ -13,10 +13,10 @@
  		fullBlockList.sort(comparator);
  		otherBlocksList.sort(comparator);
  		blockEntitiesList.sort(comparator);
-@@ -259,12 +259,12 @@ public class StructureTemplate {
- 			List<BlockPos> toFill = Lists.newArrayListWithCapacity(settings.shouldApplyWaterlogging() ? blockInfoList.size() : 0);
- 			List<BlockPos> lockedFluids = Lists.newArrayListWithCapacity(settings.shouldApplyWaterlogging() ? blockInfoList.size() : 0);
- 			List<Pair<BlockPos, CompoundTag>> placed = Lists.newArrayListWithCapacity(blockInfoList.size());
+@@ -270,12 +270,12 @@ public class StructureTemplate {
+ 			List<BlockPos> toFill = new ArrayList<>(settings.shouldApplyWaterlogging() ? blockInfoList.size() : 0);
+ 			List<BlockPos> lockedFluids = new ArrayList<>(settings.shouldApplyWaterlogging() ? blockInfoList.size() : 0);
+ 			List<Pair<BlockPos, CompoundTag>> placed = new ArrayList<>(blockInfoList.size());
 -			int minX = Integer.MAX_VALUE;
 -			int minY = Integer.MAX_VALUE;
 -			int minZ = Integer.MAX_VALUE;
@@ -32,7 +32,7 @@
  			List<StructureTemplate.StructureBlockInfo> processedBlockInfoList = processBlockInfos(level, position, referencePos, settings, blockInfoList);
  
  			try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
-@@ -342,14 +342,14 @@ public class StructureTemplate {
+@@ -353,14 +353,14 @@ public class StructureTemplate {
  
  				if (minX <= maxX) {
  					if (!settings.getKnownShape()) {
@@ -52,7 +52,7 @@
  						}
  
  						updateShapeAtEdge(level, updateMode, shape, startX, startY, startZ);
-@@ -394,7 +394,7 @@ public class StructureTemplate {
+@@ -405,7 +405,7 @@ public class StructureTemplate {
  	}
  
  	public static void updateShapeAtEdge(
@@ -61,7 +61,7 @@
  	) {
  		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
  		BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
-@@ -521,9 +521,9 @@ public class StructureTemplate {
+@@ -532,9 +532,9 @@ public class StructureTemplate {
  	}
  
  	public static BlockPos transform(final BlockPos pos, final Mirror mirror, final Rotation rotation, final BlockPos pivot) {
@@ -74,7 +74,7 @@
  		boolean wasMirrored = true;
  		switch (mirror) {
  			case LEFT_RIGHT:
-@@ -536,8 +536,8 @@ public class StructureTemplate {
+@@ -547,8 +547,8 @@ public class StructureTemplate {
  				wasMirrored = false;
  		}
  
@@ -85,7 +85,7 @@
  
  		return switch (rotation) {
  			case COUNTERCLOCKWISE_90 -> new BlockPos(pivotX - pivotZ + z, y, pivotX + pivotZ - x);
-@@ -563,8 +563,8 @@ public class StructureTemplate {
+@@ -574,8 +574,8 @@ public class StructureTemplate {
  				wasMirrored = false;
  		}
  
@@ -96,7 +96,7 @@
  
  		return switch (rotation) {
  			case COUNTERCLOCKWISE_90 -> new Vec3(pivotX - pivotZ + z, y, pivotX + pivotZ + 1 - x);
-@@ -578,11 +578,11 @@ public class StructureTemplate {
+@@ -589,11 +589,11 @@ public class StructureTemplate {
  		return getZeroPositionWithTransform(zeroPos, mirror, rotation, this.getSize().getX(), this.getSize().getZ());
  	}
  
@@ -111,7 +111,7 @@
  
  		return switch (rotation) {
  			case COUNTERCLOCKWISE_90 -> zeroPos.offset(mirrorDeltaZ, 0, sizeX - mirrorDeltaX);
-@@ -732,11 +732,11 @@ public class StructureTemplate {
+@@ -749,11 +749,11 @@ public class StructureTemplate {
  		this.palettes.add(new StructureTemplate.Palette(blockInfoList));
  	}
  

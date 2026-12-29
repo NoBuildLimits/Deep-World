@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/camel/Camel.java
 +++ b/net/minecraft/world/entity/animal/camel/Camel.java
-@@ -152,7 +152,7 @@ public class Camel extends AbstractHorse {
+@@ -149,7 +149,7 @@ public class Camel extends AbstractHorse {
  
  	@Override
  	public Brain<Camel> getBrain() {

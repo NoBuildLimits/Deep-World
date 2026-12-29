@@ -1,6 +1,6 @@
 --- a/net/minecraft/SharedConstants.java
 +++ b/net/minecraft/SharedConstants.java
-@@ -209,8 +209,8 @@ public class SharedConstants {
+@@ -204,8 +204,8 @@ public class SharedConstants {
  	}
  
  	public static boolean debugVoidTerrain(final ChunkPos pos) {

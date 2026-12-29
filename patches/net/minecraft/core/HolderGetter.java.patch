@@ -1,0 +1,11 @@
+--- a/net/minecraft/core/HolderGetter.java
++++ b/net/minecraft/core/HolderGetter.java
+@@ -27,7 +27,7 @@ public interface HolderGetter<T> extends HolderOwner<T> {
+ 	}
+ 
+ 	default Iterable<Holder<T>> getTagOrEmpty(final TagKey<T> id) {
+-		return DataFixUtils.orElse(this.get(id), List.<T>of());
++		return this.get(id).<Iterable<Holder<T>>>map(named -> named).orElse(List.of());
+ 	}
+ 
+ 	interface Provider {

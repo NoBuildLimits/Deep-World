@@ -1,8 +1,8 @@
 --- a/net/minecraft/server/ServerTickRateManager.java
 +++ b/net/minecraft/server/ServerTickRateManager.java
-@@ -79,7 +79,7 @@ public class ServerTickRateManager extends TickRateManager {
+@@ -82,7 +82,7 @@ public class ServerTickRateManager extends TickRateManager {
  
- 	private void finishTickSprint() {
+ 	private void finishTickSprint(final @Nullable CommandSourceStack source) {
  		long completedTicks = this.scheduledCurrentSprintTicks - this.remainingSprintTicks;
 -		double millisecondsToComplete = Math.max(1.0, this.sprintTimeSpend) / TimeUtil.NANOSECONDS_PER_MILLISECOND;
 +		double millisecondsToComplete = Math.max(1.0, (double)this.sprintTimeSpend) / TimeUtil.NANOSECONDS_PER_MILLISECOND;

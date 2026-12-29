@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/WorldGenRegion.java
 +++ b/net/minecraft/server/level/WorldGenRegion.java
-@@ -67,7 +67,10 @@ import org.slf4j.Logger;
+@@ -65,7 +65,10 @@ import org.slf4j.Logger;
  public class WorldGenRegion implements WorldGenLevel {
  	private static final Logger LOGGER = LogUtils.getLogger();
  	private static final Identifier WORLDGEN_REGION_RANDOM = Identifier.withDefaultNamespace("worldgen_region_random");
@@ -12,10 +12,10 @@
  	private final ChunkAccess center;
  	private final ServerLevel level;
  	private final long seed;
-@@ -82,17 +85,14 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -78,17 +81,14 @@ public class WorldGenRegion implements WorldGenLevel {
+ 	private @Nullable Supplier<String> currentlyGenerating;
  	private final AtomicLong subTickCount = new AtomicLong();
  	private final EnvironmentAttributeSystem environmentAttributes;
- 	private final BiomeResolver uncachedBiomeResolver;
 -	private final int centerChunkX;
 -	private final int centerChunkZ;
 +	private final long centerChunkX;
@@ -34,7 +34,7 @@
  		this.center = center;
  		this.level = level;
  		this.seed = level.getSeed();
-@@ -109,7 +109,7 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -103,7 +103,7 @@ public class WorldGenRegion implements WorldGenLevel {
  		this.environmentAttributes = EnvironmentAttributeSystem.builder().addStaticLayers(this).build();
  	}
  
@@ -43,7 +43,7 @@
  		return this.level.getChunkSource().chunkMap.isOldChunkAround(pos, range);
  	}
  
-@@ -123,18 +123,33 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -117,18 +117,33 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	@Override
@@ -81,7 +81,7 @@
  				return chunk;
  			}
  		} else {
-@@ -156,24 +171,30 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -150,24 +165,30 @@ public class WorldGenRegion implements WorldGenLevel {
  		throw new ReportedException(report);
  	}
  
@@ -118,13 +118,13 @@
  		this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
  		return this.getChunk(chunkX, chunkZ).getFluidState(pos);
  	}
-@@ -194,13 +215,14 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -183,13 +204,14 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	@Override
--	public Holder<Biome> getUncachedNoiseBiome(final int quartX, final int quartY, final int quartZ) {
-+	public Holder<Biome> getUncachedNoiseBiome(final long quartX, final long quartY, final long quartZ) {
- 		return this.uncachedBiomeResolver.getNoiseBiome(quartX, quartY, quartZ);
+-	public Holder<Biome> getUncachedBiome(final int x, final int y, final int z) {
++	public Holder<Biome> getUncachedBiome(final long x, final long y, final long z) {
+ 		return this.level.getUncachedBiome(x, y, z);
  	}
  
  	@Override
@@ -135,7 +135,7 @@
  	}
  
  	@Override
-@@ -243,10 +265,10 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -232,10 +254,10 @@ public class WorldGenRegion implements WorldGenLevel {
  		return null;
  	}
  
@@ -148,7 +148,7 @@
  				String warning = "Detected unsafe terrain read during worldgen: reading from chunk ["
  					+ chunkX
  					+ ", "
-@@ -269,13 +291,13 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -258,13 +280,13 @@ public class WorldGenRegion implements WorldGenLevel {
  
  	@Override
  	public BlockMatcher findBlocksIn(final BlockPos from, final BlockPos to) {
@@ -168,7 +168,7 @@
  				this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
  			}
  		}
-@@ -284,20 +306,20 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -273,20 +295,20 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	public boolean isWithinWriteZone(final BlockPos pos) {
@@ -191,10 +191,10 @@
 -			int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
 +			long chunkX = SectionPos.blockToSectionCoord(pos.getX());
 +			long chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
- 			Util.logAndPauseIfInIde(
+ 			DevUtil.logAndPauseIfInIde(
  				"Detected setBlock in a far chunk ["
  					+ chunkX
-@@ -326,7 +348,8 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -315,7 +337,8 @@ public class WorldGenRegion implements WorldGenLevel {
  
  		ChunkAccess chunk = this.getChunk(pos);
  		BlockState oldState = chunk.setBlockState(pos, blockState, updateFlags);
@@ -204,7 +204,7 @@
  			this.level.updatePOIOnBlockStateChange(pos, oldState, blockState);
  		}
  
-@@ -340,9 +363,9 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -329,9 +352,9 @@ public class WorldGenRegion implements WorldGenLevel {
  				}
  			} else {
  				CompoundTag tag = new CompoundTag();
@@ -217,7 +217,7 @@
  				tag.putString("id", "DUMMY");
  				chunk.setBlockEntityNbt(tag);
  			}
-@@ -366,8 +389,8 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -355,8 +378,8 @@ public class WorldGenRegion implements WorldGenLevel {
  
  	@Override
  	public boolean addFreshEntity(final Entity entity) {
@@ -228,7 +228,7 @@
  		this.getChunk(xc, zc).addEntity(entity);
  		return true;
  	}
-@@ -453,9 +476,9 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -442,31 +465,31 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	@Override
@@ -241,7 +241,39 @@
  		this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
  		return this.getChunk(chunkX, chunkZ).getHeight(type, x & 15, z & 15) + 1;
  	}
-@@ -509,13 +532,14 @@ public class WorldGenRegion implements WorldGenLevel {
+ 
+ 	@Override
+ 	public boolean anyHeightMatches(
+-		final Heightmap.Types type, final int minX, final int minZ, final int maxX, final int maxZ, final int requiredMinY, final int requiredMaxY
++		final Heightmap.Types type, final long minX, final long minZ, final long maxX, final long maxZ, final long requiredMinY, final long requiredMaxY
+ 	) {
+-		for (int chunkZ = SectionPos.blockToSectionCoord(minZ); chunkZ <= SectionPos.blockToSectionCoord(maxZ); chunkZ++) {
+-			int zFrom = Math.max(minZ, SectionPos.sectionToBlockCoord(chunkZ));
+-			int zTo = Math.min(maxZ, SectionPos.sectionToBlockCoord(chunkZ, 15));
++		for (long chunkZ = SectionPos.blockToSectionCoord(minZ); chunkZ <= SectionPos.blockToSectionCoord(maxZ); chunkZ++) {
++			long zFrom = Math.max(minZ, SectionPos.sectionToBlockCoord(chunkZ));
++			long zTo = Math.min(maxZ, SectionPos.sectionToBlockCoord(chunkZ, 15));
+ 
+-			for (int chunkX = SectionPos.blockToSectionCoord(minX); chunkX <= SectionPos.blockToSectionCoord(maxX); chunkX++) {
++			for (long chunkX = SectionPos.blockToSectionCoord(minX); chunkX <= SectionPos.blockToSectionCoord(maxX); chunkX++) {
+ 				this.warnIfReadOutsideWriteZone(chunkX, chunkZ);
+ 				ChunkAccess chunk = this.getChunk(chunkX, chunkZ);
+ 				Heightmap heightmap = chunk.getHeightmap(type);
+-				int xFrom = Math.max(minX, SectionPos.sectionToBlockCoord(chunkX));
+-				int xTo = Math.min(maxX, SectionPos.sectionToBlockCoord(chunkX, 15));
++				long xFrom = Math.max(minX, SectionPos.sectionToBlockCoord(chunkX));
++				long xTo = Math.min(maxX, SectionPos.sectionToBlockCoord(chunkX, 15));
+ 
+-				for (int x = xFrom; x <= xTo; x++) {
+-					for (int z = zFrom; z <= zTo; z++) {
+-						int height = heightmap.getFirstAvailable(x & 15, z & 15);
++				for (long x = xFrom; x <= xTo; x++) {
++					for (long z = zFrom; z <= zTo; z++) {
++						long height = heightmap.getFirstAvailable(x & 15, z & 15);
+ 						if (height >= requiredMinY && height <= requiredMaxY) {
+ 							return true;
+ 						}
+@@ -527,13 +550,14 @@ public class WorldGenRegion implements WorldGenLevel {
  	}
  
  	@Override

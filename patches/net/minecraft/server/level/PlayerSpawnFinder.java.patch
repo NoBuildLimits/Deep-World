@@ -17,7 +17,7 @@
  		this.level = level;
  		this.spawnSuggestion = spawnSuggestion;
  		this.radius = radius;
-@@ -52,8 +52,8 @@ public class PlayerSpawnFinder {
+@@ -56,8 +56,8 @@ public class PlayerSpawnFinder {
  			return CompletableFuture.completedFuture(fixupSpawnHeight(level, spawnSuggestion));
  		}
  
@@ -28,7 +28,7 @@
  		if (distToBorder < radius) {
  			radius = distToBorder;
  		}
-@@ -71,10 +71,10 @@ public class PlayerSpawnFinder {
+@@ -75,10 +75,10 @@ public class PlayerSpawnFinder {
  		int candidateIndex = this.nextCandidateIndex++;
  		if (candidateIndex < this.candidateCount) {
  			int value = (this.offset + this.coprime * candidateIndex) % this.candidateCount;
@@ -43,7 +43,7 @@
  			this.scheduleCandidate(targetX, targetZ, candidateIndex, () -> {
  				BlockPos spawnPos = getLevelRespawnPos(this.level, targetX, targetZ);
  				return spawnPos != null && noCollisionNoLiquid(this.level, spawnPos) ? Optional.of(Vec3.atBottomCenterOf(spawnPos)) : Optional.empty();
-@@ -89,13 +89,17 @@ public class PlayerSpawnFinder {
+@@ -93,13 +93,17 @@ public class PlayerSpawnFinder {
  	private static Vec3 fixupSpawnHeight(final CollisionGetter level, final BlockPos spawnPos) {
  		BlockPos.MutableBlockPos mutablePos = spawnPos.mutable();
  
@@ -63,7 +63,7 @@
  			mutablePos.move(Direction.DOWN);
  		}
  
-@@ -111,10 +115,10 @@ public class PlayerSpawnFinder {
+@@ -115,10 +119,10 @@ public class PlayerSpawnFinder {
  		return possibleOrigins <= 16 ? possibleOrigins - 1 : 17;
  	}
  
@@ -77,7 +77,7 @@
  			this.level.getChunkSource().addTicketAndLoadWithRadius(TicketType.SPAWN_SEARCH, new ChunkPos(chunkX, chunkZ), 0).whenCompleteAsync((ignored, throwable) -> {
  				if (throwable == null) {
  					try {
-@@ -133,7 +137,7 @@ public class PlayerSpawnFinder {
+@@ -137,7 +141,7 @@ public class PlayerSpawnFinder {
  					CrashReport report = CrashReport.forThrowable(throwable, "Searching for spawn");
  					CrashReportCategory details = report.addCategory("Spawn Lookup");
  					details.setDetail("Origin", this.spawnSuggestion::toString);
@@ -86,7 +86,7 @@
  					details.setDetail("Candidate", () -> "[" + candidateX + "," + candidateZ + "]");
  					details.setDetail("Progress", () -> candidateIndex + " out of " + this.candidateCount);
  					this.finishedFuture.completeExceptionally(new ReportedException(report));
-@@ -142,22 +146,24 @@ public class PlayerSpawnFinder {
+@@ -146,22 +150,24 @@ public class PlayerSpawnFinder {
  		}
  	}
  
@@ -115,7 +115,7 @@
  			pos.set(x, y, z);
  			BlockState blockState = level.getBlockState(pos);
  			if (!blockState.getFluidState().isEmpty()) {
-@@ -177,8 +183,8 @@ public class PlayerSpawnFinder {
+@@ -181,8 +187,8 @@ public class PlayerSpawnFinder {
  			return null;
  		}
  

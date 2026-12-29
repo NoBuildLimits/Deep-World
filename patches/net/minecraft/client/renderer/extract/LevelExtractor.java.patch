@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/extract/LevelExtractor.java
 +++ b/net/minecraft/client/renderer/extract/LevelExtractor.java
-@@ -521,19 +521,19 @@ public class LevelExtractor implements ResourceManagerReloadListener {
+@@ -526,19 +526,19 @@ public class LevelExtractor implements ResourceManagerReloadListener {
  	}
  
  	private void setBlockDirty(final BlockPos pos, final boolean playerChanged) {
@@ -27,7 +27,7 @@
  					this.setSectionDirty(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(y), SectionPos.blockToSectionCoord(z));
  				}
  			}
-@@ -546,27 +546,30 @@ public class LevelExtractor implements ResourceManagerReloadListener {
+@@ -551,27 +551,30 @@ public class LevelExtractor implements ResourceManagerReloadListener {
  		}
  	}
  

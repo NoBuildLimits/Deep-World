@@ -190,7 +190,7 @@
  		) {
 @@ -1252,7 +1252,7 @@ public class StrongholdPieces {
  		public StrongholdPieces.@Nullable PortalRoom portalRoomPiece;
- 		public final List<StructurePiece> pendingChildren = Lists.newArrayList();
+ 		public final List<StructurePiece> pendingChildren = new ArrayList<>();
  
 -		public StartPiece(final RandomSource random, final int west, final int north) {
 +		public StartPiece(final RandomSource random, final long west, final long north) {

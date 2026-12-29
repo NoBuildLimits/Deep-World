@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java
 +++ b/net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java
-@@ -124,9 +124,9 @@ public class WanderingTraderSpawner implements CustomSpawner {
+@@ -123,9 +123,9 @@ public class WanderingTraderSpawner implements CustomSpawner {
  		SpawnPlacementType wanderingTraderSpawnType = SpawnPlacements.getPlacementType(EntityTypes.WANDERING_TRADER);
  
  		for (int i = 0; i < 10; i++) {

@@ -26,7 +26,7 @@
  
  	public WorldBorder() {
  		this(WorldBorder.Settings.DEFAULT);
-@@ -213,12 +217,12 @@ public class WorldBorder extends SavedData {
+@@ -217,12 +221,12 @@ public class WorldBorder extends SavedData {
  		this.listeners.remove(listener);
  	}
  
@@ -41,9 +41,9 @@
  		return this.absoluteMaxSize;
  	}
  
-@@ -353,8 +357,8 @@ public class WorldBorder extends SavedData {
+@@ -357,8 +361,8 @@ public class WorldBorder extends SavedData {
  		public double getMinX(final float deltaPartialTick) {
- 			return Mth.clamp(
+ 			return Math.clamp(
  				WorldBorder.this.getCenterX() - Mth.lerp(deltaPartialTick, this.getPreviousSize(), this.getSize()) / 2.0,
 -				-WorldBorder.this.absoluteMaxSize,
 -				WorldBorder.this.absoluteMaxSize
@@ -52,9 +52,9 @@
  			);
  		}
  
-@@ -362,8 +366,8 @@ public class WorldBorder extends SavedData {
+@@ -366,8 +370,8 @@ public class WorldBorder extends SavedData {
  		public double getMinZ(final float deltaPartialTick) {
- 			return Mth.clamp(
+ 			return Math.clamp(
  				WorldBorder.this.getCenterZ() - Mth.lerp(deltaPartialTick, this.getPreviousSize(), this.getSize()) / 2.0,
 -				-WorldBorder.this.absoluteMaxSize,
 -				WorldBorder.this.absoluteMaxSize
@@ -63,9 +63,9 @@
  			);
  		}
  
-@@ -371,8 +375,8 @@ public class WorldBorder extends SavedData {
+@@ -375,8 +379,8 @@ public class WorldBorder extends SavedData {
  		public double getMaxX(final float deltaPartialTick) {
- 			return Mth.clamp(
+ 			return Math.clamp(
  				WorldBorder.this.getCenterX() + Mth.lerp(deltaPartialTick, this.getPreviousSize(), this.getSize()) / 2.0,
 -				-WorldBorder.this.absoluteMaxSize,
 -				WorldBorder.this.absoluteMaxSize
@@ -74,9 +74,9 @@
  			);
  		}
  
-@@ -380,8 +384,8 @@ public class WorldBorder extends SavedData {
+@@ -384,8 +388,8 @@ public class WorldBorder extends SavedData {
  		public double getMaxZ(final float deltaPartialTick) {
- 			return Mth.clamp(
+ 			return Math.clamp(
  				WorldBorder.this.getCenterZ() + Mth.lerp(deltaPartialTick, this.getPreviousSize(), this.getSize()) / 2.0,
 -				-WorldBorder.this.absoluteMaxSize,
 -				WorldBorder.this.absoluteMaxSize
@@ -85,7 +85,7 @@
  			);
  		}
  
-@@ -456,16 +460,16 @@ public class WorldBorder extends SavedData {
+@@ -460,16 +464,16 @@ public class WorldBorder extends SavedData {
  	public record Settings(
  		double centerX, double centerZ, double damagePerBlock, double safeZone, int warningBlocks, int warningTime, double size, long lerpTime, double lerpTarget
  	) {
@@ -106,18 +106,18 @@
  					Codec.LONG.fieldOf("lerp_time").forGetter(WorldBorder.Settings::lerpTime),
  					Codec.DOUBLE.fieldOf("lerp_target").forGetter(WorldBorder.Settings::lerpTarget)
  				)
-@@ -546,10 +550,10 @@ public class WorldBorder extends SavedData {
+@@ -550,10 +554,10 @@ public class WorldBorder extends SavedData {
  		}
  
  		private void updateBox() {
--			this.minX = Mth.clamp(WorldBorder.this.getCenterX() - this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
--			this.minZ = Mth.clamp(WorldBorder.this.getCenterZ() - this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
--			this.maxX = Mth.clamp(WorldBorder.this.getCenterX() + this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
--			this.maxZ = Mth.clamp(WorldBorder.this.getCenterZ() + this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
-+			this.minX = Mth.clamp(WorldBorder.this.getCenterX() - this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
-+			this.minZ = Mth.clamp(WorldBorder.this.getCenterZ() - this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
-+			this.maxX = Mth.clamp(WorldBorder.this.getCenterX() + this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
-+			this.maxZ = Mth.clamp(WorldBorder.this.getCenterZ() + this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
+-			this.minX = Math.clamp(WorldBorder.this.getCenterX() - this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
+-			this.minZ = Math.clamp(WorldBorder.this.getCenterZ() - this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
+-			this.maxX = Math.clamp(WorldBorder.this.getCenterX() + this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
+-			this.maxZ = Math.clamp(WorldBorder.this.getCenterZ() + this.size / 2.0, -WorldBorder.this.absoluteMaxSize, WorldBorder.this.absoluteMaxSize);
++			this.minX = Math.clamp(WorldBorder.this.getCenterX() - this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
++			this.minZ = Math.clamp(WorldBorder.this.getCenterZ() - this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
++			this.maxX = Math.clamp(WorldBorder.this.getCenterX() + this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
++			this.maxZ = Math.clamp(WorldBorder.this.getCenterZ() + this.size / 2.0, (double)-WorldBorder.this.absoluteMaxSize, (double)WorldBorder.this.absoluteMaxSize);
  			this.shape = Shapes.join(
  				Shapes.INFINITY,
  				Shapes.box(

@@ -1,6 +1,6 @@
 --- a/net/minecraft/gametest/framework/StructureUtils.java
 +++ b/net/minecraft/gametest/framework/StructureUtils.java
-@@ -68,7 +68,7 @@ public class StructureUtils {
+@@ -67,7 +67,7 @@ public class StructureUtils {
  	}
  
  	public static void clearSpaceForStructure(final BoundingBox structureBoundingBox, final ServerLevel level) {
@@ -9,7 +9,7 @@
  		BlockPos.betweenClosedStream(structureBoundingBox).forEach(pos -> clearBlock(groundHeight, pos, level));
  		level.getBlockTicks().clearArea(structureBoundingBox);
  		level.clearBlockEvents(structureBoundingBox);
-@@ -85,8 +85,8 @@ public class StructureUtils {
+@@ -84,8 +84,8 @@ public class StructureUtils {
  	public static BoundingBox getStructureBoundingBox(final BlockPos northWestCorner, final Vec3i size, final Rotation rotation) {
  		BlockPos farCorner = getTransformedFarCorner(northWestCorner, size, rotation);
  		BoundingBox boundingBox = BoundingBox.fromCorners(northWestCorner, farCorner);
@@ -20,7 +20,7 @@
  		return boundingBox.move(northWestCorner.getX() - currentNorthWestCornerX, 0, northWestCorner.getZ() - currentNorthWestCornerZ);
  	}
  
-@@ -118,7 +118,7 @@ public class StructureUtils {
+@@ -117,7 +117,7 @@ public class StructureUtils {
  			.limit(1L);
  	}
  

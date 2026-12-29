@@ -8,4 +8,4 @@
 +	public float verticalScale = 1.0F;
  	public float skyEnd;
  	public float cloudEnd;
- 	public Vector4f color = new Vector4f();
+ 	public boolean shouldCreateBossFog;

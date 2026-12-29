@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ServerChunkCache.java
 +++ b/net/minecraft/server/level/ServerChunkCache.java
-@@ -99,6 +99,8 @@ public class ServerChunkCache extends ChunkSource {
+@@ -100,6 +100,8 @@ public class ServerChunkCache extends ChunkSource {
  
  		this.savedDataStorage = new SavedDataStorage(dataFolder, fixerUpper, level.registryAccess());
  		this.ticketStorage = this.savedDataStorage.computeIfAbsent(TicketStorage.TYPE);
@@ -9,7 +9,7 @@
  		this.chunkMap = new ChunkMap(
  			level,
  			levelStorage,
-@@ -140,7 +142,7 @@ public class ServerChunkCache extends ChunkSource {
+@@ -141,7 +143,7 @@ public class ServerChunkCache extends ChunkSource {
  	}
  
  	@Override
@@ -18,7 +18,7 @@
  		if (Thread.currentThread() != this.mainThread) {
  			return CompletableFuture.<ChunkAccess>supplyAsync(() -> this.getChunk(x, z, targetStatus, loadOrGenerate), this.mainThreadProcessor).join();
  		}
-@@ -172,7 +174,7 @@ public class ServerChunkCache extends ChunkSource {
+@@ -173,7 +175,7 @@ public class ServerChunkCache extends ChunkSource {
  	}
  
  	@Override
@@ -27,7 +27,7 @@
  		if (Thread.currentThread() != this.mainThread) {
  			return null;
  		}
-@@ -208,7 +210,7 @@ public class ServerChunkCache extends ChunkSource {
+@@ -209,7 +211,7 @@ public class ServerChunkCache extends ChunkSource {
  		Arrays.fill(this.lastChunk, null);
  	}
  
@@ -36,7 +36,7 @@
  		boolean isMainThread = Thread.currentThread() == this.mainThread;
  		CompletableFuture<ChunkResult<ChunkAccess>> serverFuture;
  		if (isMainThread) {
-@@ -225,7 +227,7 @@ public class ServerChunkCache extends ChunkSource {
+@@ -226,7 +228,7 @@ public class ServerChunkCache extends ChunkSource {
  	}
  
  	private CompletableFuture<ChunkResult<ChunkAccess>> getChunkFutureMainThread(
@@ -45,7 +45,7 @@
  	) {
  		ChunkPos pos = new ChunkPos(x, z);
  		long key = pos.pack();
-@@ -255,14 +257,19 @@ public class ServerChunkCache extends ChunkSource {
+@@ -256,14 +258,19 @@ public class ServerChunkCache extends ChunkSource {
  	}
  
  	@Override
@@ -68,7 +68,7 @@
  		long key = ChunkPos.pack(x, z);
  		ChunkHolder chunkHolder = this.getVisibleChunkIfPresent(key);
  		return chunkHolder == null ? null : chunkHolder.getChunkIfPresentUnchecked(ChunkStatus.INITIALIZE_LIGHT.getParent());
-@@ -450,8 +457,8 @@ public class ServerChunkCache extends ChunkSource {
+@@ -449,8 +456,8 @@ public class ServerChunkCache extends ChunkSource {
  	}
  
  	public void blockChanged(final BlockPos pos) {
@@ -79,7 +79,7 @@
  		ChunkHolder chunk = this.getVisibleChunkIfPresent(ChunkPos.pack(xc, zc));
  		if (chunk != null && chunk.blockChanged(pos)) {
  			this.chunkHoldersToBroadcast.add(chunk);
-@@ -510,6 +517,21 @@ public class ServerChunkCache extends ChunkSource {
+@@ -509,6 +516,21 @@ public class ServerChunkCache extends ChunkSource {
  		return this.ticketStorage.getForceLoadedChunks();
  	}
  

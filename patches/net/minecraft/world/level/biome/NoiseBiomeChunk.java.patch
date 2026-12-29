@@ -1,0 +1,82 @@
+--- a/net/minecraft/world/level/biome/NoiseBiomeChunk.java
++++ b/net/minecraft/world/level/biome/NoiseBiomeChunk.java
+@@ -14,13 +14,13 @@ public class NoiseBiomeChunk implements NoiseBiomeResolver {
+ 	private static final int QUART_PER_SECTION = 4;
+ 	private static final int QUART_PER_SECTION_MASK = 3;
+ 	private final PalettedContainerRO<Holder<Biome>>[] noiseBiomeSections;
+-	private final int ySize;
+-	private final int minQuartX;
+-	private final int minQuartY;
+-	private final int minQuartZ;
++	private final long ySize;
++	private final long minQuartX;
++	private final long minQuartY;
++	private final long minQuartZ;
+ 
+ 	public NoiseBiomeChunk(final LevelHeightAccessor levelHeightAccessor, final ChunkPos pos, final PalettedContainerFactory containerFactory) {
+-		this(pos, levelHeightAccessor, makeEmptySections(containerFactory, levelHeightAccessor.getSectionsCount()));
++		this(pos, levelHeightAccessor, makeEmptySections(containerFactory, Math.toIntExact(levelHeightAccessor.getSectionsCount())));
+ 	}
+ 
+ 	private static PalettedContainerRO<Holder<Biome>>[] makeEmptySections(final PalettedContainerFactory containerFactory, final int sectionsCount) {
+@@ -40,26 +40,26 @@ public class NoiseBiomeChunk implements NoiseBiomeResolver {
+ 	public void fillSections(
+ 		final PalettedContainerFactory containerFactory, final NoiseBiomeResolver noiseBiomeResolver, final LevelHeightAccessor heightAccessor
+ 	) {
+-		int minSectionY = heightAccessor.getMinSectionY() - QuartPos.toSection(this.minQuartY);
++		long minSectionY = heightAccessor.getMinSectionY() - QuartPos.toSection(this.minQuartY);
+ 
+-		for (int i = minSectionY; i < heightAccessor.getSectionsCount(); i++) {
+-			int minQuartYInSection = this.minQuartY + i * 4;
+-			this.noiseBiomeSections[i] = containerFactory.createForNoiseBiomes(
++		for (long i = minSectionY; i < heightAccessor.getSectionsCount(); i++) {
++			long minQuartYInSection = this.minQuartY + i * 4;
++			this.noiseBiomeSections[Math.toIntExact(i)] = containerFactory.createForNoiseBiomes(
+ 				(quartX, quartY, quartZ) -> noiseBiomeResolver.getNoiseBiome(this.minQuartX + quartX, minQuartYInSection + quartY, this.minQuartZ + quartZ)
+ 			);
+ 		}
+ 	}
+ 
+ 	@Override
+-	public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
+-		int clampedQuartY = Math.clamp(quartY - this.minQuartY, 0, this.ySize - 1);
+-		int sectionIndex = QuartPos.toSection(clampedQuartY);
+-		return this.noiseBiomeSections[sectionIndex].get(quartX & 3, clampedQuartY & 3, quartZ & 3);
++	public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
++		long clampedQuartY = Math.clamp(quartY - this.minQuartY, 0, this.ySize - 1);
++		long sectionIndex = QuartPos.toSection(clampedQuartY);
++		return this.noiseBiomeSections[Math.toIntExact(sectionIndex)].get((int)(quartX & 3), (int)(clampedQuartY & 3), (int)(quartZ & 3));
+ 	}
+ 
+-	public @Nullable PalettedContainerRO<Holder<Biome>> getSection(final int y) {
+-		int index = y - QuartPos.toSection(this.minQuartY);
+-		return index >= 0 && index < this.noiseBiomeSections.length ? this.noiseBiomeSections[index] : null;
++	public @Nullable PalettedContainerRO<Holder<Biome>> getSection(final long y) {
++		long index = y - QuartPos.toSection(this.minQuartY);
++		return index >= 0 && index < this.noiseBiomeSections.length ? this.noiseBiomeSections[Math.toIntExact(index)] : null;
+ 	}
+ 
+ 	public static class Builder {
+@@ -69,14 +69,17 @@ public class NoiseBiomeChunk implements NoiseBiomeResolver {
+ 		private boolean hasSections;
+ 
+ 		public Builder(final LevelHeightAccessor levelHeight, final ChunkPos pos) {
+-			this.noiseBiomeSections = new PalettedContainerRO[levelHeight.getSectionsCount()];
+-			this.levelHeight = levelHeight;
++			// DeepWorld: noise biomes are the generated range's, as a proto-chunk has them; the level's own height is the extent.
++			this.levelHeight = levelHeight.asGeneratedRange();
++			this.noiseBiomeSections = new PalettedContainerRO[Math.toIntExact(this.levelHeight.getSectionsCount())];
+ 			this.pos = pos;
+ 		}
+ 
+-		public NoiseBiomeChunk.Builder addSection(final int sectionY, final PalettedContainerRO<Holder<Biome>> biomes) {
+-			this.noiseBiomeSections[sectionY - this.levelHeight.getMinSectionY()] = biomes;
+-			this.hasSections = true;
++		public NoiseBiomeChunk.Builder addSection(final long sectionY, final PalettedContainerRO<Holder<Biome>> biomes) {
++			if (sectionY >= this.levelHeight.getMinSectionY() && sectionY <= this.levelHeight.getMaxSectionY()) {
++				this.noiseBiomeSections[Math.toIntExact(sectionY - this.levelHeight.getMinSectionY())] = biomes;
++				this.hasSections = true;
++			}
+ 			return this;
+ 		}
+ 

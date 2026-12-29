@@ -7,7 +7,7 @@
 -		int trunkTop = origin.getY() + trunkHeight;
 +		long trunkTop = origin.getY() + trunkHeight;
  		int relativeY = height - 5;
- 		List<FancyTrunkPlacer.FoliageCoords> foliageCoords = Lists.newArrayList();
+ 		List<FancyTrunkPlacer.FoliageCoords> foliageCoords = new ArrayList<>();
  		foliageCoords.add(new FancyTrunkPlacer.FoliageCoords(origin.above(relativeY), trunkTop));
 @@ -61,13 +61,13 @@ public class FancyTrunkPlacer extends TrunkPlacer {
  					double angle = random.nextFloat() * 2.0F * Math.PI;

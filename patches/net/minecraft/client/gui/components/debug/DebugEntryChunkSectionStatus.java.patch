@@ -1,0 +1,26 @@
+--- a/net/minecraft/client/gui/components/debug/DebugEntryChunkSectionStatus.java
++++ b/net/minecraft/client/gui/components/debug/DebugEntryChunkSectionStatus.java
+@@ -34,8 +34,8 @@ public class DebugEntryChunkSectionStatus implements DebugScreenEntry, DebugCust
+ 		ViewArea viewArea = Minecraft.getInstance().levelRenderer.viewArea();
+ 		if (viewArea != null) {
+ 			RotatingSectionStorage<SectionRenderDispatcher.RenderSection> sections = viewArea.getSections();
+-			int xo = sections.centerSectionPos().x();
+-			int zo = sections.centerSectionPos().z();
++			long xo = sections.centerSectionPos().x();
++			long zo = sections.centerSectionPos().z();
+ 			int radius = sections.radius();
+ 			LongSet visibleSections = new LongOpenHashSet();
+ 
+@@ -58,10 +58,10 @@ public class DebugEntryChunkSectionStatus implements DebugScreenEntry, DebugCust
+ 		}
+ 	}
+ 
+-	private int getColorForSection(final RotatingSectionStorage<SectionRenderDispatcher.RenderSection> sections, final int x, final int z) {
++	private int getColorForSection(final RotatingSectionStorage<SectionRenderDispatcher.RenderSection> sections, final long x, final long z) {
+ 		boolean hasPendingCompile = false;
+ 
+-		for (int y = sections.maxY(); y >= sections.minY(); y--) {
++		for (long y = sections.maxY(); y >= sections.minY(); y--) {
+ 			SectionRenderDispatcher.RenderSection section = sections.getValue(x, y, z);
+ 			if (section != null) {
+ 				if (section.hasCompileTaskScheduled()) {

@@ -51,7 +51,10 @@ import io.github.leanderk007.deepworld.core.storage.SectionPayloadCodec;
  *       {@code block_entities}, {@code block_ticks} and {@code fluid_ticks}
  *       elements whose {@code y} lies in it, and its {@code PostProcessing}
  *       list. A cube gets a payload when any of that exists, all-air cubes
- *       included (their entry holds biomes and light).
+ *       included (their entry holds biomes and light). It also holds the
+ *       {@code DataVersion} of the game that wrote it, as a cube left as stored
+ *       can be older than its X/Z's tag; DeepWorld 1.0 wrote none, for 26.3
+ *       ({@link ChunkStorageBridge#OLDEST_STORED_DATA_VERSION}).
  *   <li><b>X/Z</b>: every other entry of the tag as it is (status,
  *       structure starts and references, heightmaps, inhabited time, data
  *       version, …); the five lists above stay, emptied ({@code PostProcessing}
@@ -94,7 +97,8 @@ public final class ChunkTagSplitter {
 	private static final String DATA = "data";
 	private static final String NAME = "id";
 	private static final String PROPERTIES = "properties";
-	private static final String STATUS = "Status";
+	private static final String STATUS = SerializableChunkData.STATUS_TAG;
+	private static final String DATA_VERSION = "DataVersion";
 	/** A {@code sections} entry's surface contributions, which go to the cube payload's surface part (everything-cubic step 15). */
 	static final String SECTION_SURFACE = net.minecraft.world.level.chunk.storage.SerializableChunkData.SECTION_SURFACE_TAG;
 	static final String FULL_STATUS = "minecraft:full";
@@ -103,6 +107,8 @@ public final class ChunkTagSplitter {
 	private static final String BLOCK_LIGHT = SerializableChunkData.BLOCK_LIGHT_TAG;
 	private static final String SKY_LIGHT = SerializableChunkData.SKY_LIGHT_TAG;
 	private static final List<String> POSITIONED_LISTS = List.of(BLOCK_ENTITIES, BLOCK_TICKS, FLUID_TICKS);
+	/** The lists of a chunk tag that {@link #splice} rebuilds from the cubes. */
+	static final List<String> CUBE_LISTS = List.of(SECTIONS, BLOCK_ENTITIES, BLOCK_TICKS, FLUID_TICKS, POST_PROCESSING);
 
 	/**
 	 * Key, inside a cube's NBT part, of its {@code sections} entry without {@code Y} and
@@ -111,7 +117,9 @@ public final class ChunkTagSplitter {
 	public static final String CUBE_SECTION = "section";
 
 	/** The keys a cube's NBT part may have. */
-	private static final Set<String> CUBE_KEYS = Set.of(CUBE_SECTION, BLOCK_ENTITIES, BLOCK_TICKS, FLUID_TICKS, POST_PROCESSING);
+	private static final Set<String> CUBE_KEYS = Set.of(CUBE_SECTION, BLOCK_ENTITIES, BLOCK_TICKS, FLUID_TICKS, POST_PROCESSING, DATA_VERSION);
+	/** For {@link #splice}: every cube is spliced in the form it was stored in, whichever game stored it. */
+	private static final int AS_STORED = Integer.MIN_VALUE;
 
 	/**
 	 * Key, in a chunk tag handed to {@link #split} only, of the long array of cube Ys that are stored
@@ -255,9 +263,13 @@ public final class ChunkTagSplitter {
 
 		// A cube of a full chunk is generated (Q3).
 		boolean generated = isFull(chunkTag);
+		Tag dataVersion = chunkTag.get(DATA_VERSION);
 		Map<Long, byte[]> payloads = new LinkedHashMap<>();
 		for (Map.Entry<Long, Cube> entry : cubes.entrySet()) {
 			Cube cube = entry.getValue();
+			if (dataVersion != null) {
+				cube.rest.put(DATA_VERSION, dataVersion);
+			}
 			byte[] rest = cube.rest.isEmpty() ? null : compressed(cube.rest);
 			payloads.put(entry.getKey(), CubePayloadCodec.encode(new CubePayloadCodec.Parts(cube.blocks, rest, cube.surface, generated)));
 		}
@@ -305,6 +317,17 @@ public final class ChunkTagSplitter {
 	 */
 	public static CompoundTag splice(CompoundTag columnTag, long[] stored, SectionSource payloads,
 			java.util.function.@org.jspecify.annotations.Nullable LongPredicate inMemory) {
+		return splice(columnTag, stored, payloads, inMemory, AS_STORED);
+	}
+
+	/**
+	 * As {@link #splice(CompoundTag, long[], SectionSource, java.util.function.LongPredicate)}, for the running game's data
+	 * version {@code currentDataVersion}: a cube an older game stored is not spliced but listed on its own
+	 * ({@link StoredUpgrade#OLDER_CUBES}), to be upgraded; one a newer game stored fails.
+	 */
+	static CompoundTag splice(CompoundTag columnTag, long[] stored, SectionSource payloads,
+			java.util.function.@org.jspecify.annotations.Nullable LongPredicate inMemory, int currentDataVersion) {
+		ListTag older = new ListTag();
 		ListTag sections = new ListTag();
 		it.unimi.dsi.fastutil.longs.LongArrayList storedOnly = new it.unimi.dsi.fastutil.longs.LongArrayList();
 		// The last section entry with sky light, and whether the current run of stored-only cubes still needs its shade.
@@ -333,10 +356,11 @@ public final class ChunkTagSplitter {
 				lightOnly = true;
 			}
 			CompoundTag rest;
+			byte[] payload;
 			byte[] blocks;
 			byte[] surface;
 			try {
-				byte[] payload = payloads.get(y);
+				payload = payloads.get(y);
 				if (payload == null) {
 					throw new DeepWorldStorageError("Cube Y " + y + " exists but has no stored data; refusing to load the chunk"
 							+ " rather than regenerate the cube");
@@ -371,6 +395,20 @@ public final class ChunkTagSplitter {
 					}
 				}
 				continue;
+			}
+			if (currentDataVersion != AS_STORED) {
+				int version = versionOf(rest);
+				if (version > currentDataVersion) {
+					throw new DeepWorldStorageError("Cube Y " + y + " was stored by a newer version of the game (data version " + version
+							+ ") than this one (" + currentDataVersion + "); the chunk is not loaded");
+				}
+				if (version < currentDataVersion) {
+					older.add(spliceCube(y, payload));
+					if (sectionRest instanceof CompoundTag sectionTag && sectionTag.contains(SKY_LIGHT)) {
+						skyLightAt = y;
+					}
+					continue;
+				}
 			}
 			if (surface != null && sectionRest == null) {
 				throw new DeepWorldStorageError("Cube Y " + y + " has surface contributions but no section entry");
@@ -428,7 +466,15 @@ public final class ChunkTagSplitter {
 		if (!storedOnly.isEmpty()) {
 			columnTag.putLongArray(SerializableChunkData.STORED_ONLY_CUBES_TAG, storedOnly.toLongArray());
 		}
+		if (!older.isEmpty()) {
+			columnTag.put(StoredUpgrade.OLDER_CUBES, older);
+		}
 		return columnTag;
+	}
+
+	/** The data version of the game that stored a cube with NBT part {@code rest}. */
+	private static int versionOf(CompoundTag rest) {
+		return rest.getIntOr(DATA_VERSION, ChunkStorageBridge.OLDEST_STORED_DATA_VERSION);
 	}
 
 	/** A section entry's Y: a byte as in vanilla where it fits one, a long beyond (Goal 5). */
@@ -443,7 +489,8 @@ public final class ChunkTagSplitter {
 	/**
 	 * One stored cube on its own, in a chunk tag's form: {@code sections} (its entry, if it has one),
 	 * {@code block_entities}, {@code block_ticks}, {@code fluid_ticks} and {@code PostProcessing}
-	 * (with {@code yPos} the cube's Y, so its list is the only one).
+	 * (with {@code yPos} the cube's Y, so its list is the only one), with the {@code DataVersion} it was stored with
+	 * ({@link StoredUpgrade#cube} upgrades it).
 	 *
 	 * @throws DeepWorldStorageError if the payload cannot be decoded
 	 */
@@ -459,7 +506,15 @@ public final class ChunkTagSplitter {
 		if (sectionY == (int) sectionY) {
 			column.putInt(Y_POS, (int) sectionY);
 		}
-		return splice(column, new long[] {sectionY}, y -> y == sectionY ? payload : null);
+		splice(column, new long[] {sectionY}, y -> y == sectionY ? payload : null);
+		try {
+			byte[] rest = CubePayloadCodec.decode(payload).rest();
+			column.putInt(DATA_VERSION, versionOf(rest == null ? new CompoundTag()
+					: NbtIo.readCompressed(new ByteArrayInputStream(rest), NbtAccounter.unlimitedHeap())));
+		} catch (IOException e) {
+			throw new DeepWorldStorageError("Could not read the stored data of cube Y " + sectionY + ": " + e, e);
+		}
+		return column;
 	}
 
 	/** Puts a rebuilt list where the column kept its emptied one; a list the column did not have must be empty. */

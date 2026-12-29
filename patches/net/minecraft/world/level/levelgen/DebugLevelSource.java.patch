@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/DebugLevelSource.java
 +++ b/net/minecraft/world/level/levelgen/DebugLevelSource.java
-@@ -59,13 +59,13 @@ public class DebugLevelSource extends ChunkGenerator {
+@@ -70,13 +70,13 @@ public class DebugLevelSource extends ChunkGenerator {
  	public void applyBiomeDecoration(final WorldGenLevel level, final ChunkAccess chunk, final StructureManager structureManager) {
  		BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
  		ChunkPos centerPos = chunk.getPos();
@@ -15,44 +15,86 @@
 -				int worldZ = SectionPos.sectionToBlockCoord(chunkZ, z);
 +				long worldX = SectionPos.sectionToBlockCoord(chunkX, x);
 +				long worldZ = SectionPos.sectionToBlockCoord(chunkZ, z);
- 				level.setBlock(blockPos.set(worldX, 60, worldZ), BARRIER, 2);
- 				BlockState state = getBlockStateFor(worldX, worldZ);
+ 				level.setBlock(blockPos.set(worldX, 60, worldZ), this.barrier, 2);
+ 				BlockState state = this.getBlockStateFor(worldX, worldZ);
  				level.setBlock(blockPos.set(worldX, 70, worldZ), state, 2);
-@@ -87,12 +87,12 @@ public class DebugLevelSource extends ChunkGenerator {
- 	}
- 
- 	@Override
--	public int getBaseHeight(final int x, final int z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
-+	public long getBaseHeight(final long x, final long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
- 		return 0;
+@@ -97,7 +97,7 @@ public class DebugLevelSource extends ChunkGenerator {
  	}
  
  	@Override
 -	public NoiseColumn getBaseColumn(final int x, final int z, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
 +	public NoiseColumn getBaseColumn(final long x, final long z, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
- 		return new NoiseColumn(0, new BlockState[0]);
+ 		return new NoiseColumn(heightAccessor.getMinY(), 0);
  	}
  
-@@ -100,15 +100,15 @@ public class DebugLevelSource extends ChunkGenerator {
- 	public void addDebugScreenInfo(final List<String> result, final RandomState randomState, final BlockPos feetPos, final SamplerContext samplerContext) {
+@@ -107,15 +107,15 @@ public class DebugLevelSource extends ChunkGenerator {
+ 	) {
  	}
  
--	public static BlockState getBlockStateFor(int worldX, int worldZ) {
-+	public static BlockState getBlockStateFor(long worldX, long worldZ) {
- 		BlockState state = AIR;
+-	private BlockState getBlockStateFor(int worldX, int worldZ) {
++	private BlockState getBlockStateFor(long worldX, long worldZ) {
+ 		BlockState state = this.air;
  		if (worldX > 0 && worldZ > 0 && worldX % 2 != 0 && worldZ % 2 != 0) {
  			worldX /= 2;
  			worldZ /= 2;
- 			if (worldX <= GRID_WIDTH && worldZ <= GRID_HEIGHT) {
--				int index = Mth.abs(worldX * GRID_WIDTH + worldZ);
-+				long index = Mth.abs(worldX * GRID_WIDTH + worldZ);
- 				if (index < ALL_BLOCKS.size()) {
--					state = ALL_BLOCKS.get(index);
-+					state = ALL_BLOCKS.get(Math.toIntExact(index));
+ 			if (worldX < this.gridWidth && worldZ < this.gridHeight) {
+-				int index = Mth.abs(worldX * this.gridWidth + worldZ);
++				long index = Mth.abs(worldX * this.gridWidth + worldZ);
+ 				if (index < this.allBlocks.size()) {
+-					state = this.allBlocks.get(index);
++					state = this.allBlocks.get(Math.toIntExact(index));
  				}
  			}
  		}
-@@ -121,12 +121,12 @@ public class DebugLevelSource extends ChunkGenerator {
+@@ -126,13 +126,13 @@ public class DebugLevelSource extends ChunkGenerator {
+ 	@Override
+ 	public void spawnOriginalMobs(final WorldGenRegion worldGenRegion) {
+ 		ChunkPos centerPos = worldGenRegion.getCenter();
+-		int chunkX = centerPos.x();
+-		int chunkZ = centerPos.z();
++		long chunkX = centerPos.x();
++		long chunkZ = centerPos.z();
+ 
+ 		for (int x = 0; x < 16; x++) {
+ 			for (int z = 0; z < 16; z++) {
+-				int worldX = SectionPos.sectionToBlockCoord(chunkX, x);
+-				int worldZ = SectionPos.sectionToBlockCoord(chunkZ, z);
++				long worldX = SectionPos.sectionToBlockCoord(chunkX, x);
++				long worldZ = SectionPos.sectionToBlockCoord(chunkZ, z);
+ 				Optional<EntityType> entityTypeRef = this.getEntityTypeFor(worldX, worldZ);
+ 				if (!entityTypeRef.isEmpty()) {
+ 					this.spawnEntity(worldGenRegion, entityTypeRef.get(), worldX, worldZ);
+@@ -141,7 +141,7 @@ public class DebugLevelSource extends ChunkGenerator {
+ 		}
+ 	}
+ 
+-	private Optional<EntityType> getEntityTypeFor(int worldX, int worldZ) {
++	private Optional<EntityType> getEntityTypeFor(long worldX, long worldZ) {
+ 		Optional<EntityType> entityTypeRef = Optional.empty();
+ 		worldX = -worldX;
+ 		worldZ = -worldZ;
+@@ -149,9 +149,9 @@ public class DebugLevelSource extends ChunkGenerator {
+ 			worldX = (worldX - 1) / 8;
+ 			worldZ = (worldZ - 1) / 8;
+ 			if (worldX < this.entityGridWidth && worldZ < this.entityGridHeight) {
+-				int index = Mth.abs(worldX * this.entityGridWidth + worldZ);
++				long index = Mth.abs(worldX * this.entityGridWidth + worldZ);
+ 				if (index < this.allEntities.size()) {
+-					entityTypeRef = Optional.of(this.allEntities.get(index));
++					entityTypeRef = Optional.of(this.allEntities.get(Math.toIntExact(index)));
+ 				}
+ 			}
+ 		}
+@@ -159,7 +159,7 @@ public class DebugLevelSource extends ChunkGenerator {
+ 		return entityTypeRef;
+ 	}
+ 
+-	private void spawnEntity(final WorldGenRegion worldGenRegion, final EntityType entityType, final int worldX, final int worldZ) {
++	private void spawnEntity(final WorldGenRegion worldGenRegion, final EntityType entityType, final long worldX, final long worldZ) {
+ 		Entity entity = entityType.create(worldGenRegion.getLevel(), EntitySpawnReason.COMMAND);
+ 		if (entity != null) {
+ 			entity.setPos(worldX, 70.0, worldZ);
+@@ -186,12 +186,12 @@ public class DebugLevelSource extends ChunkGenerator {
  	}
  
  	@Override

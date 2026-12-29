@@ -1,11 +1,11 @@
 --- a/net/minecraft/client/renderer/blockentity/ShelfRenderer.java
 +++ b/net/minecraft/client/renderer/blockentity/ShelfRenderer.java
-@@ -44,7 +44,7 @@ public class ShelfRenderer implements BlockEntityRenderer<ShelfBlockEntity, Shel
+@@ -43,7 +43,7 @@ public class ShelfRenderer implements BlockEntityRenderer<ShelfBlockEntity, Shel
  		state.alignToBottom = blockEntity.getAlignItemsToBottom();
- 		state.facing = (Direction)blockEntity.getBlockState().getValue(ShelfBlock.FACING);
+ 		state.facing = blockEntity.getBlockState().getValue(ShelfBlock.FACING);
  		NonNullList<ItemStack> items = blockEntity.getItems();
 -		int seed = HashCommon.long2int(blockEntity.getBlockPos().asLong());
 +		int seed = HashCommon.long2int(blockEntity.getBlockPos().asVanillaLong());
  
  		for (int slot = 0; slot < items.size(); slot++) {
- 			ItemStack itemStack = (ItemStack)items.get(slot);
+ 			ItemStack itemStack = items.get(slot);

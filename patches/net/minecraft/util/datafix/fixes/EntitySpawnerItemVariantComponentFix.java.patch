@@ -1,6 +1,6 @@
 --- a/net/minecraft/util/datafix/fixes/EntitySpawnerItemVariantComponentFix.java
 +++ b/net/minecraft/util/datafix/fixes/EntitySpawnerItemVariantComponentFix.java
-@@ -32,9 +32,9 @@ public class EntitySpawnerItemVariantComponentFix extends DataFix {
+@@ -31,9 +31,9 @@ public class EntitySpawnerItemVariantComponentFix extends DataFix {
  				String id = input.getOptional(idFinder).map(Pair::getSecond).orElse("");
  
  				return switch (id) {
@@ -11,5 +11,5 @@
 +					case "minecraft:axolotl_bucket" -> input.updateTyped(componentsFinder, (EntitySpawnerItemVariantComponentFix.Fixer)EntitySpawnerItemVariantComponentFix::fixAxolotlBucket);
 +					case "minecraft:tropical_fish_bucket" -> input.updateTyped(componentsFinder, (EntitySpawnerItemVariantComponentFix.Fixer)EntitySpawnerItemVariantComponentFix::fixTropicalFishBucket);
  					case "minecraft:painting" -> input.updateTyped(
- 						componentsFinder, components -> Util.writeAndReadTypedOrThrow(components, components.getType(), EntitySpawnerItemVariantComponentFix::fixPainting)
- 					);
+ 						componentsFinder,
+ 						components -> ExtraDataFixUtils.writeAndReadTypedOrThrow(components, components.getType(), EntitySpawnerItemVariantComponentFix::fixPainting)

@@ -1,15 +1,15 @@
 --- a/net/minecraft/world/level/levelgen/Aquifer.java
 +++ b/net/minecraft/world/level/levelgen/Aquifer.java
-@@ -27,7 +27,7 @@ public interface Aquifer {
+@@ -28,7 +28,7 @@ public interface Aquifer {
  	static Aquifer createDisabled(final Aquifer.FluidPicker fluidRule) {
  		return new Aquifer() {
  			@Override
 -			public @Nullable BlockState computeSubstance(final int blockX, final int blockY, final int blockZ, final double density) {
 +			public @Nullable BlockState computeSubstance(final long blockX, final long blockY, final long blockZ, final double density) {
- 				return density > 0.0 ? null : fluidRule.computeFluid(blockX, blockY, blockZ).at(blockY);
+ 				return density > 0.0 ? NoiseColumn.SOLID : fluidRule.computeFluid(blockX, blockY, blockZ).at(blockY);
  			}
  
-@@ -38,7 +38,7 @@ public interface Aquifer {
+@@ -39,7 +39,7 @@ public interface Aquifer {
  		};
  	}
  
@@ -18,7 +18,7 @@
  
  	boolean shouldScheduleFluidUpdate();
  
-@@ -73,11 +73,11 @@ public interface Aquifer {
+@@ -85,11 +85,11 @@ public interface Aquifer {
  	}
  
  	interface FluidPicker {
@@ -30,10 +30,10 @@
 -		public BlockState at(final int blockY) {
 +	record FluidStatus(long fluidLevel, BlockState fluidType) {
 +		public BlockState at(final long blockY) {
- 			return blockY < this.fluidLevel ? this.fluidType : Blocks.AIR.defaultBlockState();
+ 			return blockY < this.fluidLevel ? this.fluidType : NoiseColumn.AIR;
  		}
  	}
-@@ -115,12 +115,12 @@ public interface Aquifer {
+@@ -127,12 +127,12 @@ public interface Aquifer {
  		private final Aquifer.FluidPicker globalFluidPicker;
  		private final DensitySampler.Bound exclusion;
  		private boolean shouldScheduleFluidUpdate;
@@ -52,7 +52,7 @@
  		private final DensitySampler.Bound surfaceLevel;
  		private final Long2IntMap surfaceLevelCache = new Long2IntOpenHashMap();
  		private static final int[][] SURFACE_SAMPLING_OFFSETS_IN_CHUNKS = new int[][]{
-@@ -143,48 +143,48 @@ public interface Aquifer {
+@@ -155,43 +155,43 @@ public interface Aquifer {
  			this.positionalRandomFactory = positionalRandomFactory;
  			this.minGridX = gridX(volume.minBlockX() + -5) + 0;
  			this.globalFluidPicker = globalFluidPicker;
@@ -112,16 +112,9 @@
 -				int maxY = Integer.MIN_VALUE;
 +				long maxY = Integer.MIN_VALUE;
  
- 				for (int z = 0; z < volume.sizeZ(); z++) {
- 					for (int x = 0; x < volume.sizeX(); x++) {
--						int surfaceLevel = Mth.floor(buffer.get(volume.indexUnchecked(x, 0, z)));
--						this.surfaceLevelCache.put(ChunkPos.pack(volume.blockX(x), volume.blockZ(z)), surfaceLevel);
-+						long surfaceLevel = Mth.lfloor(buffer.get(volume.indexUnchecked(x, 0, z)));
-+						this.surfaceLevelCache.put(ChunkPos.pack(volume.blockX(x), volume.blockZ(z)), Math.toIntExact(surfaceLevel));
- 						if (surfaceLevel > maxY) {
- 							maxY = surfaceLevel;
- 						}
-@@ -195,15 +195,15 @@ public interface Aquifer {
+ 				for (int x = 0; x < volume.sizeX(); x++) {
+ 					for (int z = 0; z < volume.sizeZ(); z++) {
+@@ -207,15 +207,15 @@ public interface Aquifer {
  			}
  		}
  
@@ -142,8 +135,8 @@
 +		public @Nullable BlockState computeSubstance(final long blockX, final long blockY, final long blockZ, final double density) {
  			if (density > 0.0) {
  				this.shouldScheduleFluidUpdate = false;
- 				return null;
-@@ -220,13 +220,13 @@ public interface Aquifer {
+ 				return NoiseColumn.SOLID;
+@@ -232,13 +232,13 @@ public interface Aquifer {
  				return SharedConstants.DEBUG_DISABLE_FLUID_GENERATION ? Blocks.AIR.defaultBlockState() : Blocks.LAVA.defaultBlockState();
  			}
  
@@ -164,7 +157,7 @@
  			int closestIndex1 = 0;
  			int closestIndex2 = 0;
  			int closestIndex3 = 0;
-@@ -235,9 +235,9 @@ public interface Aquifer {
+@@ -247,9 +247,9 @@ public interface Aquifer {
  			for (int x1 = 0; x1 <= 1; x1++) {
  				for (int y1 = -1; y1 <= 1; y1++) {
  					for (int z1 = 0; z1 <= 1; z1++) {
@@ -177,7 +170,7 @@
  						int index = this.getIndex(spacedGridX, spacedGridY, spacedGridZ);
  						long existingLocation = this.aquiferLocationCache[index];
  						long location;
-@@ -251,10 +251,10 @@ public interface Aquifer {
+@@ -263,10 +263,10 @@ public interface Aquifer {
  							this.aquiferLocationCache[index] = location;
  						}
  
@@ -192,7 +185,7 @@
  						if (distanceSqr1 >= newDistance) {
  							closestIndex4 = closestIndex3;
  							closestIndex3 = closestIndex2;
-@@ -350,15 +350,15 @@ public interface Aquifer {
+@@ -362,15 +362,15 @@ public interface Aquifer {
  			return this.shouldScheduleFluidUpdate;
  		}
  
@@ -212,7 +205,7 @@
  			final MutableDouble barrierNoiseValue,
  			final Aquifer.FluidStatus statusClosest1,
  			final Aquifer.FluidStatus statusClosest2
-@@ -366,7 +366,7 @@ public interface Aquifer {
+@@ -378,7 +378,7 @@ public interface Aquifer {
  			BlockState type1 = statusClosest1.at(blockY);
  			BlockState type2 = statusClosest2.at(blockY);
  			if ((!type1.is(Blocks.LAVA) || !type2.is(Blocks.WATER)) && (!type1.is(Blocks.WATER) || !type2.is(Blocks.LAVA))) {
@@ -221,7 +214,7 @@
  				if (fluidYDiff == 0) {
  					return 0.0;
  				}
-@@ -419,27 +419,27 @@ public interface Aquifer {
+@@ -431,27 +431,27 @@ public interface Aquifer {
  			}
  		}
  
@@ -255,7 +248,7 @@
  			return (gridCoord << 4) + blockOffset;
  		}
  
-@@ -455,18 +455,18 @@ public interface Aquifer {
+@@ -467,18 +467,18 @@ public interface Aquifer {
  			return status;
  		}
  
@@ -280,7 +273,7 @@
  				boolean start = offset[0] == 0 && offset[1] == 0;
  				if (start && bottomOfAquiferCell > adjustedSurfaceLevel) {
  					return globalFluid;
-@@ -489,18 +489,18 @@ public interface Aquifer {
+@@ -501,18 +501,18 @@ public interface Aquifer {
  				lowestPreliminarySurface = Math.min(lowestPreliminarySurface, surfaceLevel);
  			}
  
@@ -305,7 +298,7 @@
  			final Aquifer.FluidStatus globalFluid,
  			final int lowestSurfaceLevel,
  			final boolean surfaceAtCenterIsUnderGlobalFluidLevel
-@@ -511,7 +511,7 @@ public interface Aquifer {
+@@ -523,7 +523,7 @@ public interface Aquifer {
  				partiallyFloodedness = -1.0;
  				fullyFloodidness = -1.0;
  			} else {
@@ -313,8 +306,8 @@
 +				long distanceBelowSurface = this.adjustSurfaceLevel(lowestSurfaceLevel) - y;
  				int floodednessMaxDepth = 64;
  				double floodednessFactor = surfaceAtCenterIsUnderGlobalFluidLevel ? Mth.clampedMap(distanceBelowSurface, 0.0, 64.0, 1.0, 0.0) : 0.0;
- 				double floodednessNoiseValue = Mth.clamp(this.fluidLevelFloodednessNoise.sampleValue(x, y, z), -1.0, 1.0);
-@@ -521,7 +521,7 @@ public interface Aquifer {
+ 				double floodednessNoiseValue = Math.clamp(this.fluidLevelFloodednessNoise.sampleValue(x, y, z), -1.0, 1.0);
+@@ -533,7 +533,7 @@ public interface Aquifer {
  				fullyFloodidness = floodednessNoiseValue - fullyFloodedThreshold;
  			}
  
@@ -323,7 +316,7 @@
  			if (fullyFloodidness > 0.0) {
  				fluidSurfaceLevel = globalFluid.fluidLevel;
  			} else if (partiallyFloodedness > 0.0) {
-@@ -533,28 +533,28 @@ public interface Aquifer {
+@@ -545,28 +545,28 @@ public interface Aquifer {
  			return fluidSurfaceLevel;
  		}
  

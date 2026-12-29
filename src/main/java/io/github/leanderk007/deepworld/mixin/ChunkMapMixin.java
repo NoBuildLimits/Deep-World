@@ -316,7 +316,8 @@ public abstract class ChunkMapMixin implements DeepWorldStorageOwner {
 	/**
 	 * Target: the {@code read(ChunkPos)} call in {@code readChunk(ChunkPos)}. Reason: both chunk
 	 * loading and {@code isExistingChunkFull} go through it. The returned tag already has its block
-	 * states spliced in, so vanilla's upgrade step and parser see an ordinary chunk tag. A failure is
+	 * states spliced in and what an older game stored upgraded ({@link io.github.leanderk007.deepworld.vanilla.StoredUpgrade},
+	 * on a background thread), so vanilla's own upgrade step has nothing to do and its parser sees an ordinary chunk tag. A failure is
 	 * a {@code DeepWorldStorageError}, which vanilla treats as fatal instead of generating a new
 	 * chunk. The original is not called. Called on the server thread; the work runs on DeepWorld's
 	 * I/O thread.
@@ -337,7 +338,9 @@ public abstract class ChunkMapMixin implements DeepWorldStorageOwner {
 		it.unimi.dsi.fastutil.longs.LongSet inMemory = this.deepworld$cubesInMemory.get(pos.pack());
 		return ChunkStorageBridge.read(storage, pos.x(), pos.z(),
 				SharedConstants.getCurrentVersion().dataVersion().version(), store == null ? null : store.generatedRange(),
-				inMemory == null ? null : inMemory::contains);
+				inMemory == null ? null : inMemory::contains)
+				.thenApplyAsync(read -> read.map(tag -> io.github.leanderk007.deepworld.vanilla.StoredUpgrade.of(this.level).chunk(tag, pos.x(), pos.z())),
+						net.minecraft.util.Util.backgroundExecutor().forName("upgradeChunk"));
 	}
 
 	/**

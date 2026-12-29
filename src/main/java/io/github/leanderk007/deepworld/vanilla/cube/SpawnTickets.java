@@ -38,7 +38,7 @@ public final class SpawnTickets {
 		ServerChunkCache chunks = level.getChunkSource();
 		long topY = level.dimensionType().hasCeiling()
 				? chunks.getGenerator().getSpawnHeight(level)
-				: chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.MOTION_BLOCKING, level, chunks.randomState()) - 1;
+				: chunks.getGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE, level, chunks.randomState());
 		long cubeX = SectionPos.blockToSectionCoord(x);
 		long cubeY = SectionPos.blockToSectionCoord(topY);
 		long cubeZ = SectionPos.blockToSectionCoord(z);

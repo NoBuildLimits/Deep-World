@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/feature/TreeFeature.java
 +++ b/net/minecraft/world/level/levelgen/feature/TreeFeature.java
-@@ -99,8 +99,8 @@ public record TreeFeature(
+@@ -101,8 +101,8 @@ public record TreeFeature(
  		int trunkHeight = treeHeight - foliageHeight;
  		int leafRadius = this.foliagePlacer.foliageRadius(random, trunkHeight);
  		BlockPos trunkOrigin = this.rootPlacer.<BlockPos>map(rootPlacer -> rootPlacer.getTrunkOrigin(origin, random)).orElse(origin);
@@ -11,42 +11,52 @@
  		if (minY >= level.getMinY() + 1 && maxY <= level.getMaxY() + 1) {
  			OptionalInt minClippedHeight = this.minimumSize.minClippedHeight();
  			int clippedTreeHeight = this.getMaxFreeTreeHeight(level, treeHeight, trunkOrigin);
-@@ -196,7 +196,7 @@ public record TreeFeature(
- 	private static DiscreteVoxelShape updateLeaves(
- 		final LevelAccessor level, final BoundingBox bounds, final Set<BlockPos> logs, final Set<BlockPos> decorationSet, final Set<BlockPos> rootPositions
- 	) {
--		DiscreteVoxelShape shape = new BitSetDiscreteVoxelShape(bounds.getXSpan(), bounds.getYSpan(), bounds.getZSpan());
-+		DiscreteVoxelShape shape = new BitSetDiscreteVoxelShape(Math.toIntExact(bounds.getXSpan()), Math.toIntExact(bounds.getYSpan()), Math.toIntExact(bounds.getZSpan()));
- 		int maxDistance = 7;
- 		List<Set<BlockPos>> toCheck = Lists.newArrayList();
- 
-@@ -206,7 +206,7 @@ public record TreeFeature(
- 
- 		for (BlockPos pos : Lists.newArrayList(Sets.union(decorationSet, rootPositions))) {
- 			if (bounds.isInside(pos)) {
--				shape.fill(pos.getX() - bounds.minX(), pos.getY() - bounds.minY(), pos.getZ() - bounds.minZ());
-+				shape.fill(Math.toIntExact(pos.getX() - bounds.minX()), Math.toIntExact(pos.getY() - bounds.minY()), Math.toIntExact(pos.getZ() - bounds.minZ()));
- 			}
- 		}
- 
-@@ -229,15 +229,15 @@ public record TreeFeature(
- 						setBlockKnownShape(level, pos, state.setValue(BlockStateProperties.DISTANCE, smallestDistance));
+@@ -188,11 +188,11 @@ public record TreeFeature(
+ 			return BoundingBox.encapsulatingPositions(Iterables.concat(roots, trunks, foliage, decorations)).map(bounds -> {
+ 				DiscreteVoxelShape shape = updateLeaves(level, bounds, trunks, decorations, roots);
+ 				foliage.forEach(pos -> {
+-					int x = pos.getX() - bounds.minX();
+-					int y = pos.getY() - bounds.minY();
+-					int z = pos.getZ() - bounds.minZ();
+-					if (!shape.isFull(x, y, z)) {
+-						shape.fill(x, y, z);
++					long x = pos.getX() - bounds.minX();
++					long y = pos.getY() - bounds.minY();
++					long z = pos.getZ() - bounds.minZ();
++					if (!shape.isFull(Math.toIntExact(x), Math.toIntExact(y), Math.toIntExact(z))) {
++						shape.fill(Math.toIntExact(x), Math.toIntExact(y), Math.toIntExact(z));
  					}
- 
--					shape.fill(pos.getX() - bounds.minX(), pos.getY() - bounds.minY(), pos.getZ() - bounds.minZ());
-+					shape.fill(Math.toIntExact(pos.getX() - bounds.minX()), Math.toIntExact(pos.getY() - bounds.minY()), Math.toIntExact(pos.getZ() - bounds.minZ()));
- 
- 					for (Direction direction : Direction.values()) {
- 						neighborPos.setWithOffset(pos, direction);
- 						if (bounds.isInside(neighborPos)) {
--							int xInShape = neighborPos.getX() - bounds.minX();
--							int yInShape = neighborPos.getY() - bounds.minY();
--							int zinShape = neighborPos.getZ() - bounds.minZ();
--							if (!shape.isFull(xInShape, yInShape, zinShape)) {
-+							long xInShape = neighborPos.getX() - bounds.minX();
-+							long yInShape = neighborPos.getY() - bounds.minY();
-+							long zinShape = neighborPos.getZ() - bounds.minZ();
-+							if (!shape.isFull(Math.toIntExact(xInShape), Math.toIntExact(yInShape), Math.toIntExact(zinShape))) {
- 								BlockState currentState = level.getBlockState(neighborPos);
- 								OptionalInt distance = LeavesBlock.getOptionalDistanceAt(currentState);
- 								if (!distance.isEmpty()) {
+ 				});
+ 				StructureTemplate.updateShapeAtEdge(level, 3, shape, bounds.minX(), bounds.minY(), bounds.minZ());
+@@ -206,8 +206,8 @@ public record TreeFeature(
+ 	private static DiscreteVoxelShape updateLeaves(
+ 		final LevelAccessor level, final BoundingBox bounds, final Set<BlockPos> logs, final Set<BlockPos> decorations, final Set<BlockPos> roots
+ 	) {
+-		DiscreteVoxelShape updatedShape = new BitSetDiscreteVoxelShape(bounds.getXSpan(), bounds.getYSpan(), bounds.getZSpan());
+-		Consumer<BlockPos> fillShape = posx -> updatedShape.fill(posx.getX() - bounds.minX(), posx.getY() - bounds.minY(), posx.getZ() - bounds.minZ());
++		DiscreteVoxelShape updatedShape = new BitSetDiscreteVoxelShape(Math.toIntExact(bounds.getXSpan()), Math.toIntExact(bounds.getYSpan()), Math.toIntExact(bounds.getZSpan()));
++		Consumer<BlockPos> fillShape = posx -> updatedShape.fill(Math.toIntExact(posx.getX() - bounds.minX()), Math.toIntExact(posx.getY() - bounds.minY()), Math.toIntExact(posx.getZ() - bounds.minZ()));
+ 		logs.forEach(fillShape);
+ 		decorations.forEach(fillShape);
+ 		roots.forEach(fillShape);
+@@ -235,15 +235,15 @@ public record TreeFeature(
+ 			for (Direction direction : DIRECTIONS) {
+ 				neighborPos.setWithOffset(pos, direction);
+ 				if (bounds.isInside(neighborPos)) {
+-					int neighborIndexX = neighborPos.getX() - bounds.minX();
+-					int neighborIndexY = neighborPos.getY() - bounds.minY();
+-					int neighborIndexZ = neighborPos.getZ() - bounds.minZ();
+-					if (!updatedShape.isFull(neighborIndexX, neighborIndexY, neighborIndexZ)) {
++					long neighborIndexX = neighborPos.getX() - bounds.minX();
++					long neighborIndexY = neighborPos.getY() - bounds.minY();
++					long neighborIndexZ = neighborPos.getZ() - bounds.minZ();
++					if (!updatedShape.isFull(Math.toIntExact(neighborIndexX), Math.toIntExact(neighborIndexY), Math.toIntExact(neighborIndexZ))) {
+ 						BlockState neighborState = level.getBlockState(neighborPos);
+ 						OptionalInt existingNeighborDistance = LeavesBlock.getOptionalDistanceAt(neighborState);
+ 						if (!existingNeighborDistance.isEmpty() && existingNeighborDistance.getAsInt() >= neighborDistance) {
+ 							setBlockKnownShape(level, neighborPos, neighborState.setValue(BlockStateProperties.DISTANCE, neighborDistance));
+-							updatedShape.fill(neighborIndexX, neighborIndexY, neighborIndexZ);
++							updatedShape.fill(Math.toIntExact(neighborIndexX), Math.toIntExact(neighborIndexY), Math.toIntExact(neighborIndexZ));
+ 							if (neighborDistance + 1 < 7) {
+ 								nextBlocksToCheck.push(neighborPos.asLong());
+ 							}

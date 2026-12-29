@@ -1,0 +1,170 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/DomainWarpFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/DomainWarpFunction.java
+@@ -81,7 +81,7 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 	}
+ 
+ 	private static boolean shouldSampleNaively(
+-		final DensityVolume originalVolume, final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ
++		final DensityVolume originalVolume, final long minX, final long minY, final long minZ, final long maxX, final long maxY, final long maxZ
+ 	) {
+ 		long sizeX = (long)maxX - minX + 1L;
+ 		long sizeY = (long)maxY - minY + 1L;
+@@ -117,7 +117,7 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			return this.input.sampleValue(context, blockX + this.offsetX, blockY + this.offsetY, blockZ + this.offsetZ);
+ 		}
+ 	}
+@@ -125,20 +125,20 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 	public record FlatXzSampler(DensitySampler input, DensitySampler offsetX, DensitySampler offsetZ) implements DensitySampler {
+ 		@Override
+ 		public void sampleVolume(final SamplerContext context, final DensityBuffer outputBuffer, final DensityVolume volume) {
+-			int[] inputCoordinates = new int[volume.size() * 2];
+-			int minInputX = Integer.MAX_VALUE;
+-			int minInputZ = Integer.MAX_VALUE;
+-			int maxInputX = Integer.MIN_VALUE;
+-			int maxInputZ = Integer.MIN_VALUE;
++			long[] inputCoordinates = new long[Math.toIntExact(volume.size() * 2)];
++			long minInputX = Long.MAX_VALUE;
++			long minInputZ = Long.MAX_VALUE;
++			long maxInputX = Long.MIN_VALUE;
++			long maxInputZ = Long.MIN_VALUE;
+ 			this.offsetX.sampleVolume(context, outputBuffer, volume);
+ 			int i = 0;
+ 
+ 			for (int x = 0; x < volume.sizeX(); x++) {
+-				int blockX = volume.blockX(x);
+-				int strideX = volume.strideX();
++				long blockX = volume.blockX(x);
++				long strideX = volume.strideX();
+ 
+ 				for (int zy = 0; zy < strideX; zy++) {
+-					int inputX = blockX + (int)outputBuffer.get(i);
++					long inputX = blockX + (int)outputBuffer.get(i);
+ 					minInputX = Math.min(inputX, minInputX);
+ 					maxInputX = Math.max(inputX, maxInputX);
+ 					inputCoordinates[i * 2] = inputX;
+@@ -151,10 +151,10 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 
+ 			for (int x = 0; x < volume.sizeX(); x++) {
+ 				for (int z = 0; z < volume.sizeZ(); z++) {
+-					int blockZ = volume.blockZ(z);
++					long blockZ = volume.blockZ(z);
+ 
+ 					for (int y = 0; y < volume.sizeY(); y++) {
+-						int inputZ = blockZ + (int)outputBuffer.get(i);
++						long inputZ = blockZ + (int)outputBuffer.get(i);
+ 						minInputZ = Math.min(inputZ, minInputZ);
+ 						maxInputZ = Math.max(inputZ, maxInputZ);
+ 						inputCoordinates[i * 2 + 1] = inputZ;
+@@ -172,21 +172,21 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 					this.input.sampleVolume(context, inputBuffer, inputVolume);
+ 
+ 					for (int index = 0; index < volume.size(); index++) {
+-						int inputIndex = inputVolume.indexUnchecked(inputCoordinates[index * 2] - minInputX, 0, inputCoordinates[index * 2 + 1] - minInputZ);
++						int inputIndex = inputVolume.indexUnchecked(Math.toIntExact(inputCoordinates[index * 2] - minInputX), 0, Math.toIntExact(inputCoordinates[index * 2 + 1] - minInputZ));
+ 						outputBuffer.set(index, inputBuffer.get(inputIndex));
+ 					}
+ 				}
+ 			}
+ 		}
+ 
+-		private void sampleShiftedNaive(final SamplerContext context, final DensityBuffer outputBuffer, final int[] inputCoordinates, final DensityVolume volume) {
++		private void sampleShiftedNaive(final SamplerContext context, final DensityBuffer outputBuffer, final long[] inputCoordinates, final DensityVolume volume) {
+ 			for (int index = 0; index < volume.size(); index++) {
+ 				outputBuffer.set(index, this.input.sampleValue(context, inputCoordinates[index * 2], 0, inputCoordinates[index * 2 + 1]));
+ 			}
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			int offsetX = (int)this.offsetX.sampleValue(context, blockX, blockY, blockZ);
+ 			int offsetZ = (int)this.offsetZ.sampleValue(context, blockX, blockY, blockZ);
+ 			return this.input.sampleValue(context, blockX + offsetX, 0, blockZ + offsetZ);
+@@ -196,22 +196,22 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 	public record Sampler(DensitySampler input, DensitySampler offsetX, DensitySampler offsetY, DensitySampler offsetZ) implements DensitySampler {
+ 		@Override
+ 		public void sampleVolume(final SamplerContext context, final DensityBuffer outputBuffer, final DensityVolume volume) {
+-			int[] inputCoordinates = new int[volume.size() * 3];
+-			int minInputX = Integer.MAX_VALUE;
+-			int minInputY = Integer.MAX_VALUE;
+-			int minInputZ = Integer.MAX_VALUE;
+-			int maxInputX = Integer.MIN_VALUE;
+-			int maxInputY = Integer.MIN_VALUE;
+-			int maxInputZ = Integer.MIN_VALUE;
++			long[] inputCoordinates = new long[Math.toIntExact(volume.size() * 3)];
++			long minInputX = Long.MAX_VALUE;
++			long minInputY = Long.MAX_VALUE;
++			long minInputZ = Long.MAX_VALUE;
++			long maxInputX = Long.MIN_VALUE;
++			long maxInputY = Long.MIN_VALUE;
++			long maxInputZ = Long.MIN_VALUE;
+ 			this.offsetX.sampleVolume(context, outputBuffer, volume);
+ 			int i = 0;
+ 
+ 			for (int x = 0; x < volume.sizeX(); x++) {
+-				int blockX = volume.blockX(x);
+-				int strideX = volume.strideX();
++				long blockX = volume.blockX(x);
++				long strideX = volume.strideX();
+ 
+ 				for (int zy = 0; zy < strideX; zy++) {
+-					int inputX = blockX + (int)outputBuffer.get(i);
++					long inputX = blockX + (int)outputBuffer.get(i);
+ 					minInputX = Math.min(inputX, minInputX);
+ 					maxInputX = Math.max(inputX, maxInputX);
+ 					inputCoordinates[i * 3] = inputX;
+@@ -224,8 +224,8 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 
+ 			for (int xz = 0; xz < volume.sizeX() * volume.sizeZ(); xz++) {
+ 				for (int y = 0; y < volume.sizeY(); y++) {
+-					int blockY = volume.blockY(y);
+-					int inputY = blockY + (int)outputBuffer.get(i);
++					long blockY = volume.blockY(y);
++					long inputY = blockY + (int)outputBuffer.get(i);
+ 					minInputY = Math.min(inputY, minInputY);
+ 					maxInputY = Math.max(inputY, maxInputY);
+ 					inputCoordinates[i * 3 + 1] = inputY;
+@@ -238,10 +238,10 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 
+ 			for (int x = 0; x < volume.sizeX(); x++) {
+ 				for (int z = 0; z < volume.sizeZ(); z++) {
+-					int blockZ = volume.blockZ(z);
++					long blockZ = volume.blockZ(z);
+ 
+ 					for (int y = 0; y < volume.sizeY(); y++) {
+-						int inputZ = blockZ + (int)outputBuffer.get(i);
++						long inputZ = blockZ + (int)outputBuffer.get(i);
+ 						minInputZ = Math.min(inputZ, minInputZ);
+ 						maxInputZ = Math.max(inputZ, maxInputZ);
+ 						inputCoordinates[i * 3 + 2] = inputZ;
+@@ -262,7 +262,7 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 
+ 					for (int index = 0; index < volume.size(); index++) {
+ 						int inputIndex = inputVolume.indexUnchecked(
+-							inputCoordinates[index * 3] - minInputX, inputCoordinates[index * 3 + 1] - minInputY, inputCoordinates[index * 3 + 2] - minInputZ
++							Math.toIntExact(inputCoordinates[index * 3] - minInputX), Math.toIntExact(inputCoordinates[index * 3 + 1] - minInputY), Math.toIntExact(inputCoordinates[index * 3 + 2] - minInputZ)
+ 						);
+ 						outputBuffer.set(index, inputBuffer.get(inputIndex));
+ 					}
+@@ -270,14 +270,14 @@ public record DomainWarpFunction(DensityFunction input, DensityFunction offsetX,
+ 			}
+ 		}
+ 
+-		private void sampleShiftedNaive(final SamplerContext context, final DensityBuffer outputBuffer, final int[] inputCoordinates, final DensityVolume volume) {
++		private void sampleShiftedNaive(final SamplerContext context, final DensityBuffer outputBuffer, final long[] inputCoordinates, final DensityVolume volume) {
+ 			for (int index = 0; index < volume.size(); index++) {
+ 				outputBuffer.set(index, this.input.sampleValue(context, inputCoordinates[index * 3], inputCoordinates[index * 3 + 1], inputCoordinates[index * 3 + 2]));
+ 			}
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			int offsetX = (int)this.offsetX.sampleValue(context, blockX, blockY, blockZ);
+ 			int offsetY = (int)this.offsetY.sampleValue(context, blockX, blockY, blockZ);
+ 			int offsetZ = (int)this.offsetZ.sampleValue(context, blockX, blockY, blockZ);

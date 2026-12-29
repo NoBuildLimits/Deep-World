@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/monster/warden/Warden.java
 +++ b/net/minecraft/world/entity/monster/warden/Warden.java
-@@ -374,7 +374,7 @@ public class Warden extends Monster implements VibrationSystem {
+@@ -375,7 +375,7 @@ public class Warden extends Monster implements VibrationSystem {
  
  	@Override
  	public Brain<Warden> getBrain() {

@@ -1,16 +1,17 @@
 --- a/net/minecraft/client/renderer/DynamicGpuData.java
 +++ b/net/minecraft/client/renderer/DynamicGpuData.java
-@@ -118,10 +118,11 @@ public class DynamicGpuData implements AutoCloseable {
+@@ -118,11 +118,12 @@ public class DynamicGpuData implements AutoCloseable {
  		return this.chunkSectionsCommandBuffer.writeDataBatchedMultiple(draws);
  	}
  
--	public record ChunkSectionInfo(int x, int y, int z, float visibility) implements DynamicGpuDataStorage.DynamicGpuData {
-+	public record ChunkSectionInfo(long x, long y, long z, float visibility) implements DynamicGpuDataStorage.DynamicGpuData {
+-	public record ChunkSectionInfo(int x, int y, int z, float visibility, int bufferStartOffset, int bakedBufferOffset)
++	public record ChunkSectionInfo(long x, long y, long z, float visibility, int bufferStartOffset, int bakedBufferOffset)
+ 		implements DynamicGpuDataStorage.DynamicGpuData {
  		@Override
  		public void write(final ByteBuffer buffer) {
--			Std140Builder.intoBuffer(buffer).putIVec3(this.x, this.y, this.z).putFloat(this.visibility);
+-			Std140Builder.intoBuffer(buffer).putIVec3(this.x, this.y, this.z).putFloat(this.visibility).putIVec2(this.bufferStartOffset, this.bakedBufferOffset);
 +			// DeepWorld (Goal 5): the low 32 bits; see GlobalSettingsUniform.
-+			Std140Builder.intoBuffer(buffer).putIVec3((int)this.x, (int)this.y, (int)this.z).putFloat(this.visibility);
++			Std140Builder.intoBuffer(buffer).putIVec3((int)this.x, (int)this.y, (int)this.z).putFloat(this.visibility).putIVec2(this.bufferStartOffset, this.bakedBufferOffset);
  		}
  	}
  

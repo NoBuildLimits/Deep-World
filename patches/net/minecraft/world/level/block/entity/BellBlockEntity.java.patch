@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/entity/BellBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BellBlockEntity.java
-@@ -142,13 +142,13 @@ public class BellBlockEntity extends BlockEntity {
+@@ -141,13 +141,13 @@ public class BellBlockEntity extends BlockEntity {
  					double distBtwn = Math.sqrt(
  						(entity.getX() - bellPos.getX()) * (entity.getX() - bellPos.getX()) + (entity.getZ() - bellPos.getZ()) * (entity.getZ() - bellPos.getZ())
  					);
@@ -8,7 +8,7 @@
 -					double z3 = bellPos.getZ() + 0.5F + 1.0 / distBtwn * (entity.getZ() - bellPos.getZ());
 +					double x3 = bellPos.getX() + 0.5 + 1.0 / distBtwn * (entity.getX() - bellPos.getX());
 +					double z3 = bellPos.getZ() + 0.5 + 1.0 / distBtwn * (entity.getZ() - bellPos.getZ());
- 					int particleCount = Mth.clamp((nearbyRaiderCount - 21) / -2, 3, 15);
+ 					int particleCount = Math.clamp((nearbyRaiderCount - 21) / -2, 3, 15);
  
  					for (int i = 0; i < particleCount; i++) {
  						int color = particleColor.addAndGet(5);

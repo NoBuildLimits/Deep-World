@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/chunk/ChunkGenerator.java
 +++ b/net/minecraft/world/level/chunk/ChunkGenerator.java
-@@ -204,8 +204,8 @@ public abstract class ChunkGenerator {
+@@ -216,8 +216,8 @@ public abstract class ChunkGenerator {
  		}
  
  		if (!randomSpreadEntries.isEmpty()) {
@@ -11,7 +11,7 @@
  
  			for (int radius = 0; radius <= maxSearchRadius; radius++) {
  				boolean foundSomething = false;
-@@ -271,8 +271,8 @@ public abstract class ChunkGenerator {
+@@ -283,8 +283,8 @@ public abstract class ChunkGenerator {
  		final Set<Holder<Structure>> structures,
  		final LevelReader level,
  		final StructureManager structureManager,
@@ -22,7 +22,7 @@
  		final int radius,
  		final boolean createReference,
  		final long seed,
-@@ -286,8 +286,8 @@ public abstract class ChunkGenerator {
+@@ -298,8 +298,8 @@ public abstract class ChunkGenerator {
  			for (int z = -radius; z <= radius; z++) {
  				boolean zEdge = z == -radius || z == radius;
  				if (xEdge || zEdge) {
@@ -33,23 +33,7 @@
  					ChunkPos chunkTarget = config.getPotentialStructureChunk(seed, sectorX, sectorZ);
  					Pair<BlockPos, Holder<Structure>> generating = getStructureGeneratingAt(structures, level, structureManager, createReference, config, chunkTarget);
  					if (generating != null) {
-@@ -349,8 +349,13 @@ public abstract class ChunkGenerator {
- 			ChunkPos.rangeClosed(sectionPos.chunk(), 1).forEach(chunkPos -> {
- 				ChunkAccess chunkInRange = level.getChunk(chunkPos.x(), chunkPos.z());
- 
--				for (LevelChunkSection section : chunkInRange.getSections()) {
--					section.getBiomes().getAll(possibleBiomes::add);
-+				// DeepWorld (everything-cubic step 13): the cubes in memory, not a copied array; in a generation job, its
-+				// proto-chunk's window, as vanilla read it.
-+				for (long sectionY : chunkInRange.getLoadedCubeYs()) {
-+					LevelChunkSection section = chunkInRange.getLoadedCube(sectionY);
-+					if (section != null) {
-+						section.getBiomes().getAll(possibleBiomes::add);
-+					}
- 				}
- 			});
- 			possibleBiomes.retainAll(this.biomeSource.possibleBiomes());
-@@ -433,17 +438,17 @@ public abstract class ChunkGenerator {
+@@ -442,17 +442,17 @@ public abstract class ChunkGenerator {
  
  	private static BoundingBox getWritableArea(final ChunkAccess chunk) {
  		ChunkPos chunkPos = chunk.getPos();
@@ -72,7 +56,7 @@
  		return 64;
  	}
  
-@@ -451,7 +456,7 @@ public abstract class ChunkGenerator {
+@@ -460,7 +460,7 @@ public abstract class ChunkGenerator {
  		return this.biomeSource;
  	}
  
@@ -81,7 +65,7 @@
  
  	public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(
  		final Level level, final StructureManager structureManager, final MobCategory mobCategory, final BlockPos pos
-@@ -616,14 +621,14 @@ public abstract class ChunkGenerator {
+@@ -550,14 +550,14 @@ public abstract class ChunkGenerator {
  	public void createReferences(final WorldGenLevel level, final StructureManager structureManager, final ChunkAccess centerChunk) {
  		int range = 8;
  		ChunkPos chunkPos = centerChunk.getPos();
@@ -102,22 +86,23 @@
  				long sourceChunkKey = ChunkPos.pack(sourceX, sourceZ);
  
  				for (StructureStart start : level.getChunk(sourceX, sourceZ).getAllStarts().values()) {
-@@ -657,18 +662,18 @@ public abstract class ChunkGenerator {
+@@ -590,11 +590,11 @@ public abstract class ChunkGenerator {
  
  	public abstract int getSeaLevel();
  
 -	public abstract int getMinY();
 +	public abstract long getMinY();
  
--	public abstract int getBaseHeight(int x, int z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState);
-+	public abstract long getBaseHeight(long x, long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState);
- 
 -	public abstract NoiseColumn getBaseColumn(final int x, final int z, final LevelHeightAccessor heightAccessor, final RandomState randomState);
 +	public abstract NoiseColumn getBaseColumn(final long x, final long z, final LevelHeightAccessor heightAccessor, final RandomState randomState);
  
 -	public int getFirstFreeHeight(final int x, final int z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
 +	public long getFirstFreeHeight(final long x, final long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
- 		return this.getBaseHeight(x, z, type, heightAccessor, randomState);
+ 		NoiseColumn baseColumn = this.getBaseColumn(x, z, heightAccessor, randomState);
+ 
+ 		return switch (type) {
+@@ -603,8 +603,8 @@ public abstract class ChunkGenerator {
+ 		};
  	}
  
 -	public int getFirstOccupiedHeight(
@@ -125,5 +110,5 @@
 +	public long getFirstOccupiedHeight(
 +		final long x, final long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState
  	) {
- 		return this.getBaseHeight(x, z, type, heightAccessor, randomState) - 1;
+ 		return this.getFirstFreeHeight(x, z, type, heightAccessor, randomState) - 1;
  	}

@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -1826,7 +1826,7 @@ public class ServerPlayer extends Player implements PacketContextProvider {
+@@ -1872,7 +1872,7 @@ public class ServerPlayer extends Player implements PacketContextProvider {
  		this.sendSystemMessage(message, true);
  	}
  

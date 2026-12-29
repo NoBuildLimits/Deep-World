@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/structure/pools/ListPoolElement.java
 +++ b/net/minecraft/world/level/levelgen/structure/pools/ListPoolElement.java
-@@ -36,9 +36,9 @@ public class ListPoolElement extends StructurePoolElement {
+@@ -41,9 +41,9 @@ public class ListPoolElement extends StructurePoolElement {
  
  	@Override
  	public Vec3i getSize(final StructureTemplateManager structureTemplateManager, final Rotation rotation) {

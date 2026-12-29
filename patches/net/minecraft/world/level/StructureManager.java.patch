@@ -27,7 +27,7 @@
 +		for (long key : inVanillaOrder(referencesForStructure)) {
  			ChunkPos chunkPos = ChunkPos.unpack(key);
  			StructureStart start = this.getStartForStructure(structure, this.level.getChunk(chunkPos.x(), chunkPos.z(), ChunkStatus.STRUCTURE_STARTS));
- 			if (start != null && start.isValid()) {
+ 			if (start != null) {
 @@ -78,6 +79,47 @@ public class StructureManager {
  		}
  	}
@@ -79,7 +79,7 @@
 @@ -95,8 +137,8 @@ public class StructureManager {
  	}
  
- 	public StructureStart getStructureAt(final BlockPos blockPos, final Structure structure) {
+ 	public @Nullable StructureStart getStructureAt(final BlockPos blockPos, final Structure structure) {
 -		int sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
 -		int sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
 +		long sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
@@ -90,7 +90,7 @@
 @@ -108,8 +150,8 @@ public class StructureManager {
  	}
  
- 	public StructureStart getStructureAt(final BlockPos blockPos, final HolderSet<Structure> structures) {
+ 	public @Nullable StructureStart getStructureAt(final BlockPos blockPos, final HolderSet<Structure> structures) {
 -		int sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
 -		int sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
 +		long sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
@@ -101,7 +101,7 @@
 @@ -129,8 +171,8 @@ public class StructureManager {
  	}
  
- 	public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final Predicate<Holder<Structure>> predicate) {
+ 	public @Nullable StructureStart getStructureWithPieceAt(final BlockPos blockPos, final Predicate<Holder<Structure>> predicate) {
 -		int sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
 -		int sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
 +		long sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
@@ -109,12 +109,14 @@
  
  		for (StructureStart structureStart : this.startsForStructure(sectionX, sectionZ, this.matching(predicate))) {
  			if (this.structureHasPieceAt(blockPos, structureStart)) {
-@@ -147,8 +189,8 @@ public class StructureManager {
+@@ -146,9 +188,9 @@ public class StructureManager {
+ 		return structure -> structures.get(structures.getId(structure)).map(predicate::test).orElse(false);
  	}
  
- 	public StructureStart getStructureWithPieceAt(final int x, final int y, final int z, final Structure structure) {
+-	public @Nullable StructureStart getStructureWithPieceAt(final int x, final int y, final int z, final Structure structure) {
 -		int sectionX = SectionPos.blockToSectionCoord(x);
 -		int sectionZ = SectionPos.blockToSectionCoord(z);
++	public @Nullable StructureStart getStructureWithPieceAt(final long x, final long y, final long z, final Structure structure) {
 +		long sectionX = SectionPos.blockToSectionCoord(x);
 +		long sectionZ = SectionPos.blockToSectionCoord(z);
  

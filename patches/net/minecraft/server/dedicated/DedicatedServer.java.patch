@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -526,9 +526,9 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -534,9 +534,9 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
  		}
  
  		BlockPos spawnPos = respawnData.pos();
@@ -13,7 +13,7 @@
  		return dist <= this.spawnProtectionRadius();
  	}
  
-@@ -608,8 +608,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -621,8 +621,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
  	}
  
  	@Override

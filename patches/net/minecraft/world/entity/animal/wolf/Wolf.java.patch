@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/wolf/Wolf.java
 +++ b/net/minecraft/world/entity/animal/wolf/Wolf.java
-@@ -350,7 +350,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
+@@ -353,7 +353,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
  				}
  
  				if (this.shakeAnim > 0.4F) {
@@ -9,7 +9,7 @@
  					int shakeCount = (int)(Mth.sin((this.shakeAnim - 0.4F) * (float) Math.PI) * 7.0F);
  					Vec3 movement = this.getDeltaMovement();
  
-@@ -437,7 +437,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
+@@ -440,7 +440,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
  	}
  
  	@Override

@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/protocol/game/VecDelta.java
 +++ b/net/minecraft/network/protocol/game/VecDelta.java
-@@ -47,30 +47,20 @@ public sealed interface VecDelta permits VecDelta.Linear, VecDelta.Stepped {
+@@ -48,30 +48,22 @@ public sealed interface VecDelta permits VecDelta.Linear, VecDelta.Stepped {
  	}
  
  	static void write(final FriendlyByteBuf output, final VecDelta delta) {
@@ -13,10 +13,10 @@
 -					output.writeShort(ya);
 -					output.writeShort(za);
 -					break;
--				case VecDelta.Stepped(List var20):
--					List var10 = var20;
+-				case VecDelta.Stepped(List<VecDelta.Stepped.DeltaStep> steps, boolean startImmediately):
+-					output.writeBoolean(startImmediately);
 -
--					for (VecDelta.Stepped.DeltaStep step : var10) {
+-					for (VecDelta.Stepped.DeltaStep step : steps) {
 -						output.writeVarInt(step.ticks);
 -						output.writeShort(step.xa);
 -						output.writeShort(step.ya);
@@ -31,7 +31,9 @@
 +				output.writeShort(ya);
 +				output.writeShort(za);
 +			}
-+			case VecDelta.Stepped(List<VecDelta.Stepped.DeltaStep> steps) -> {
++			case VecDelta.Stepped(List<VecDelta.Stepped.DeltaStep> steps, boolean startImmediately) -> {
++				output.writeBoolean(startImmediately);
++
 +				for (VecDelta.Stepped.DeltaStep step : steps) {
 +					output.writeVarInt(step.ticks);
 +					output.writeShort(step.xa);

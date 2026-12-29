@@ -141,9 +141,9 @@ public final class DeepWorldSettingsScreen extends Screen {
 		CycleButton<VoidMode> mode = CycleButton.<VoidMode>builder(VoidMode::text, voidMode).withValues(VoidMode.values()).create(0, 0, WIDTH - 100, 20,
 				Component.translatable("deepworld.settings.void"), (button, value) -> {
 					voidMode = value;
-					blocks.visible = value == VoidMode.CUSTOM;
+					blocks.setVisible(value == VoidMode.CUSTOM);
 				});
-		blocks.visible = voidMode == VoidMode.CUSTOM;
+		blocks.setVisible(voidMode == VoidMode.CUSTOM);
 		blocks.setEditable(mayChange);
 		row.addChild(setting(mode, "void"));
 		row.addChild(blocks);

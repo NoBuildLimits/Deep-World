@@ -111,7 +111,7 @@ public final class VanillaImport {
 	 * @throws IOException if a vanilla file cannot be read or the converted data cannot be stored; nothing is
 	 *                     marked as converted then, and the next start converts again from the vanilla files
 	 */
-	public static void run(LevelStorageSource.LevelStorageAccess access, RegistryAccess registries, DataFixer fixer) throws IOException {
+	public static void run(LevelStorageSource.LevelStorageAccess access, RegistryAccess registries, DataFixer fixer, long seed) throws IOException {
 		long started = System.nanoTime();
 		PalettedContainerFactory containers = PalettedContainerFactory.create(registries);
 		Registry<LevelStem> stems = registries.lookupOrThrow(Registries.LEVEL_STEM);
@@ -121,8 +121,11 @@ public final class VanillaImport {
 			ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, stem.getKey().identifier());
 			Path dimensionRoot = access.getDimensionPath(dimension);
 			CompoundTag context = ChunkMap.getChunkDataFixContextTag(dimension, stem.getValue().generator().getTypeNameForDataFixer());
+			StoredUpgrade upgrade = StoredUpgrade.of(dimension, stem.getValue(), registries, containers, fixer, seed);
 			Counts chunks = convert(dimensionRoot, "region", StoredData.CHUNKS, fixer, DataFixTypes.CHUNK, -1, context,
 					(storage, x, z, tag) -> {
+						// A full chunk of a game before 26.4 comes out of the DataFixer unfinished: its biomes are missing.
+						upgrade.finishVanilla(tag, x, z);
 						if (!ChunkTagSplitter.isFull(tag)) {
 							return null;
 						}

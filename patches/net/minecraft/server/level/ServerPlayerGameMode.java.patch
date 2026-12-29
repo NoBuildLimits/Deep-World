@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ServerPlayerGameMode.java
 +++ b/net/minecraft/server/level/ServerPlayerGameMode.java
-@@ -161,7 +161,7 @@ public class ServerPlayerGameMode {
+@@ -163,7 +163,7 @@ public class ServerPlayerGameMode {
  	}
  
  	public void handleBlockBreakAction(

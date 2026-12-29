@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/level/chunk/UpgradeData.java
 +++ b/net/minecraft/world/level/chunk/UpgradeData.java
 @@ -53,7 +53,8 @@ public class UpgradeData {
- 	private static final Set<UpgradeData.BlockFixer> CHUNKY_FIXERS = Sets.newHashSet();
+ 	private static final Set<UpgradeData.BlockFixer> CHUNKY_FIXERS = new HashSet<>();
  
  	private UpgradeData(final LevelHeightAccessor levelHeightAccessor) {
 -		this.index = new int[levelHeightAccessor.getSectionsCount()][];

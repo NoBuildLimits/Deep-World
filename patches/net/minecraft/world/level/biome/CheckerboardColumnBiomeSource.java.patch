@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/biome/CheckerboardColumnBiomeSource.java
 +++ b/net/minecraft/world/level/biome/CheckerboardColumnBiomeSource.java
-@@ -38,7 +38,7 @@ public class CheckerboardColumnBiomeSource extends BiomeSource implements BiomeR
+@@ -38,7 +38,7 @@ public class CheckerboardColumnBiomeSource extends BiomeSource implements NoiseB
  	}
  
  	@Override

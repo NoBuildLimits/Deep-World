@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/placement/OffsetPlacement.java
 +++ b/net/minecraft/world/level/levelgen/placement/OffsetPlacement.java
-@@ -37,8 +37,8 @@ public record OffsetPlacement(IntProvider x, IntProvider y, IntProvider z) imple
+@@ -38,8 +38,8 @@ public record OffsetPlacement(IntProvider x, IntProvider y, IntProvider z) imple
  		return of(xzSpread, ConstantInt.of(0));
  	}
  

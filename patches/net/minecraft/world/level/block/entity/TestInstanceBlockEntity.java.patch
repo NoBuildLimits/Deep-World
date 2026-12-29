@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java
-@@ -105,7 +105,7 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
+@@ -103,7 +103,7 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
  	}
  
  	public Component getTestName() {
@@ -9,7 +9,7 @@
  	}
  
  	private Optional<Holder.Reference<GameTestInstance>> getTestHolder() {
-@@ -208,8 +208,8 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
+@@ -206,8 +206,8 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
  		Vec3i size = this.getSize();
  		Rotation rotation = this.getRotation();
  		boolean axesSwitched = rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90;
@@ -20,7 +20,7 @@
  		return new Vec3i(xSize, size.getY(), zSize);
  	}
  
-@@ -339,7 +339,15 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
+@@ -337,7 +337,15 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
  
  	private void forceLoadChunks() {
  		if (this.level instanceof ServerLevel serverLevel) {

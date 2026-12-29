@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/placement/FixedPlacement.java
 +++ b/net/minecraft/world/level/levelgen/placement/FixedPlacement.java
-@@ -19,8 +19,8 @@ public record FixedPlacement(List<BlockPos> positions) implements PlacementModif
+@@ -21,8 +21,8 @@ public record FixedPlacement(List<BlockPos> positions) implements PlacementModif
  
  	@Override
  	public void modify(final PlacementContext context, final RandomSource random, final BlockPos origin, final Consumer<BlockPos> output) {
@@ -11,8 +11,27 @@
  
  		for (BlockPos position : this.positions) {
  			if (isSameChunk(chunkX, chunkZ, position)) {
-@@ -29,7 +29,7 @@ public record FixedPlacement(List<BlockPos> positions) implements PlacementModif
+@@ -33,10 +33,10 @@ public record FixedPlacement(List<BlockPos> positions) implements PlacementModif
+ 
+ 	@Override
+ 	public InclusiveRange<Integer> modifyXzDomain(final InclusiveRange<Integer> inputDomain) {
+-		int minInputSection = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(inputDomain.minInclusive()));
+-		int maxInputSection = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(inputDomain.maxInclusive()));
+-		int minInclusive = Integer.MAX_VALUE;
+-		int maxInclusive = Integer.MIN_VALUE;
++		long minInputSection = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(inputDomain.minInclusive()));
++		long maxInputSection = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(inputDomain.maxInclusive()));
++		long minInclusive = Integer.MAX_VALUE;
++		long maxInclusive = Integer.MIN_VALUE;
+ 
+ 		for (BlockPos position : this.positions) {
+ 			int x = SectionPos.sectionRelative(position.getX());
+@@ -45,10 +45,10 @@ public record FixedPlacement(List<BlockPos> positions) implements PlacementModif
+ 			maxInclusive = Math.max(maxInputSection + Math.max(x, z), maxInclusive);
  		}
+ 
+-		return new InclusiveRange<>(minInclusive, maxInclusive);
++		return new InclusiveRange<>(Math.toIntExact(minInclusive), Math.toIntExact(maxInclusive));
  	}
  
 -	private static boolean isSameChunk(final int chunkX, final int chunkZ, final BlockPos position) {

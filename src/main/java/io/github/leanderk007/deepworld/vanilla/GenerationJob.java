@@ -52,8 +52,8 @@ import io.github.leanderk007.deepworld.core.world.GenerationJobs.WaitingJobs;
  * The generation job of one X/Z (everything-cubic step 13, Q1, Q12): vanilla's pipeline over temporary chunks, never
  * stored, ticketed or kept resident, whose result for the target X/Z becomes its chunk holder's chunk.
  *
- * <p>The job takes structure starts and references from the 2D store ({@link GenerationStore}), builds biomes for the
- * 7×7 X/Zs around its target and terrain for the 5×5, runs the features of the 3×3 one after the other in
+ * <p>The job takes structure starts and references from the 2D store ({@link GenerationStore}), builds noise biomes for the
+ * 7×7 X/Zs around its target, block biomes and terrain for the 5×5, runs the features of the 3×3 one after the other in
  * {@link GenerationJobs#featureOrder()}, lights the 3×3 with a light engine of its own, spawns the target's mobs, and
  * hands back only the target's chunk with its light. Each stage is vanilla's own step ({@link ChunkPyramid#JOB_PYRAMID}),
  * run with a cache of the job's own holders ({@link JobHolder}). The job never reads the running world's chunks or
@@ -302,10 +302,10 @@ public final class GenerationJob {
 		List<ColumnKey> terrainArea = GenerationJobs.area(key, Stage.TERRAIN);
 		for (ColumnKey around : GenerationJobs.area(key, Stage.STRUCTURE_REFERENCES)) {
 			// What another job built here already, as a copy of its own (PERF); the same as building it again.
-			ChunkStatus needed = terrainArea.contains(around) ? ChunkStatus.TERRAIN : ChunkStatus.BIOMES;
+			ChunkStatus needed = terrainArea.contains(around) ? ChunkStatus.TERRAIN : ChunkStatus.NOISE_BIOMES;
 			ProtoChunk copy = shared.take(around, needed);
 			if (copy == null && needed == ChunkStatus.TERRAIN) {
-				copy = shared.take(around, ChunkStatus.BIOMES);
+				copy = shared.take(around, ChunkStatus.NOISE_BIOMES);
 			}
 			if (copy != null) {
 				holder(around).adopt(copy);
@@ -313,11 +313,17 @@ public final class GenerationJob {
 				holder(around).setReferences();
 			}
 		}
+		for (ColumnKey around : GenerationJobs.area(key, Stage.NOISE_BIOMES)) {
+			JobHolder holder = holder(around);
+			if (!holder.reached.isOrAfter(ChunkStatus.NOISE_BIOMES)) {
+				holder.apply(ChunkStatus.NOISE_BIOMES);
+				shared.offer(around, ChunkStatus.NOISE_BIOMES, holder.chunk());
+			}
+		}
 		for (ColumnKey around : GenerationJobs.area(key, Stage.BIOMES)) {
 			JobHolder holder = holder(around);
 			if (!holder.reached.isOrAfter(ChunkStatus.BIOMES)) {
 				holder.apply(ChunkStatus.BIOMES);
-				shared.offer(around, ChunkStatus.BIOMES, holder.chunk());
 			}
 		}
 		for (ColumnKey around : terrainArea) {
@@ -364,7 +370,7 @@ public final class GenerationJob {
 	}
 
 	/** How far from the target a stage writes biomes or blocks; the chunks farther out only hold structure starts. */
-	private static final int BUILT_RADIUS = Math.max(Stage.BIOMES.radius(), Stage.STRUCTURE_REFERENCES.radius());
+	private static final int BUILT_RADIUS = Math.max(Stage.NOISE_BIOMES.radius(), Stage.STRUCTURE_REFERENCES.radius());
 
 	/** The empty sections of the first chunk made beyond {@link #BUILT_RADIUS}, shared by the others there, most of a job's: nothing writes to them. */
 	private volatile LevelChunkSection @Nullable [] emptySections;
@@ -445,6 +451,12 @@ public final class GenerationJob {
 		@Override
 		public @Nullable ChunkAccess getChunkIfPresent(ChunkStatus status) {
 			return getChunkIfPresentUnchecked(status);
+		}
+
+		/** What a neighbour's block biomes read this X/Z's noise biomes from ({@code ChunkStatusTasks#upscaleBiomes}). */
+		@Override
+		public ChunkAccess getLatestChunk() {
+			return chunk();
 		}
 
 		@Override

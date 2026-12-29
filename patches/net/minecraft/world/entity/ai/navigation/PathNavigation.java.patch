@@ -14,12 +14,12 @@
  		if (targets.isEmpty()) {
  			return null;
  		}
-@@ -229,7 +229,7 @@ public abstract class PathNavigation {
+@@ -231,7 +231,7 @@ public abstract class PathNavigation {
  			} else if (this.path != null && !this.path.isDone()) {
  				Vec3 mobPos = this.getTempMobPos();
  				Vec3 pos = this.path.getNextEntityPos(this.mob);
 -				if (mobPos.y > pos.y && !this.mob.onGround() && Mth.floor(mobPos.x) == Mth.floor(pos.x) && Mth.floor(mobPos.z) == Mth.floor(pos.z)) {
 +				if (mobPos.y > pos.y && !this.mob.onGround() && Mth.lfloor(mobPos.x) == Mth.lfloor(pos.x) && Mth.lfloor(mobPos.z) == Mth.lfloor(pos.z)) {
- 					this.path.advance();
+ 					this.advancePath();
  				}
  			}

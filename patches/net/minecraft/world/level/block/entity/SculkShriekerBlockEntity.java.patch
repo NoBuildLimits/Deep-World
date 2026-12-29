@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/entity/SculkShriekerBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/SculkShriekerBlockEntity.java
-@@ -152,9 +152,9 @@ public class SculkShriekerBlockEntity extends BlockEntity implements GameEventLi
+@@ -166,9 +166,9 @@ public class SculkShriekerBlockEntity extends BlockEntity implements GameEventLi
  		if (sound != null) {
  			BlockPos pos = this.getBlockPos();
  			RandomSource random = level.getRandom();

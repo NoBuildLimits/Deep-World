@@ -2,7 +2,7 @@
 +++ b/net/minecraft/world/level/biome/MultiNoiseBiomeSource.java
 @@ -65,12 +65,12 @@ public class MultiNoiseBiomeSource extends BiomeSource {
  	@Override
- 	public BiomeResolver createResolverForChunk(
+ 	public NoiseBiomeResolver createResolverForChunk(
  		final Climate.Sampler sampler,
 -		final int minQuartX,
 -		final int minQuartY,
@@ -31,7 +31,7 @@
 @@ -102,9 +102,9 @@ public class MultiNoiseBiomeSource extends BiomeSource {
  
  	@Override
- 	public void addDebugInfo(final List<String> result, final BlockPos feetPos, final Climate.Sampler sampler) {
+ 	public void addDebugInfo(final BiConsumer<String, String> addFact, final BlockPos feetPos, final Climate.Sampler sampler) {
 -		int quartX = QuartPos.fromBlock(feetPos.getX());
 -		int quartY = QuartPos.fromBlock(feetPos.getY());
 -		int quartZ = QuartPos.fromBlock(feetPos.getZ());

@@ -43,6 +43,7 @@ import io.github.leanderk007.deepworld.core.chunk.SectionColumn;
 import io.github.leanderk007.deepworld.core.storage.DeepWorldStorage;
 import io.github.leanderk007.deepworld.vanilla.ChunkTagSplitter;
 import io.github.leanderk007.deepworld.vanilla.DeepWorldStorageOwner;
+import io.github.leanderk007.deepworld.vanilla.StoredUpgrade;
 
 /**
  * Every cube comes into memory and leaves it on its own, the band's as any other (Goal 3 step 8d,
@@ -253,7 +254,10 @@ public final class CubeLoading {
 			LOGGER.error("DeepWorld: cube {} of chunk {} is marked stored but has no stored data; it stays as it is", sectionY, chunk.getPos());
 			return null;
 		}
-		CompoundTag cube = ChunkTagSplitter.spliceCube(sectionY, payload);
+		StoredUpgrade upgrade = StoredUpgrade.of(level);
+		CompoundTag stored = ChunkTagSplitter.spliceCube(sectionY, payload);
+		boolean older = upgrade.isOlder(stored);
+		CompoundTag cube = upgrade.cube(stored, chunk.getPos().x(), chunk.getPos().z());
 		CompoundTag sectionTag = cube.getListOrEmpty("sections").getCompound(0).orElse(null);
 		if (sectionTag == null || !sectionTag.contains("block_states")) {
 			chunk.getShape().remove(sectionY);
@@ -298,6 +302,10 @@ public final class CubeLoading {
 				.ifPresent(ticks -> ticks.forEach(tick -> level.getBlockTicks().schedule(tick.unpack(gameTime, level.nextSubTickCount()))));
 		FLUID_TICKS.parse(NbtOps.INSTANCE, cube.getListOrEmpty("fluid_ticks")).result()
 				.ifPresent(ticks -> ticks.forEach(tick -> level.getFluidTicks().schedule(tick.unpack(gameTime, level.nextSubTickCount()))));
+		if (older) {
+			// Stored again in the running game's form, not upgraded at every load.
+			chunk.markCubeUnsaved(sectionY);
+		}
 		// The players who see the cube get it (deepworld:cube, Step 1.6) once the light engine has taken its stored light.
 		if (level.getChunkSource().getLightEngine() instanceof net.minecraft.server.level.ThreadedLevelLightEngine threaded) {
 			threaded.waitForPendingTasks(chunk.getPos().x(), chunk.getPos().z()).thenRunAsync(() -> {

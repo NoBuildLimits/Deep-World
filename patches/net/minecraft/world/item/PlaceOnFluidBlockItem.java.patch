@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/item/PlaceOnFluidBlockItem.java
++++ b/net/minecraft/world/item/PlaceOnFluidBlockItem.java
+@@ -36,7 +36,7 @@ public class PlaceOnFluidBlockItem extends BlockItem {
+ 		if (result instanceof InteractionResult.Success success && success.wasItemInteraction()) {
+ 			player.awardStat(Stats.ITEM_USED.get(this));
+ 		} else if (player instanceof ServerPlayer serverPlayer && !result.consumesAction()) {
+-			int maxY = level.getMaxY();
++			long maxY = level.getMaxY();
+ 			if (placeAt.getY() > maxY) {
+ 				serverPlayer.sendBuildLimitMessage(true, maxY);
+ 			}

@@ -13,8 +13,8 @@
  		.step(ChunkStatus.EMPTY, s -> s)
  		.step(ChunkStatus.STRUCTURE_STARTS, s -> s.setTask(ChunkStatusTasks::generateStructureStarts))
  		.step(ChunkStatus.STRUCTURE_REFERENCES, s -> s.addRequirement(ChunkStatus.STRUCTURE_STARTS, 8).setTask(ChunkStatusTasks::generateStructureReferences))
-@@ -32,6 +36,25 @@ public record ChunkPyramid(ImmutableList<ChunkStep> steps) {
- 		.step(ChunkStatus.SPAWN, s -> s.addRequirement(ChunkStatus.BIOMES, 1).setTask(ChunkStatusTasks::generateSpawn))
+@@ -27,6 +31,26 @@ public record ChunkPyramid(ImmutableList<ChunkStep> steps) {
+ 		.step(ChunkStatus.SPAWN, s -> s.addRequirement(ChunkStatus.FEATURES, 1).setTask(ChunkStatusTasks::generateSpawn))
  		.step(ChunkStatus.FULL, s -> s.setTask(ChunkStatusTasks::full))
  		.build();
 +	/**
@@ -28,6 +28,7 @@
 +		.step(ChunkStatus.EMPTY, s -> s)
 +		.step(ChunkStatus.STRUCTURE_STARTS, s -> s.setTask(ChunkStatusTasks::generateStructureStarts))
 +		.step(ChunkStatus.STRUCTURE_REFERENCES, s -> s.setTask(ChunkStatusTasks::generateStructureReferences))
++		.step(ChunkStatus.NOISE_BIOMES, s -> s)
 +		.step(ChunkStatus.BIOMES, s -> s)
 +		.step(ChunkStatus.TERRAIN, s -> s)
 +		.step(ChunkStatus.FEATURES, s -> s)
@@ -39,9 +40,9 @@
  	public static final ChunkPyramid LOADING_PYRAMID = new ChunkPyramid.Builder()
  		.step(ChunkStatus.EMPTY, s -> s)
  		.step(ChunkStatus.STRUCTURE_STARTS, s -> s.setTask(ChunkStatusTasks::loadStructureStarts))
-@@ -40,12 +63,14 @@ public record ChunkPyramid(ImmutableList<ChunkStep> steps) {
+@@ -36,12 +60,14 @@ public record ChunkPyramid(ImmutableList<ChunkStep> steps) {
  		.step(ChunkStatus.TERRAIN, s -> s)
- 		.step(ChunkStatus.FEATURES, s -> s)
+ 		.step(ChunkStatus.FEATURES, s -> s.setTask(ChunkStatusTasks::dropNoiseBiomes))
  		.step(ChunkStatus.INITIALIZE_LIGHT, s -> s.setTask(ChunkStatusTasks::initializeLight))
 -		.step(ChunkStatus.LIGHT, s -> s.addRequirement(ChunkStatus.INITIALIZE_LIGHT, 1).setTask(ChunkStatusTasks::light))
 +		// DeepWorld (everything-cubic step 13): a stored chunk's light is trusted, not propagated, so its neighbours need

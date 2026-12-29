@@ -1,0 +1,34 @@
+--- a/net/minecraft/world/level/levelgen/feature/LargeSpeleothemFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/LargeSpeleothemFeature.java
+@@ -205,7 +205,7 @@ public record LargeSpeleothemFeature(
+ 
+ 							BlockPos.MutableBlockPos pos = this.root.offset(dx, 0, dz).mutable();
+ 							boolean hasBeenOutOfStone = false;
+-							int maxY = this.pointingUp ? level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, pos.getX(), pos.getZ()) : Integer.MAX_VALUE;
++							long maxY = this.pointingUp ? level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, pos.getX(), pos.getZ()) : Long.MAX_VALUE;
+ 
+ 							for (int i = 0; i < height && pos.getY() < maxY; i++) {
+ 								BlockPos windAdjustedPos = wind.offset(pos);
+@@ -231,11 +231,11 @@ public record LargeSpeleothemFeature(
+ 	}
+ 
+ 	private static final class WindOffsetter {
+-		private final int originY;
++		private final long originY;
+ 		private final @Nullable Vec3 windSpeed;
+ 		private final int maxOffset;
+ 
+-		private WindOffsetter(final int originY, final RandomSource random, final FloatProvider windSpeedRange, final int maxOffset) {
++		private WindOffsetter(final long originY, final RandomSource random, final FloatProvider windSpeedRange, final int maxOffset) {
+ 			this.originY = originY;
+ 			this.maxOffset = maxOffset;
+ 			float speed = windSpeedRange.sample(random);
+@@ -258,7 +258,7 @@ public record LargeSpeleothemFeature(
+ 				return pos;
+ 			}
+ 
+-			int dy = this.originY - pos.getY();
++			long dy = this.originY - pos.getY();
+ 			Vec3 totalWindAdjust = this.windSpeed.scale(dy);
+ 			int dx = Math.clamp(Mth.floor(totalWindAdjust.x), -this.maxOffset, this.maxOffset);
+ 			int dz = Math.clamp(Mth.floor(totalWindAdjust.z), -this.maxOffset, this.maxOffset);

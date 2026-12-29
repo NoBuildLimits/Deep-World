@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/biome/FixedBiomeSource.java
 +++ b/net/minecraft/world/level/biome/FixedBiomeSource.java
-@@ -38,15 +38,15 @@ public class FixedBiomeSource extends BiomeSource implements BiomeResolver {
+@@ -36,15 +36,15 @@ public class FixedBiomeSource extends BiomeSource implements NoiseBiomeResolver
  	}
  
  	@Override
@@ -19,12 +19,12 @@
  		final int r,
  		final int skipStep,
  		final Predicate<Holder<Biome>> allowed,
-@@ -77,7 +77,7 @@ public class FixedBiomeSource extends BiomeSource implements BiomeResolver {
+@@ -75,7 +75,7 @@ public class FixedBiomeSource extends BiomeSource implements NoiseBiomeResolver
  	}
  
  	@Override
 -	public Set<Holder<Biome>> getBiomesWithin(final int x, final int y, final int z, final int radius) {
 +	public Set<Holder<Biome>> getBiomesWithin(final long x, final int y, final long z, final int radius) {
- 		return Sets.newHashSet(Set.of(this.biome));
+ 		return Set.of(this.biome);
  	}
  }

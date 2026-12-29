@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/SculkSpreader.java
 +++ b/net/minecraft/world/level/block/SculkSpreader.java
-@@ -336,7 +336,7 @@ public class SculkSpreader {
+@@ -357,7 +357,7 @@ public class SculkSpreader {
  				return true;
  			}
  

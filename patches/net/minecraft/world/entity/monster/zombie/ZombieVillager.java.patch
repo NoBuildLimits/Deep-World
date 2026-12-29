@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/monster/zombie/ZombieVillager.java
 +++ b/net/minecraft/world/entity/monster/zombie/ZombieVillager.java
-@@ -280,9 +280,9 @@ public class ZombieVillager extends Zombie implements VillagerDataHolder {
+@@ -285,9 +285,9 @@ public class ZombieVillager extends Zombie implements VillagerDataHolder {
  			int specialBlocksCount = 0;
  			BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
  

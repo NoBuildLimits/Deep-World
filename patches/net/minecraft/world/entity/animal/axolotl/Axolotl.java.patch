@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/axolotl/Axolotl.java
 +++ b/net/minecraft/world/entity/animal/axolotl/Axolotl.java
-@@ -531,7 +531,7 @@ public class Axolotl extends Animal implements Bucketable {
+@@ -528,7 +528,7 @@ public class Axolotl extends Animal implements Bucketable {
  
  	@Override
  	public Brain<Axolotl> getBrain() {

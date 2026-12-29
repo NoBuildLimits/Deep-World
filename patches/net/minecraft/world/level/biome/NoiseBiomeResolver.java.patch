@@ -1,0 +1,34 @@
+--- a/net/minecraft/world/level/biome/NoiseBiomeResolver.java
++++ b/net/minecraft/world/level/biome/NoiseBiomeResolver.java
+@@ -7,20 +7,20 @@ import net.minecraft.core.QuartPos;
+ 
+ @FunctionalInterface
+ public interface NoiseBiomeResolver {
+-	Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ);
++	Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ);
+ 
+-	default Set<Holder<Biome>> getBiomesWithin(final int x, final int y, final int z, final int radius) {
+-		int x0 = QuartPos.fromBlock(x - radius);
+-		int y0 = QuartPos.fromBlock(y - radius);
+-		int z0 = QuartPos.fromBlock(z - radius);
+-		int x1 = QuartPos.fromBlock(x + radius);
+-		int y1 = QuartPos.fromBlock(y + radius);
+-		int z1 = QuartPos.fromBlock(z + radius);
++	default Set<Holder<Biome>> getBiomesWithin(final long x, final int y, final long z, final int radius) {
++		long x0 = QuartPos.fromBlock(x - radius);
++		long y0 = QuartPos.fromBlock(y - radius);
++		long z0 = QuartPos.fromBlock(z - radius);
++		long x1 = QuartPos.fromBlock(x + radius);
++		long y1 = QuartPos.fromBlock(y + radius);
++		long z1 = QuartPos.fromBlock(z + radius);
+ 		Set<Holder<Biome>> biomeSet = new ObjectOpenHashSet<>();
+ 
+-		for (int noiseZ = z0; noiseZ <= z1; noiseZ++) {
+-			for (int noiseX = x0; noiseX <= x1; noiseX++) {
+-				for (int noiseY = y0; noiseY <= y1; noiseY++) {
++		for (long noiseZ = z0; noiseZ <= z1; noiseZ++) {
++			for (long noiseX = x0; noiseX <= x1; noiseX++) {
++				for (long noiseY = y0; noiseY <= y1; noiseY++) {
+ 					biomeSet.add(this.getNoiseBiome(noiseX, noiseY, noiseZ));
+ 				}
+ 			}

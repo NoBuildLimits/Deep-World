@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/placement/HeightmapPlacement.java
 +++ b/net/minecraft/world/level/levelgen/placement/HeightmapPlacement.java
-@@ -18,9 +18,9 @@ public record HeightmapPlacement(Heightmap.Types heightmap) implements Placement
+@@ -19,9 +19,9 @@ public record HeightmapPlacement(Heightmap.Types heightmap) implements Placement
  
  	@Override
  	public void modify(final PlacementContext context, final RandomSource random, final BlockPos origin, final Consumer<BlockPos> output) {

@@ -3,7 +3,7 @@
 @@ -200,9 +200,9 @@ public class OldMinecartBehavior extends MinecartBehavior {
  		double maxSpeed = this.minecart.getMaxSpeed(level);
  		movement = this.getDeltaMovement();
- 		this.minecart.move(MoverType.SELF, new Vec3(Mth.clamp(scale * movement.x, -maxSpeed, maxSpeed), 0.0, Mth.clamp(scale * movement.z, -maxSpeed, maxSpeed)));
+ 		this.minecart.move(MoverType.SELF, new Vec3(Math.clamp(scale * movement.x, -maxSpeed, maxSpeed), 0.0, Math.clamp(scale * movement.z, -maxSpeed, maxSpeed)));
 -		if (exit0.getY() != 0 && Mth.floor(this.minecart.getX()) - pos.getX() == exit0.getX() && Mth.floor(this.minecart.getZ()) - pos.getZ() == exit0.getZ()) {
 +		if (exit0.getY() != 0 && Mth.lfloor(this.minecart.getX()) - pos.getX() == exit0.getX() && Mth.lfloor(this.minecart.getZ()) - pos.getZ() == exit0.getZ()) {
  			this.setPos(this.minecart.getX(), this.minecart.getY() + exit0.getY(), this.minecart.getZ());

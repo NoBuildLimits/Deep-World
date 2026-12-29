@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/structure/Structure.java
 +++ b/net/minecraft/world/level/levelgen/structure/Structure.java
-@@ -130,9 +130,9 @@ public abstract class Structure {
+@@ -131,9 +131,9 @@ public abstract class Structure {
  		final Structure.GenerationContext context, final Heightmap.Types heightmap, final Consumer<StructurePiecesBuilder> generator
  	) {
  		ChunkPos chunkPos = context.chunkPos();
@@ -13,7 +13,7 @@
  		return Optional.of(new Structure.GenerationStub(new BlockPos(blockX, blockY, blockZ), generator));
  	}
  
-@@ -147,11 +147,11 @@ public abstract class Structure {
+@@ -148,11 +148,11 @@ public abstract class Structure {
  	) {
  	}
  
@@ -27,7 +27,7 @@
  			chunkGenerator.getFirstOccupiedHeight(minX, minZ, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, randomState),
  			chunkGenerator.getFirstOccupiedHeight(minX, minZ + sizeZ, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, randomState),
  			chunkGenerator.getFirstOccupiedHeight(minX + sizeX, minZ, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, randomState),
-@@ -159,25 +159,25 @@ public abstract class Structure {
+@@ -160,25 +160,25 @@ public abstract class Structure {
  		};
  	}
  
@@ -61,7 +61,7 @@
  		int offsetX = 5;
  		int offsetZ = 5;
  		if (rotation == Rotation.CLOCKWISE_90) {
-@@ -214,6 +214,11 @@ public abstract class Structure {
+@@ -215,6 +215,11 @@ public abstract class Structure {
  		LevelHeightAccessor heightAccessor,
  		Predicate<Holder<Biome>> validBiome
  	) {
@@ -71,10 +71,10 @@
 +		}
 +
  		public GenerationContext(
- 			final RegistryAccess registryAccess,
+ 			final HolderGetter.Provider registryAccess,
  			final ChunkGenerator chunkGenerator,
-@@ -254,14 +259,14 @@ public abstract class Structure {
- 				.test(this.biomeResolver.getNoiseBiome(QuartPos.fromBlock(startPos.getX()), QuartPos.fromBlock(startPos.getY()), QuartPos.fromBlock(startPos.getZ())));
+@@ -255,14 +260,14 @@ public abstract class Structure {
+ 				.test(this.noiseBiomeResolver.getNoiseBiome(QuartPos.fromBlock(startPos.getX()), QuartPos.fromBlock(startPos.getY()), QuartPos.fromBlock(startPos.getZ())));
  		}
  
 -		public boolean couldStructureExistInColumn(final int blockX, final int blockZ, final int minBlockY, final int maxBlockY) {
@@ -87,14 +87,14 @@
 +			long quartZ = QuartPos.fromBlock(blockZ);
 +			long minQuartY = QuartPos.fromBlock(minBlockY);
 +			long maxQuartY = QuartPos.fromBlock(maxBlockY);
- 			BiomeResolver columnResolver = this.biomeSource.createResolverForChunk(this.climateSampler, quartX, minQuartY, quartZ, 1, maxQuartY - minQuartY + 1, 1);
+ 			NoiseBiomeResolver columnResolver = this.biomeSource.createResolverForChunk(this.climateSampler, quartX, minQuartY, quartZ, 1, maxQuartY - minQuartY + 1, 1);
  
 -			for (int quartY = minQuartY; quartY <= maxQuartY; quartY++) {
 +			for (long quartY = minQuartY; quartY <= maxQuartY; quartY++) {
  				if (this.validBiome.test(columnResolver.getNoiseBiome(quartX, quartY, quartZ))) {
  					return true;
  				}
-@@ -270,7 +275,7 @@ public abstract class Structure {
+@@ -271,7 +276,7 @@ public abstract class Structure {
  			return false;
  		}
  

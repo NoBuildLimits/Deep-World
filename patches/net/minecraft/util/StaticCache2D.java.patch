@@ -1,6 +1,6 @@
 --- a/net/minecraft/util/StaticCache2D.java
 +++ b/net/minecraft/util/StaticCache2D.java
-@@ -5,28 +5,28 @@ import java.util.function.Consumer;
+@@ -6,28 +6,28 @@ import net.minecraft.world.level.ChunkPos;
  import org.jspecify.annotations.Nullable;
  
  public class StaticCache2D<T> {
@@ -37,8 +37,8 @@
  				this.cache[this.getIndex(x, z)] = initializer.get(x, z);
  			}
  		}
-@@ -42,7 +42,7 @@ public class StaticCache2D<T> {
- 		}
+@@ -47,7 +47,7 @@ public class StaticCache2D<T> {
+ 		return this.get(pos.x(), pos.z());
  	}
  
 -	public T get(final int x, final int z) {
@@ -46,7 +46,7 @@
  		if (!this.contains(x, z)) {
  			throw new IllegalArgumentException("Requested out of range value (" + x + "," + z + ") from " + this);
  		} else {
-@@ -50,9 +50,9 @@ public class StaticCache2D<T> {
+@@ -55,9 +55,9 @@ public class StaticCache2D<T> {
  		}
  	}
  
@@ -59,7 +59,7 @@
  		return deltaX >= 0 && deltaX < this.sizeX && deltaZ >= 0 && deltaZ < this.sizeZ;
  	}
  
-@@ -61,19 +61,19 @@ public class StaticCache2D<T> {
+@@ -66,19 +66,19 @@ public class StaticCache2D<T> {
  		return String.format(Locale.ROOT, "StaticCache2D[%d, %d, %d, %d]", this.minX, this.minZ, this.minX + this.sizeX, this.minZ + this.sizeZ);
  	}
  

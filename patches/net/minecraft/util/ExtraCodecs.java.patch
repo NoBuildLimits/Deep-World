@@ -1,6 +1,6 @@
 --- a/net/minecraft/util/ExtraCodecs.java
 +++ b/net/minecraft/util/ExtraCodecs.java
-@@ -288,7 +288,7 @@ public class ExtraCodecs {
+@@ -289,7 +289,7 @@ public class ExtraCodecs {
  			P max = l.get(1);
  			return makeInterval.apply(min, max);
  		}), p -> ImmutableList.of(getMin.apply((I)p), getMax.apply((I)p)));

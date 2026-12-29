@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/player/LocalPlayer.java
 +++ b/net/minecraft/client/player/LocalPlayer.java
-@@ -727,7 +727,7 @@ public class LocalPlayer extends AbstractClientPlayer implements PacketContextPr
+@@ -780,7 +780,7 @@ public class LocalPlayer extends AbstractClientPlayer implements PacketContextPr
  	public void resetPos() {
  		this.setPose(Pose.STANDING);
  		if (this.level() != null) {
@@ -9,12 +9,12 @@
  				this.setPos(this.getX(), testY, this.getZ());
  				if (this.level().noCollision(this)) {
  					break;
-@@ -1044,12 +1044,12 @@ public class LocalPlayer extends AbstractClientPlayer implements PacketContextPr
+@@ -1101,12 +1101,12 @@ public class LocalPlayer extends AbstractClientPlayer implements PacketContextPr
  						Vec3 rightSegEnd = segEnd.add(rightOffset);
  						Iterable<VoxelShape> collisions = this.level().getCollisions(this, testBox);
  						Iterator<AABB> shape = StreamSupport.stream(collisions.spliterator(), false).flatMap(s -> s.toAabbs().stream()).iterator();
--						float obstacleHeight = Float.MIN_VALUE;
-+						double obstacleHeight = Float.MIN_VALUE;
+-						float obstacleHeight = Float.NEGATIVE_INFINITY;
++						double obstacleHeight = Double.NEGATIVE_INFINITY;
  
  						while (shape.hasNext()) {
  							AABB box = shape.next();
@@ -24,7 +24,7 @@
  								Vec3 obstacleShapeCenter = box.getCenter();
  								BlockPos obstacleBlockPos = BlockPos.containing(obstacleShapeCenter);
  
-@@ -1058,7 +1058,7 @@ public class LocalPlayer extends AbstractClientPlayer implements PacketContextPr
+@@ -1115,7 +1115,7 @@ public class LocalPlayer extends AbstractClientPlayer implements PacketContextPr
  									BlockState aboveBlock = this.level().getBlockState(abovePos1);
  									VoxelShape blockShape;
  									if (!(blockShape = aboveBlock.getCollisionShape(this.level(), abovePos1, context)).isEmpty()) {

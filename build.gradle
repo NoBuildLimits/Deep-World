@@ -105,7 +105,7 @@ sourcesJar {
 }
 
 // ---- The patched game (it ships in the mod jar, as a delta built by gameDelta) ----
-// game/base/       Loom's decompiled 26.3 (gameBase), game/base-jars/ the jars it was decompiled from
+// game/base/       Loom's decompiled Minecraft (gameBase), game/base-jars/ the jars it was decompiled from
 // patches/         unified diffs over game/base (committed); patches/not-recompiled.txt: classes kept from Mojang's jar
 // game/src/        game/base + patches (gamePatch); edit here, then makeGamePatches
 // game/build/      compiled game, deepworld-game.jar (gameJar)
@@ -255,8 +255,10 @@ def addVanillaBridges = { File classesDir, File vanillaJar ->
 					}
 					slot += oldArgs[i].size
 				}
+				// A private method is called as javac calls it since Java 11: Minecraft's Monomorphizer refuses a class with a
+				// special call other than a constructor's.
 				int invoke = isStatic ? org.objectweb.asm.Opcodes.INVOKESTATIC
-					: old.name == '<init>' || (target.access & org.objectweb.asm.Opcodes.ACC_PRIVATE) != 0 ? org.objectweb.asm.Opcodes.INVOKESPECIAL
+					: old.name == '<init>' ? org.objectweb.asm.Opcodes.INVOKESPECIAL
 					: isInterface ? org.objectweb.asm.Opcodes.INVOKEINTERFACE : org.objectweb.asm.Opcodes.INVOKEVIRTUAL
 				bridge.visitMethodInsn(invoke, now.name, target.name, target.desc, isInterface)
 				def oldReturn = org.objectweb.asm.Type.getReturnType(old.desc)

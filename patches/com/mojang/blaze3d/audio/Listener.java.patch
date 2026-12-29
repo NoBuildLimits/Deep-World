@@ -1,6 +1,6 @@
 --- a/com/mojang/blaze3d/audio/Listener.java
 +++ b/com/mojang/blaze3d/audio/Listener.java
-@@ -4,11 +4,33 @@ import net.minecraft.world.phys.Vec3;
+@@ -4,14 +4,36 @@ import net.minecraft.world.phys.Vec3;
  import org.lwjgl.openal.AL10;
  
  public class Listener {
@@ -25,13 +25,16 @@
 +
  	public void setTransform(final ListenerTransform transform) {
  		this.transform = transform;
--		Vec3 position = transform.position();
-+		Vec3 newOrigin = originNear(transform.position());
+ 	}
+ 
+ 	public void update() {
+-		Vec3 position = this.transform.position();
++		Vec3 newOrigin = originNear(this.transform.position());
 +		if (!newOrigin.equals(origin)) {
 +			origin = newOrigin;
 +		}
 +
-+		Vec3 position = transform.position().subtract(origin);
- 		Vec3 forward = transform.forward();
- 		Vec3 up = transform.up();
++		Vec3 position = this.transform.position().subtract(origin);
+ 		Vec3 forward = this.transform.forward();
+ 		Vec3 up = this.transform.up();
  		AL10.alListener3f(4100, (float)position.x, (float)position.y, (float)position.z);

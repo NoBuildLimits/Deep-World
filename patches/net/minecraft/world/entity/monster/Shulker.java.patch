@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/monster/Shulker.java
 +++ b/net/minecraft/world/entity/monster/Shulker.java
-@@ -330,7 +330,7 @@ public class Shulker extends AbstractGolem implements Enemy {
+@@ -333,7 +333,7 @@ public class Shulker extends AbstractGolem implements Enemy {
  		if (this.isPassenger()) {
  			super.setPos(x, y, z);
  		} else {
@@ -9,8 +9,8 @@
  		}
  
  		if (this.tickCount != 0) {
-@@ -403,8 +403,8 @@ public class Shulker extends AbstractGolem implements Enemy {
- 						this.playSound(SoundEvents.SHULKER_TELEPORT, 1.0F, 1.0F);
+@@ -406,8 +406,8 @@ public class Shulker extends AbstractGolem implements Enemy {
+ 						this.playSound(SoundEvents.SHULKER_TELEPORT);
  						this.setPos(target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
  						level.gameEvent(GameEvent.TELEPORT, oldPos, GameEvent.Context.of(this));
 -						int packedDiff = BlockUtil.packDifferenceInPosition(oldPos, this.blockPosition(), 8, 8, 8);

@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -223,11 +223,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -206,11 +206,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
  		return this.randomState;
  	}
  
@@ -14,7 +14,7 @@
  		if (!this.isChunkTracked(player, chunkX, chunkZ)) {
  			return false;
  		}
-@@ -545,7 +545,10 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -528,7 +528,10 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
  	}
  
  	private CompletableFuture<ChunkAccess> scheduleChunkLoad(final ChunkPos pos) {
@@ -25,7 +25,7 @@
  			SerializableChunkData parsedData = SerializableChunkData.parse(this.level, this.level.palettedContainerFactory(), tag);
  			if (parsedData == null) {
  				LOGGER.error("Chunk file at {} is missing level data, skipping", pos);
-@@ -559,6 +562,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -546,6 +549,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
  				Profiler.get().incrementCounter("chunkLoad");
  				if (chunkData.isPresent()) {
  					ChunkAccess chunk = chunkData.get().read(this.level, this.poiManager, this.storageInfo(), pos);
@@ -37,7 +37,7 @@
  					this.markPosition(pos, chunk.getPersistedStatus().getChunkType());
  					return chunk;
  				} else {
-@@ -903,8 +911,19 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -891,8 +899,19 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
  		}
  	}
  

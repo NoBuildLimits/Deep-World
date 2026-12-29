@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/SpeleothemBlock.java
 +++ b/net/minecraft/world/level/block/SpeleothemBlock.java
-@@ -207,7 +207,7 @@ public abstract class SpeleothemBlock extends Block implements SimpleWaterlogged
+@@ -214,7 +214,7 @@ public abstract class SpeleothemBlock extends Block implements SimpleWaterlogged
  		while (isStalactite(fallState)) {
  			FallingBlockEntity entity = FallingBlockEntity.fall(level, fallPos, fallState);
  			if (isTip(fallState, true)) {

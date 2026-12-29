@@ -16,12 +16,12 @@
  	}
  
  	@Override
--	public Holder<Biome> getUncachedNoiseBiome(final int quartX, final int quartY, final int quartZ) {
-+	public Holder<Biome> getUncachedNoiseBiome(final long quartX, final long quartY, final long quartZ) {
- 		return this.uncachedBiomeResolver.getNoiseBiome(quartX, quartY, quartZ);
+-	public Holder<Biome> getUncachedBiome(final int x, final int y, final int z) {
++	public Holder<Biome> getUncachedBiome(final long x, final long y, final long z) {
+ 		return this.uncachedBiomeResolver.getBiome(x, y, z);
  	}
  
-@@ -502,8 +503,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -500,8 +501,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
  	public void tickChunk(final LevelChunk chunk, final int tickSpeed) {
  		ChunkPos chunkPos = chunk.getPos();
@@ -32,7 +32,7 @@
  		ProfilerFiller profiler = Profiler.get();
  		profiler.push("iceandsnow");
  
-@@ -515,18 +516,18 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -513,18 +514,18 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
  		profiler.popPush("tickBlocks");
  		if (tickSpeed > 0) {
@@ -59,7 +59,7 @@
  						if (blockState.isRandomlyTicking()) {
  							blockState.randomTick(this, pos, this.random);
  						}
-@@ -548,8 +549,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -546,8 +547,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  	public void tickThunder(final LevelChunk chunk) {
  		ChunkPos chunkPos = chunk.getPos();
  		boolean raining = this.isRaining();
@@ -70,7 +70,7 @@
  		ProfilerFiller profiler = Profiler.get();
  		profiler.push("thunder");
  		if (raining && this.isThundering() && this.random.nextInt(100000) == 0) {
-@@ -1614,7 +1615,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1607,7 +1608,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  		return this.chunkSource.getForceLoadedChunks();
  	}
  
@@ -79,7 +79,7 @@
  		boolean updated = this.chunkSource.updateChunkForced(new ChunkPos(chunkX, chunkZ), forced);
  		if (forced && updated) {
  			this.getChunk(chunkX, chunkZ);
-@@ -1623,6 +1624,29 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1616,6 +1617,29 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  		return updated;
  	}
  
@@ -109,7 +109,7 @@
  	@Override
  	public List<ServerPlayer> players() {
  		return this.players;
-@@ -1904,6 +1928,22 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1901,6 +1925,22 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  		return this.entityManager.areEntitiesLoaded(chunkKey);
  	}
  

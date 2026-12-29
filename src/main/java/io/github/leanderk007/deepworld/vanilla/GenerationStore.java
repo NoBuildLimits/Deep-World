@@ -202,7 +202,7 @@ public final class GenerationStore {
 
 	private CompoundTag referencesTag(ChunkPos pos) {
 		return once(pos, referenceWork, referenceTags, Status.STRUCTURE_REFERENCES, () -> {
-			// As ChunkGenerator#createReferences: every valid start within 8 whose box reaches this X/Z's 16×16 blocks.
+			// As ChunkGenerator#createReferences: every start within 8 whose box reaches this X/Z's 16×16 blocks.
 			long minX = pos.getMinBlockX();
 			long minZ = pos.getMinBlockZ();
 			Map<Structure, LongSet> references = new HashMap<>();
@@ -210,7 +210,7 @@ public final class GenerationStore {
 				for (long sourceZ = pos.z() - 8; sourceZ <= pos.z() + 8; sourceZ++) {
 					long source = ChunkPos.pack(sourceX, sourceZ);
 					for (StructureStart start : starts(new ChunkPos(sourceX, sourceZ)).values()) {
-						if (start.isValid() && start.getBoundingBox().intersects(minX, minZ, minX + 15, minZ + 15)) {
+						if (start.getBoundingBox().intersects(minX, minZ, minX + 15, minZ + 15)) {
 							references.computeIfAbsent(start.getStructure(), structure -> new LongOpenHashSet()).add(source);
 						}
 					}
@@ -283,7 +283,7 @@ public final class GenerationStore {
 				return null;
 			}
 			CompoundTag part = NbtIo.readCompressed(new ByteArrayInputStream(data.structures()), NbtAccounter.unlimitedHeap());
-			return part.getCompoundOrEmpty(STRUCTURES);
+			return StoredUpgrade.of(level).structures(part, pos.x(), pos.z());
 		} catch (IOException | IllegalArgumentException e) {
 			DeepWorldStorageError error = new DeepWorldStorageError("Could not read the structure data of X/Z " + pos.x() + ", " + pos.z(), e);
 			storage.fail(error);

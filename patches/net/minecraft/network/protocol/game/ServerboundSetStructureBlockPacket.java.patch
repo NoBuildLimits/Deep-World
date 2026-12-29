@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/protocol/game/ServerboundSetStructureBlockPacket.java
 +++ b/net/minecraft/network/protocol/game/ServerboundSetStructureBlockPacket.java
-@@ -96,12 +96,12 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
+@@ -95,12 +95,12 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
  		output.writeEnum(this.updateType);
  		output.writeEnum(this.mode);
  		output.writeUtf(this.name);

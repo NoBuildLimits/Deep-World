@@ -1,6 +1,40 @@
 --- a/net/minecraft/world/level/levelgen/densityfunction/generator/GradientFunction.java
 +++ b/net/minecraft/world/level/levelgen/densityfunction/generator/GradientFunction.java
-@@ -81,13 +81,13 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
+@@ -46,19 +46,19 @@ public record GradientFunction(
+ 
+ 	@Override
+ 	public DensitySampler compileSampler(final DensityFunction.CompileContext context) {
+-		int fromCoordinate = this.fromCoordinate.resolve(context);
+-		int toCoordinate = this.toCoordinate.resolve(context);
++		long fromCoordinate = this.fromCoordinate.resolve(context);
++		long toCoordinate = this.toCoordinate.resolve(context);
+ 		if (fromCoordinate == toCoordinate) {
+ 			toCoordinate = fromCoordinate + 1;
+ 		}
+ 
+-		int coordinateRange = toCoordinate - fromCoordinate;
++		long coordinateRange = toCoordinate - fromCoordinate;
+ 		float coordinateFactor = (this.toValue - this.fromValue) / coordinateRange;
+ 
+ 		return switch (this.tiling) {
+ 			case CLAMP_TO_EDGE -> {
+-				int minCoordinate = Math.min(fromCoordinate, toCoordinate);
+-				int maxCoordinate = Math.max(fromCoordinate, toCoordinate);
++				long minCoordinate = Math.min(fromCoordinate, toCoordinate);
++				long maxCoordinate = Math.max(fromCoordinate, toCoordinate);
+ 				yield new GradientFunction.ClampedSampler(this.axis, fromCoordinate, minCoordinate, maxCoordinate, this.fromValue, coordinateFactor);
+ 			}
+ 			case REPEAT -> new GradientFunction.RepeatSampler(this.axis, fromCoordinate, coordinateRange, this.fromValue, coordinateFactor);
+@@ -86,7 +86,7 @@ public record GradientFunction(
+ 		return this;
+ 	}
+ 
+-	private record ClampedSampler(Direction.Axis axis, int fromCoordinate, int minCoordinate, int maxCoordinate, float fromValue, float coordinateFactor)
++	private record ClampedSampler(Direction.Axis axis, long fromCoordinate, long minCoordinate, long maxCoordinate, float fromValue, float coordinateFactor)
+ 		implements GradientFunction.GradientSampler {
+ 		@Override
+ 		public void sampleVolume(final SamplerContext context, final DensityBuffer outputBuffer, final DensityVolume volume) {
+@@ -94,13 +94,13 @@ public record GradientFunction(
  		}
  
  		@Override
@@ -11,13 +45,48 @@
  
  		@Override
 -		public float compute(final int coordinate) {
--			int relativeCoordinate = Mth.clamp(coordinate, this.minCoordinate, this.maxCoordinate) - this.fromCoordinate;
+-			int relativeCoordinate = Math.clamp(coordinate, this.minCoordinate, this.maxCoordinate) - this.fromCoordinate;
 +		public float compute(final long coordinate) {
-+			long relativeCoordinate = Mth.clamp(coordinate, this.minCoordinate, this.maxCoordinate) - this.fromCoordinate;
++			long relativeCoordinate = Math.clamp(coordinate, this.minCoordinate, this.maxCoordinate) - this.fromCoordinate;
  			return this.fromValue + relativeCoordinate * this.coordinateFactor;
  		}
  	}
-@@ -125,7 +125,7 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
+@@ -115,14 +115,14 @@ public record GradientFunction(
+ 				};
+ 			});
+ 
+-		int resolve(DensityFunction.CompileContext context);
++		long resolve(DensityFunction.CompileContext context);
+ 
+ 		record Absolute(int coordinate) implements GradientFunction.Coordinate {
+ 			public static final Codec<GradientFunction.Coordinate.Absolute> CODEC = Codec.INT
+ 				.xmap(GradientFunction.Coordinate.Absolute::new, GradientFunction.Coordinate.Absolute::coordinate);
+ 
+ 			@Override
+-			public int resolve(final DensityFunction.CompileContext context) {
++			public long resolve(final DensityFunction.CompileContext context) {
+ 				return this.coordinate;
+ 			}
+ 		}
+@@ -132,7 +132,7 @@ public record GradientFunction(
+ 				.xmap(GradientFunction.Coordinate.YAnchor::new, GradientFunction.Coordinate.YAnchor::anchor);
+ 
+ 			@Override
+-			public int resolve(final DensityFunction.CompileContext context) {
++			public long resolve(final DensityFunction.CompileContext context) {
+ 				return this.anchor.resolveY(context.verticalAnchors());
+ 			}
+ 		}
+@@ -142,7 +142,7 @@ public record GradientFunction(
+ 		static void sampleVolume(final GradientFunction.GradientSampler sampler, final DensityBuffer output, final DensityVolume volume) {
+ 			switch (sampler.axis()) {
+ 				case X:
+-					int stride = volume.strideX();
++					long stride = volume.strideX();
+ 
+ 					for (int x = 0; x < volume.sizeX(); x++) {
+ 						float value = sampler.compute(volume.blockX(x));
+@@ -173,10 +173,10 @@ public record GradientFunction(
  
  		Direction.Axis axis();
  
@@ -25,8 +94,12 @@
 +		float compute(long coordinate);
  	}
  
- 	private record MirroredRepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor)
-@@ -136,15 +136,15 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
+-	private record MirroredRepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor)
++	private record MirroredRepeatSampler(Direction.Axis axis, long fromCoordinate, long coordinateRange, float fromValue, float coordinateFactor)
+ 		implements GradientFunction.GradientSampler {
+ 		@Override
+ 		public void sampleVolume(final SamplerContext context, final DensityBuffer outputBuffer, final DensityVolume volume) {
+@@ -184,22 +184,22 @@ public record GradientFunction(
  		}
  
  		@Override
@@ -47,7 +120,15 @@
  			return (tileIndex & 1) == 0
  				? this.fromValue + localCoordinate * this.coordinateFactor
  				: this.fromValue + (this.coordinateRange - localCoordinate) * this.coordinateFactor;
-@@ -159,13 +159,13 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
+ 		}
+ 	}
+ 
+-	private record RepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor)
++	private record RepeatSampler(Direction.Axis axis, long fromCoordinate, long coordinateRange, float fromValue, float coordinateFactor)
+ 		implements GradientFunction.GradientSampler {
+ 		@Override
+ 		public void sampleVolume(final SamplerContext context, final DensityBuffer outputBuffer, final DensityVolume volume) {
+@@ -207,13 +207,13 @@ public record GradientFunction(
  		}
  
  		@Override

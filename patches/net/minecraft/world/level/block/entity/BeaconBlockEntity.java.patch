@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/entity/BeaconBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BeaconBlockEntity.java
-@@ -70,7 +70,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
+@@ -69,7 +69,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
  	private List<BeaconBeamOwner.Section> beamSections = new ArrayList<>();
  	private List<BeaconBeamOwner.Section> checkingBeamSections = new ArrayList<>();
  	private int levels;
@@ -9,7 +9,7 @@
  	private @Nullable Holder<MobEffect> primaryPower;
  	private @Nullable Holder<MobEffect> secondaryPower;
  	private @Nullable Component name;
-@@ -119,9 +119,9 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
+@@ -118,9 +118,9 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
  	}
  
  	public static void tick(final Level level, final BlockPos pos, final BlockState selfState, final BeaconBlockEntity entity) {
@@ -22,7 +22,7 @@
  		BlockPos checkPos;
  		if (entity.lastCheckY < y) {
  			checkPos = pos;
-@@ -134,7 +134,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
+@@ -133,7 +133,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
  		BeaconBeamOwner.Section lastBeamSection = entity.checkingBeamSections.isEmpty()
  			? null
  			: entity.checkingBeamSections.get(entity.checkingBeamSections.size() - 1);
@@ -31,7 +31,7 @@
  
  		for (int i = 0; i < 10 && checkPos.getY() <= lastSetBlock; i++) {
  			BlockState state = level.getBlockState(checkPos);
-@@ -196,19 +196,19 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
+@@ -195,19 +195,19 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
  		}
  	}
  

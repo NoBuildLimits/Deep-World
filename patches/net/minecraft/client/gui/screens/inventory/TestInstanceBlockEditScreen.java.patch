@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/screens/inventory/TestInstanceBlockEditScreen.java
 +++ b/net/minecraft/client/gui/screens/inventory/TestInstanceBlockEditScreen.java
-@@ -131,9 +131,9 @@ public class TestInstanceBlockEditScreen extends Screen {
+@@ -129,9 +129,9 @@ public class TestInstanceBlockEditScreen extends Screen {
  	}
  
  	private void setSize(final Vec3i size) {

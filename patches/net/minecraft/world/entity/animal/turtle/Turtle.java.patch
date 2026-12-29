@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/turtle/Turtle.java
 +++ b/net/minecraft/world/entity/animal/turtle/Turtle.java
-@@ -618,8 +618,8 @@ public class Turtle extends Animal {
+@@ -621,8 +621,8 @@ public class Turtle extends Animal {
  					}
  
  					if (nextPos != null) {

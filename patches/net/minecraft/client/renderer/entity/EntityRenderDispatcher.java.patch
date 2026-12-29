@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/entity/EntityRenderDispatcher.java
 +++ b/net/minecraft/client/renderer/entity/EntityRenderDispatcher.java
-@@ -89,8 +89,8 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
+@@ -91,8 +91,8 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
  
  	public <T extends Entity> EntityRenderer<? super T, ?> getRenderer(final T entity) {
  		return switch (entity) {
@@ -11,7 +11,7 @@
  			default -> (EntityRenderer)this.renderers.get(entity.getType());
  		};
  	}
-@@ -108,7 +108,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
+@@ -110,7 +110,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
  
  	public <S extends EntityRenderState> EntityRenderer<?, ? super S> getRenderer(final S entityRenderState) {
  		return entityRenderState instanceof AvatarRenderState avatarRenderState

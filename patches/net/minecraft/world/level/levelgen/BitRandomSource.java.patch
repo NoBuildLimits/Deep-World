@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/level/levelgen/BitRandomSource.java
++++ b/net/minecraft/world/level/levelgen/BitRandomSource.java
+@@ -4,7 +4,8 @@ import net.minecraft.util.RandomSource;
+ 
+ public interface BitRandomSource extends RandomSource {
+ 	float FLOAT_MULTIPLIER = 5.9604645E-8F;
+-	double DOUBLE_MULTIPLIER = 1.110223E-16F;
++	// DeepWorld: a double, as in Minecraft's own class. The decompiler writes a float here, which halves nextDouble's precision.
++	double DOUBLE_MULTIPLIER = 0x1.0p-53;
+ 
+ 	int next(final int bits);
+ 
+@@ -56,6 +57,6 @@ public interface BitRandomSource extends RandomSource {
+ 		int upper = this.next(26);
+ 		int lower = this.next(27);
+ 		long combined = ((long)upper << 27) + lower;
+-		return combined * 1.110223E-16F;
++		return combined * DOUBLE_MULTIPLIER;
+ 	}
+ }

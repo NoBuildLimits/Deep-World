@@ -1,20 +1,20 @@
 --- a/net/minecraft/world/entity/projectile/FishingHook.java
 +++ b/net/minecraft/world/entity/projectile/FishingHook.java
-@@ -322,7 +322,7 @@ public class FishingHook extends Projectile {
+@@ -323,7 +323,7 @@ public class FishingHook extends Projectile {
  				float angleSin = Mth.sin(angle);
  				float angleCos = Mth.cos(angle);
  				double fishX = this.getX() + angleSin * this.timeUntilHooked * 0.1F;
 -				double fishY = Mth.floor(this.getY()) + 1.0F;
 +				double fishY = Mth.lfloor(this.getY()) + 1.0;
  				double fishZ = this.getZ() + angleCos * this.timeUntilHooked * 0.1F;
- 				BlockState splashBlockState = serverLevel.getBlockState(BlockPos.containing(fishX, fishY - 1.0, fishZ));
- 				if (splashBlockState.is(Blocks.WATER)) {
-@@ -362,7 +362,7 @@ public class FishingHook extends Projectile {
+ 				FluidState splashFluidState = serverLevel.getFluidState(BlockPos.containing(fishX, fishY - 1.0, fishZ));
+ 				if (splashFluidState.is(Fluids.WATER)) {
+@@ -363,7 +363,7 @@ public class FishingHook extends Projectile {
  				float angle = Mth.nextFloat(this.random, 0.0F, 360.0F) * (float) (Math.PI / 180.0);
  				float dist = Mth.nextFloat(this.random, 25.0F, 60.0F);
  				double fishX = this.getX() + Mth.sin(angle) * dist * 0.1;
 -				double fishY = Mth.floor(this.getY()) + 1.0F;
 +				double fishY = Mth.lfloor(this.getY()) + 1.0;
  				double fishZ = this.getZ() + Mth.cos(angle) * dist * 0.1;
- 				BlockState splashBlockState = serverLevel.getBlockState(BlockPos.containing(fishX, fishY - 1.0, fishZ));
- 				if (splashBlockState.is(Blocks.WATER)) {
+ 				FluidState splashFluidState = serverLevel.getFluidState(BlockPos.containing(fishX, fishY - 1.0, fishZ));
+ 				if (splashFluidState.is(Fluids.WATER)) {

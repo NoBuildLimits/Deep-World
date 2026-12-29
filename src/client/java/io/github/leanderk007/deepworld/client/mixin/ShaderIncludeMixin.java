@@ -9,7 +9,7 @@
  */
 package io.github.leanderk007.deepworld.client.mixin;
 
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -30,7 +30,7 @@ import io.github.leanderk007.deepworld.client.FogShader;
 @Mixin(ShaderSource.CachedIncludeSource.class)
 abstract class ShaderIncludeMixin {
 
-	@ModifyVariable(method = "create(Lnet/minecraft/resources/Identifier;Ljava/lang/String;)Lcom/mojang/renderpearl/api/pipeline/ShaderSource$CachedIncludeSource;",
+	@ModifyVariable(method = "create(Lnet/minecraft/resources/Identifier;Ljava/lang/String;)Lcom/mojang/blaze3d/pipeline/ShaderSource$CachedIncludeSource;",
 			at = @At("HEAD"), argsOnly = true)
 	private static String deepworld$scaleFogHeights(String source, @Local(argsOnly = true) Identifier id) {
 		return id.getNamespace().equals("minecraft") && id.getPath().equals("fog.glsl") ? FogShader.scaleHeights(source) : source;

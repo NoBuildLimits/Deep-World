@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/multiplayer/ClientChunkCache.java
 +++ b/net/minecraft/client/multiplayer/ClientChunkCache.java
-@@ -43,7 +43,7 @@ public class ClientChunkCache extends ChunkSource {
+@@ -44,7 +44,7 @@ public class ClientChunkCache extends ChunkSource {
  		return this.lightEngine;
  	}
  
@@ -9,7 +9,7 @@
  		if (chunk == null) {
  			return false;
  		}
-@@ -62,7 +62,7 @@ public class ClientChunkCache extends ChunkSource {
+@@ -63,7 +63,7 @@ public class ClientChunkCache extends ChunkSource {
  		}
  	}
  
@@ -18,7 +18,7 @@
  		if (this.storage.inRange(x, z)) {
  			LevelChunk chunk = this.storage.getChunk(this.storage.getIndex(x, z));
  			if (isValidChunk(chunk, x, z)) {
-@@ -77,46 +77,99 @@ public class ClientChunkCache extends ChunkSource {
+@@ -79,47 +79,100 @@ public class ClientChunkCache extends ChunkSource {
  		return this.level;
  	}
  
@@ -131,6 +131,7 @@
 +		}
 +	}
 +
+ 	@Override
  	public void tick(final BooleanSupplier haveTime, final boolean tickChunks) {
  	}
  
@@ -139,16 +140,16 @@
  		this.storage.viewCenterX = x;
  		this.storage.viewCenterZ = z;
  	}
-@@ -183,7 +236,7 @@ public class ClientChunkCache extends ChunkSource {
- 		this.storage.removedLoadedChunks[this.storage.updatingSetsIndex].clear();
+@@ -194,7 +247,7 @@ public class ClientChunkCache extends ChunkSource {
  	}
  
+ 	@Override
 -	public void onSectionEmptinessChanged(final int sectionX, final int sectionY, final int sectionZ, final boolean empty) {
 +	public void onSectionEmptinessChanged(final long sectionX, final long sectionY, final long sectionZ, final boolean empty) {
  		this.storage.onSectionEmptinessChanged(sectionX, sectionY, sectionZ, empty);
  	}
  
-@@ -197,8 +250,8 @@ public class ClientChunkCache extends ChunkSource {
+@@ -208,8 +261,8 @@ public class ClientChunkCache extends ChunkSource {
  		private int updatingSetsIndex;
  		private final int chunkRadius;
  		private final int viewRange;
@@ -159,7 +160,7 @@
  		private int chunkCount;
  
  		private Storage(final int chunkRadius) {
-@@ -214,7 +267,7 @@ public class ClientChunkCache extends ChunkSource {
+@@ -225,7 +278,7 @@ public class ClientChunkCache extends ChunkSource {
  			}
  		}
  
@@ -168,7 +169,7 @@
  			return Math.floorMod(chunkZ, this.viewRange) * this.viewRange + Math.floorMod(chunkX, this.viewRange);
  		}
  
-@@ -241,7 +294,7 @@ public class ClientChunkCache extends ChunkSource {
+@@ -252,7 +305,7 @@ public class ClientChunkCache extends ChunkSource {
  			ClientChunkCache.this.level.unload(oldChunk);
  		}
  
@@ -177,7 +178,7 @@
  			if (this.inRange(sectionX, sectionZ)) {
  				long sectionNode = SectionPos.asLong(sectionX, sectionY, sectionZ);
  				if (empty) {
-@@ -257,10 +310,10 @@ public class ClientChunkCache extends ChunkSource {
+@@ -268,10 +321,10 @@ public class ClientChunkCache extends ChunkSource {
  			long chunkNode = chunkPos.pack();
  			this.addedLoadedChunks[this.updatingSetsIndex].remove(chunkNode);
  			this.removedLoadedChunks[this.updatingSetsIndex].add(chunkNode);
@@ -192,7 +193,7 @@
  			}
  		}
  
-@@ -269,27 +322,12 @@ public class ClientChunkCache extends ChunkSource {
+@@ -280,27 +333,12 @@ public class ClientChunkCache extends ChunkSource {
  			long chunkNode = chunkPos.pack();
  			this.removedLoadedChunks[this.updatingSetsIndex].remove(chunkNode);
  			this.addedLoadedChunks[this.updatingSetsIndex].add(chunkNode);
@@ -226,7 +227,7 @@
  					this.markSectionEmpty(sectionNode);
  				} else {
  					this.markSectionNotEmpty(sectionNode);
-@@ -307,7 +345,7 @@ public class ClientChunkCache extends ChunkSource {
+@@ -318,7 +356,7 @@ public class ClientChunkCache extends ChunkSource {
  			this.removedEmptySections[this.updatingSetsIndex].add(sectionNode);
  		}
  
@@ -235,7 +236,7 @@
  			return Math.abs(chunkX - this.viewCenterX) <= this.chunkRadius && Math.abs(chunkZ - this.viewCenterZ) <= this.chunkRadius;
  		}
  
-@@ -319,8 +357,8 @@ public class ClientChunkCache extends ChunkSource {
+@@ -330,8 +368,8 @@ public class ClientChunkCache extends ChunkSource {
  			try (FileOutputStream stream = new FileOutputStream(file)) {
  				int chunkRadius = ClientChunkCache.this.storage.chunkRadius;
  

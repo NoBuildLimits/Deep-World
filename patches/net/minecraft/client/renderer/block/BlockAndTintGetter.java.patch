@@ -1,14 +1,15 @@
 --- a/net/minecraft/client/renderer/block/BlockAndTintGetter.java
 +++ b/net/minecraft/client/renderer/block/BlockAndTintGetter.java
-@@ -40,11 +40,11 @@ public interface BlockAndTintGetter extends BlockAndLightGetter {
- 			return Fluids.EMPTY.defaultFluidState();
+@@ -45,12 +45,12 @@ public interface BlockAndTintGetter extends BlockAndLightGetter {
  		}
  
+ 		@Override
 -		public int getHeight() {
 +		public long getHeight() {
  			return 0;
  		}
  
+ 		@Override
 -		public int getMinY() {
 +		public long getMinY() {
  			return 0;

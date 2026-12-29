@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ThreadedLevelLightEngine.java
 +++ b/net/minecraft/server/level/ThreadedLevelLightEngine.java
-@@ -32,6 +32,10 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -33,6 +33,10 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  	private final ChunkTaskDispatcher taskDispatcher;
  	private final int taskPerBatch = 1000;
  	private final AtomicBoolean scheduled = new AtomicBoolean();
@@ -11,7 +11,7 @@
  
  	public ThreadedLevelLightEngine(
  		final LightChunkGetter lightChunkGetter,
-@@ -41,6 +45,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -42,6 +46,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		final ChunkTaskDispatcher taskDispatcher
  	) {
  		super(lightChunkGetter, true, hasSkyLight);
@@ -19,7 +19,7 @@
  		this.chunkMap = chunkMap;
  		this.taskDispatcher = taskDispatcher;
  		this.consecutiveExecutor = consecutiveExecutor;
-@@ -70,15 +75,21 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -71,15 +76,21 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		this.addTask(pos.x(), pos.z(), () -> 0, ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
  			super.retainData(pos, false);
  			super.setLightEnabled(pos, false);
@@ -43,7 +43,7 @@
  		}, () -> "updateChunkStatus " + pos + " true"));
  	}
  
-@@ -93,6 +104,200 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -94,6 +105,200 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		);
  	}
  
@@ -244,7 +244,7 @@
  	@Override
  	public void propagateLightSources(final ChunkPos pos) {
  		this.addTask(pos.x(), pos.z(), ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> super.propagateLightSources(pos), () -> "propagateLight " + pos));
-@@ -115,11 +320,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -116,11 +321,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		);
  	}
  
@@ -258,7 +258,7 @@
  		this.taskDispatcher.submit(() -> {
  			this.lightTasks.add(Pair.of(type, runnable));
  			if (this.lightTasks.size() >= 1000) {
-@@ -138,12 +343,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -139,12 +344,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  	public CompletableFuture<ChunkAccess> initializeLight(final ChunkAccess chunk, final boolean lighted) {
  		ChunkPos pos = chunk.getPos();
  		this.addTask(pos.x(), pos.z(), ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
@@ -276,7 +276,7 @@
  					super.updateSectionStatus(SectionPos.of(pos, sectionY), false);
  				}
  			}
-@@ -169,6 +373,8 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -170,6 +374,8 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		}, () -> "lightChunk " + pos + " " + lighted));
  		return CompletableFuture.supplyAsync(() -> {
  			centerChunk.setLightCorrect(true);
@@ -285,7 +285,7 @@
  			return centerChunk;
  		}, r -> this.addTask(pos.x(), pos.z(), ThreadedLevelLightEngine.TaskType.POST_UPDATE, r));
  	}
-@@ -207,7 +413,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -208,7 +414,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		}
  	}
  

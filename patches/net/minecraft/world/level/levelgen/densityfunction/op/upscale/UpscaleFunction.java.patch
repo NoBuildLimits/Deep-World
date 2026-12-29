@@ -1,0 +1,88 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/upscale/UpscaleFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/upscale/UpscaleFunction.java
+@@ -78,12 +78,12 @@ public record UpscaleFunction(DensityFunction input, UpscaleFunction.Axis x, Ups
+ 		);
+ 
+ 		@VisibleForTesting
+-		Upscaler.@Nullable AxisPlan planUpsample(final int outputMinBlock, final int outputSize, int outputStepBlocks) {
++		Upscaler.@Nullable AxisPlan planUpsample(final long outputMinBlock, final long outputSize, int outputStepBlocks) {
+ 			if (outputSize == 1) {
+ 				outputStepBlocks = this.cellSize;
+ 			}
+ 
+-			int outputMaxBlock = outputMinBlock + (outputSize - 1) * outputStepBlocks;
++			long outputMaxBlock = outputMinBlock + (outputSize - 1) * outputStepBlocks;
+ 			boolean minVertexAligned = Mth.isMultipleOf(outputMinBlock, this.cellSize);
+ 			boolean maxVertexAligned = Mth.isMultipleOf(outputMaxBlock, this.cellSize);
+ 			boolean cellDividesOutput = Mth.isMultipleOf(outputStepBlocks, this.cellSize);
+@@ -96,12 +96,12 @@ public record UpscaleFunction(DensityFunction input, UpscaleFunction.Axis x, Ups
+ 				return null;
+ 			}
+ 
+-			int minCell = Mth.floorDiv(outputMinBlock, this.cellSize);
+-			int maxCell = Mth.floorDiv(outputMaxBlock, this.cellSize);
+-			int minSampleCell = minCell - this.mode.samplesBefore;
+-			int maxSampleCell = maxCell + Math.max(this.mode.samplesAfter - (this.mode.exactValueOnVertex && maxVertexAligned ? 1 : 0), 0);
+-			int minCellBlockRelative = minCell * this.cellSize - outputMinBlock;
+-			int minCellOutput;
++			long minCell = Mth.floorDiv(outputMinBlock, this.cellSize);
++			long maxCell = Mth.floorDiv(outputMaxBlock, this.cellSize);
++			long minSampleCell = minCell - this.mode.samplesBefore;
++			long maxSampleCell = maxCell + Math.max(this.mode.samplesAfter - (this.mode.exactValueOnVertex && maxVertexAligned ? 1 : 0), 0);
++			long minCellBlockRelative = minCell * this.cellSize - outputMinBlock;
++			long minCellOutput;
+ 			int cellSizeOutput;
+ 			if (outputStepBlocks != 1 && outputSize != 1) {
+ 				if (!Mth.isMultipleOf(minCellBlockRelative, outputStepBlocks)) {
+@@ -116,7 +116,7 @@ public record UpscaleFunction(DensityFunction input, UpscaleFunction.Axis x, Ups
+ 			}
+ 
+ 			return new Upscaler.AxisPlan(
+-				this.mode, false, maxSampleCell - minSampleCell + 1, minSampleCell * this.cellSize, this.cellSize, maxCell - minCell + 1, minCellOutput, cellSizeOutput
++				this.mode, false, Math.toIntExact(maxSampleCell - minSampleCell + 1), minSampleCell * this.cellSize, this.cellSize, Math.toIntExact(maxCell - minCell + 1), minCellOutput, cellSizeOutput
+ 			);
+ 		}
+ 
+@@ -174,12 +174,12 @@ public record UpscaleFunction(DensityFunction input, UpscaleFunction.Axis x, Ups
+ 		}
+ 
+ 		private DensityVolume getCellSampleVolume(final DensityVolume volume) {
+-			int minCellX = Mth.floorDiv(volume.minBlockX(), this.cellSizeX);
+-			int minCellY = Mth.floorDiv(volume.minBlockY(), this.cellSizeY);
+-			int minCellZ = Mth.floorDiv(volume.minBlockZ(), this.cellSizeZ);
+-			int maxCellX = Mth.floorDiv(volume.maxBlockX(), this.cellSizeX);
+-			int maxCellY = Mth.floorDiv(volume.maxBlockY(), this.cellSizeY);
+-			int maxCellZ = Mth.floorDiv(volume.maxBlockZ(), this.cellSizeZ);
++			long minCellX = Mth.floorDiv(volume.minBlockX(), this.cellSizeX);
++			long minCellY = Mth.floorDiv(volume.minBlockY(), this.cellSizeY);
++			long minCellZ = Mth.floorDiv(volume.minBlockZ(), this.cellSizeZ);
++			long maxCellX = Mth.floorDiv(volume.maxBlockX(), this.cellSizeX);
++			long maxCellY = Mth.floorDiv(volume.maxBlockY(), this.cellSizeY);
++			long maxCellZ = Mth.floorDiv(volume.maxBlockZ(), this.cellSizeZ);
+ 			return new DensityVolume(
+ 				maxCellX - minCellX + 1,
+ 				maxCellY - minCellY + 1,
+@@ -240,10 +240,10 @@ public record UpscaleFunction(DensityFunction input, UpscaleFunction.Axis x, Ups
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
+-			int cellX = Mth.floorDiv(blockX, this.cellSizeX);
+-			int cellY = Mth.floorDiv(blockY, this.cellSizeY);
+-			int cellZ = Mth.floorDiv(blockZ, this.cellSizeZ);
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
++			long cellX = Mth.floorDiv(blockX, this.cellSizeX);
++			long cellY = Mth.floorDiv(blockY, this.cellSizeY);
++			long cellZ = Mth.floorDiv(blockZ, this.cellSizeZ);
+ 			return this.input.sampleValue(context, cellX * this.cellSizeX, cellY * this.cellSizeY, cellZ * this.cellSizeZ);
+ 		}
+ 	}
+@@ -333,7 +333,7 @@ public record UpscaleFunction(DensityFunction input, UpscaleFunction.Axis x, Ups
+ 		}
+ 
+ 		@Override
+-		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
++		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
+ 			int xInCell = Math.floorMod(blockX, this.x.cellSize);
+ 			int yInCell = Math.floorMod(blockY, this.y.cellSize);
+ 			int zInCell = Math.floorMod(blockZ, this.z.cellSize);

@@ -1,11 +1,11 @@
 --- a/net/minecraft/client/resources/model/cuboid/ItemModelGenerator.java
 +++ b/net/minecraft/client/resources/model/cuboid/ItemModelGenerator.java
-@@ -196,7 +196,7 @@ public class ItemModelGenerator implements UnbakedModel {
- 		final int width,
- 		final int height
+@@ -264,7 +264,7 @@ public class ItemModelGenerator implements UnbakedModel {
+ 	private static boolean isNeighborTransparent(
+ 		final ItemModelGenerator.SideDirection facing, final SpriteContents sprite, final int frame, final int x, final int y, final int width, final int height
  	) {
--		if (isTransparent(sprite, frame, x - facing.direction.getStepX(), y - facing.direction.getStepY(), width, height)) {
-+		if (isTransparent(sprite, frame, Math.toIntExact(x - facing.direction.getStepX()), Math.toIntExact(y - facing.direction.getStepY()), width, height)) {
- 			sideFaces.add(new ItemModelGenerator.SideFace(facing, x, y));
- 		}
+-		return isTransparent(sprite, frame, x - facing.direction.getStepX(), y - facing.direction.getStepY(), width, height);
++		return isTransparent(sprite, frame, Math.toIntExact(x - facing.direction.getStepX()), Math.toIntExact(y - facing.direction.getStepY()), width, height);
  	}
+ 
+ 	private static boolean isTransparent(final SpriteContents sprite, final int frame, final int x, final int y, final int width, final int height) {

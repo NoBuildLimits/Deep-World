@@ -1,6 +1,19 @@
 --- a/net/minecraft/world/level/levelgen/densityfunction/op/SliceFunction.java
 +++ b/net/minecraft/world/level/levelgen/densityfunction/op/SliceFunction.java
-@@ -99,7 +99,7 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+@@ -81,17 +81,17 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+ 				DensityVolume inputVolume = new DensityVolume(
+ 					1, volume.sizeY(), volume.sizeZ(), this.x, volume.minBlockY(), volume.minBlockZ(), volume.stepBlockX(), volume.stepBlockY(), volume.stepBlockZ()
+ 				);
+-				int sliceSize = inputVolume.size();
++				long sliceSize = inputVolume.size();
+ 				this.input.sampleVolume(context, outputBuffer.slice(sliceSize), inputVolume);
+ 
+-				for (int i = sliceSize; i < volume.size(); i += sliceSize) {
+-					outputBuffer.copyFrom(outputBuffer, 0, i, sliceSize);
++				for (long i = sliceSize; i < volume.size(); i += sliceSize) {
++					outputBuffer.copyFrom(outputBuffer, 0, Math.toIntExact(i), sliceSize);
+ 				}
+ 			}
  		}
  
  		@Override
@@ -9,21 +22,16 @@
  			return this.input.sampleValue(context, this.x, blockY, blockZ);
  		}
  	}
-@@ -119,11 +119,11 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+@@ -107,14 +107,14 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+ 				);
+ 				this.input.sampleVolume(context, outputBuffer.slice(volume.sizeY()), inputVolume);
  
- 					for (int y = 0; y < volume.sizeY(); y++) {
- 						float input = inputBuffer.get(inputVolume.indexUnchecked(0, y, 0));
--						int index = volume.indexUnchecked(0, y, 0);
-+						long index = volume.indexUnchecked(0, y, 0);
- 
- 						for (int z = 0; z < volume.sizeZ(); z++) {
- 							for (int x = 0; x < volume.sizeX(); x++) {
--								outputBuffer.set(index, input);
-+								outputBuffer.set(Math.toIntExact(index), input);
- 								index += volume.sizeY();
- 							}
- 						}
-@@ -133,7 +133,7 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+-				for (int i = volume.sizeY(); i < volume.size(); i += volume.sizeY()) {
+-					outputBuffer.copyFrom(outputBuffer, 0, i, volume.sizeY());
++				for (long i = volume.sizeY(); i < volume.size(); i += volume.sizeY()) {
++					outputBuffer.copyFrom(outputBuffer, 0, Math.toIntExact(i), volume.sizeY());
+ 				}
+ 			}
  		}
  
  		@Override
@@ -32,7 +40,15 @@
  			return this.input.sampleValue(context, this.x, blockY, this.z);
  		}
  	}
-@@ -162,7 +162,7 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+@@ -134,14 +134,14 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+ 
+ 					for (int i = 0; i < inputVolume.size(); i++) {
+ 						float input = inputBuffer.get(i);
+-						outputBuffer.setRange(i * volume.sizeY(), volume.sizeY(), input);
++						outputBuffer.setRange(Math.toIntExact(i * volume.sizeY()), volume.sizeY(), input);
+ 					}
+ 				}
+ 			}
  		}
  
  		@Override
@@ -41,7 +57,24 @@
  			return this.input.sampleValue(context, blockX, this.y, blockZ);
  		}
  	}
-@@ -194,7 +194,7 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+@@ -158,13 +158,13 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
+ 
+ 				try (ScopedDensityBuffer inputBuffer = context.acquireBuffer(inputVolume)) {
+ 					this.input.sampleVolume(context, inputBuffer, inputVolume);
+-					int outputIndex = 0;
++					long outputIndex = 0;
+ 
+ 					for (int x = 0; x < volume.sizeX(); x++) {
+-						int inputIndex = x * volume.sizeY();
++						long inputIndex = x * volume.sizeY();
+ 
+ 						for (int z = 0; z < volume.sizeZ(); z++) {
+-							outputBuffer.copyFrom(inputBuffer, inputIndex, outputIndex, volume.sizeY());
++							outputBuffer.copyFrom(inputBuffer, Math.toIntExact(inputIndex), Math.toIntExact(outputIndex), volume.sizeY());
+ 							outputIndex += volume.sizeY();
+ 						}
+ 					}
+@@ -173,7 +173,7 @@ public record SliceFunction(Direction.Axis axis, int coordinate, DensityFunction
  		}
  
  		@Override

@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/ai/village/poi/PoiManager.java
 +++ b/net/minecraft/world/entity/ai/village/poi/PoiManager.java
-@@ -99,7 +99,8 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
+@@ -98,7 +98,8 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
  
  	@VisibleForDebug
  	public Stream<PoiRecord> getInChunk(final Predicate<Holder<PoiType>> predicate, final ChunkPos chunkPos, final PoiManager.Occupancy occupancy) {
@@ -10,7 +10,7 @@
  			.boxed()
  			.map(sectionY -> this.getOrLoad(SectionPos.of(chunkPos, sectionY).asLong()))
  			.filter(Optional::isPresent)
-@@ -184,11 +185,18 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
+@@ -183,11 +184,18 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
  	}
  
  	public boolean exists(final BlockPos pos, final Predicate<Holder<PoiType>> predicate) {
@@ -31,7 +31,7 @@
  	}
  
  	@VisibleForDebug
-@@ -255,14 +263,15 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
+@@ -253,14 +261,15 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
  	}
  
  	public void ensureLoadedAndValid(final LevelReader reader, final BlockPos center, final int radius) {

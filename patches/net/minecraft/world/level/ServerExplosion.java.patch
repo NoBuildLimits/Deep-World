@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/ServerExplosion.java
 +++ b/net/minecraft/world/level/ServerExplosion.java
-@@ -171,12 +171,12 @@ public class ServerExplosion implements Explosion {
+@@ -169,12 +169,12 @@ public class ServerExplosion implements Explosion {
  	private void hurtEntities() {
  		if (!(this.radius < 1.0E-5F)) {
  			float doubleRadius = this.radius * 2.0F;

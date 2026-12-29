@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/GenerationChunkHolder.java
 +++ b/net/minecraft/server/level/GenerationChunkHolder.java
-@@ -252,6 +252,15 @@ public abstract class GenerationChunkHolder {
+@@ -263,6 +263,15 @@ public abstract class GenerationChunkHolder {
  		}
  	}
  

@@ -1,6 +1,25 @@
 --- a/net/minecraft/world/level/levelgen/XoroshiroRandomSource.java
 +++ b/net/minecraft/world/level/levelgen/XoroshiroRandomSource.java
-@@ -119,7 +119,7 @@ public class XoroshiroRandomSource implements RandomSource {
+@@ -7,7 +7,8 @@ import net.minecraft.util.RandomSource;
+ 
+ public class XoroshiroRandomSource implements RandomSource {
+ 	private static final float FLOAT_UNIT = 5.9604645E-8F;
+-	private static final double DOUBLE_UNIT = 1.110223E-16F;
++	// DeepWorld: a double, as in Minecraft's own class. The decompiler writes a float here, which halves nextDouble's precision.
++	private static final double DOUBLE_UNIT = 0x1.0p-53;
+ 	public static final Codec<XoroshiroRandomSource> CODEC = Xoroshiro128PlusPlus.CODEC
+ 		.xmap(generator -> new XoroshiroRandomSource(generator), source -> source.randomNumberGenerator);
+ 	private Xoroshiro128PlusPlus randomNumberGenerator;
+@@ -90,7 +91,7 @@ public class XoroshiroRandomSource implements RandomSource {
+ 
+ 	@Override
+ 	public double nextDouble() {
+-		return this.nextBits(53) * 1.110223E-16F;
++		return this.nextBits(53) * DOUBLE_UNIT;
+ 	}
+ 
+ 	@Override
+@@ -119,7 +120,7 @@ public class XoroshiroRandomSource implements RandomSource {
  		}
  
  		@Override

@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/commands/LocateCommand.java
 +++ b/net/minecraft/server/commands/LocateCommand.java
-@@ -168,9 +168,9 @@ public class LocateCommand {
+@@ -145,9 +145,9 @@ public class LocateCommand {
  		final Duration taskDuration
  	) {
  		BlockPos foundPos = found.getFirst();
@@ -13,7 +13,7 @@
  		String displayedY = includeY ? String.valueOf(foundPos.getY()) : "~";
  		Component coordinates = ComponentUtils.wrapInSquareBrackets(Component.translatable("chat.coordinates", foundPos.getX(), displayedY, foundPos.getZ()))
  			.withStyle(
-@@ -180,12 +180,14 @@ public class LocateCommand {
+@@ -157,12 +157,14 @@ public class LocateCommand {
  			);
  		source.sendSuccess(() -> Component.translatable(successMessageKey, foundName, coordinates, distance), false);
  		LOGGER.info("Locating element {} took {} ms", foundName, taskDuration.toMillis());

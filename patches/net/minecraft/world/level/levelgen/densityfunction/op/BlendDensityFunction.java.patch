@@ -3,13 +3,13 @@
 @@ -51,13 +51,13 @@ public record BlendDensityFunction(DensityFunction input) implements DensityFunc
  				int index = 0;
  
- 				for (int z = 0; z < volume.sizeZ(); z++) {
--					int blockZ = volume.blockZ(z);
-+					long blockZ = volume.blockZ(z);
+ 				for (int x = 0; x < volume.sizeX(); x++) {
+-					int blockX = volume.blockX(x);
++					long blockX = volume.blockX(x);
  
- 					for (int x = 0; x < volume.sizeX(); x++) {
--						int blockX = volume.blockX(x);
-+						long blockX = volume.blockX(x);
+ 					for (int z = 0; z < volume.sizeZ(); z++) {
+-						int blockZ = volume.blockZ(z);
++						long blockZ = volume.blockZ(z);
  
  						for (int y = 0; y < volume.sizeY(); y++) {
 -							int blockY = volume.blockY(y);

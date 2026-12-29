@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/densityfunction/op/SplineFunction.java
 +++ b/net/minecraft/world/level/levelgen/densityfunction/op/SplineFunction.java
-@@ -116,12 +116,12 @@ public record SplineFunction(CubicSpline<SplineFunction.Coordinate> spline) impl
+@@ -130,12 +130,12 @@ public record SplineFunction(CubicSpline<SplineFunction.Coordinate> spline) impl
  
  	private static class PointSplineInput implements SplineFunction.SplineInput {
  		private final SamplerContext context;
@@ -17,12 +17,12 @@
  			this.context = context;
  			this.blockX = blockX;
  			this.blockY = blockY;
-@@ -168,7 +168,7 @@ public record SplineFunction(CubicSpline<SplineFunction.Coordinate> spline) impl
+@@ -182,7 +182,7 @@ public record SplineFunction(CubicSpline<SplineFunction.Coordinate> spline) impl
  		}
  
  		@Override
 -		public float sampleValue(final SamplerContext context, final int blockX, final int blockY, final int blockZ) {
 +		public float sampleValue(final SamplerContext context, final long blockX, final long blockY, final long blockZ) {
- 			return this.sampler.apply(new SplineFunction.PointSplineInput(context, blockX, blockY, blockZ, this.coordinateCount));
+ 			return CubicSpline.Multipoint.sample(this.spline, new SplineFunction.PointSplineInput(context, blockX, blockY, blockZ, this.coordinateCount));
  		}
  	}

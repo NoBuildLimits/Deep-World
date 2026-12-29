@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/chunk/ChunkAccess.java
 +++ b/net/minecraft/world/level/chunk/ChunkAccess.java
-@@ -19,6 +19,9 @@ import java.util.function.BiConsumer;
+@@ -20,6 +20,9 @@ import java.util.function.BiConsumer;
  import java.util.function.Predicate;
  import java.util.function.Supplier;
  import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
@@ -9,7 +9,7 @@
 +import io.github.leanderk007.deepworld.core.world.VerticalExtent;
  import net.minecraft.CrashReport;
  import net.minecraft.CrashReportCategory;
- import net.minecraft.ReportedException;
+ import net.minecraft.CrashReportUtil;
 @@ -63,6 +66,12 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	private static final LongSet EMPTY_REFERENCE_SET = new LongOpenHashSet();
  	protected final @Nullable ShortList[] postProcessing;
@@ -24,7 +24,7 @@
  	protected final ChunkPos chunkPos;
  	private long inhabitedTime;
 @@ -77,7 +86,22 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
- 	protected final Map<BlockPos, CompoundTag> pendingBlockEntities = Maps.newHashMap();
+ 	protected final Map<BlockPos, CompoundTag> pendingBlockEntities = new HashMap<>();
  	protected final Map<BlockPos, BlockEntity> blockEntities = new Object2ObjectOpenHashMap<>();
  	protected final LevelHeightAccessor levelHeightAccessor;
 -	protected final LevelChunkSection[] sections;
@@ -47,7 +47,7 @@
  
  	public ChunkAccess(
  		final ChunkPos chunkPos,
-@@ -87,24 +111,228 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -87,24 +111,234 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  		final long inhabitedTime,
  		final LevelChunkSection @Nullable [] sections,
  		final @Nullable BlendingData blendingData
@@ -158,9 +158,10 @@
 +		for (long sectionY : present) {
 +			if (this.getShape().state(sectionY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED) {
 +				present[n++] = sectionY;
-+			}
-+		}
-+
+ 			}
+ 		}
+ 
+-		replaceMissingSections(containerFactory, this.sections);
 +		return java.util.Arrays.copyOf(present, n);
 +	}
 +
@@ -226,10 +227,9 @@
 +		for (long sectionY : present) {
 +			if (shape.getIfLoaded(sectionY) != null) {
 +				present[n++] = sectionY;
- 			}
- 		}
- 
--		replaceMissingSections(containerFactory, this.sections);
++			}
++		}
++
 +		return java.util.Arrays.copyOf(present, n);
 +	}
 +
@@ -252,19 +252,25 @@
 +	/** An all-air cube at {@code sectionY} whose biomes are those this chunk answers there without it. */
 +	private LevelChunkSection emptyCube(final long sectionY) {
 +		LevelChunkSection cube = new LevelChunkSection(this.containerFactory);
-+		// This chunk's getNoiseBiome answers outside the generated range with the generated range's top or bottom layer while no cube is there.
++		if (this.generatedRange.containsSection(sectionY)) {
++			return cube; // the default biome, as getBiome answers there
++		}
++
++		// This chunk's getBiome answers outside the generated range with the generated range's top or bottom layer while no cube is there.
 +		// That layer's cube need not be in memory (a player far above or below holds only the cubes around them): then the generator's
 +		// biomes of that layer instead of the default biome (plains, which the Nether and the End never have; /locate found nothing).
-+		BiomeResolver generated = this.generatedRange.containsSection(sectionY) ? null : this.generatedBiomes();
-+		BiomeResolver biomes = generated == null ? this : (quartX, quartY, quartZ) -> {
-+			long edgeQuartY = ChunkShape.biomeQuartY(this.generatedRange, quartY);
-+			return this.getLoadedCube(QuartPos.toSection(edgeQuartY)) != null
-+				? this.getNoiseBiome(quartX, quartY, quartZ)
-+				: generated.getNoiseBiome(quartX, edgeQuartY, quartZ);
-+		};
-+		cube.fillBiomesFromNoise(
-+			biomes, QuartPos.fromBlock(this.chunkPos.getMinBlockX()), QuartPos.fromSection(sectionY), QuartPos.fromBlock(this.chunkPos.getMinBlockZ())
-+		);
++		// One layer of blocks, the same for all 16 of the cube.
++		long edgeY = sectionY < this.generatedRange.minSectionY() ? this.generatedRange.minBlockY() : this.generatedRange.maxBlockY();
++		long minX = this.chunkPos.getMinBlockX();
++		long minZ = this.chunkPos.getMinBlockZ();
++		BiomeResolver generated = this.getLoadedCube(SectionPos.blockToSectionCoord(edgeY)) == null ? this.generatedBiomes() : null;
++		BiomeResolver source = generated == null ? this : generated;
++		java.util.List<Holder<Biome>> layer = new java.util.ArrayList<>(256);
++		for (int index = 0; index < 256; index++) {
++			layer.add(source.getBiome(minX + (index & 15), edgeY, minZ + (index >> 4)));
++		}
++
++		cube.fillBiome((x, y, z) -> layer.get((int)(x & 15) | (int)(z & 15) << 4), minX, SectionPos.sectionToBlockCoord(sectionY), minZ);
 +		return cube;
 +	}
 +
@@ -283,7 +289,7 @@
  	}
  
  	private static void replaceMissingSections(final PalettedContainerFactory containerFactory, final LevelChunkSection[] sections) {
-@@ -115,7 +343,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -115,7 +349,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  		}
  	}
  
@@ -292,7 +298,7 @@
  		return GameEventListenerRegistry.NOOP;
  	}
  
-@@ -127,14 +355,28 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -127,14 +361,28 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  
  	public abstract void setBlockEntity(BlockEntity blockEntity);
  
@@ -326,7 +332,7 @@
  				return sectionIndex;
  			}
  		}
-@@ -143,7 +385,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -143,7 +391,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	}
  
  	@Deprecated(forRemoval = true)
@@ -335,7 +341,7 @@
  		int sectionIndex = this.getHighestFilledSectionIndex();
  		return sectionIndex == -1 ? this.getMinY() : SectionPos.sectionToBlockCoord(this.getSectionYFromSectionIndex(sectionIndex));
  	}
-@@ -154,12 +396,50 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -154,12 +402,50 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  		return result;
  	}
  
@@ -388,16 +394,16 @@
  	}
  
  	public Collection<Entry<Heightmap.Types, Heightmap>> getHeightmaps() {
-@@ -178,7 +458,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
- 		return this.heightmaps.get(type) != null;
+@@ -192,7 +478,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 		return heightmap;
  	}
  
 -	public int getHeight(final Heightmap.Types type, final int x, final int z) {
 +	public long getHeight(final Heightmap.Types type, final long x, final long z) {
- 		Heightmap heightmap = this.heightmaps.get(type);
- 		if (heightmap == null) {
- 			if (SharedConstants.IS_RUNNING_IN_IDE && this instanceof LevelChunk) {
-@@ -204,7 +484,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 		Heightmap heightmap = this.getHeightmap(type);
+ 		return heightmap.getFirstAvailable(x & 15, z & 15) - 1;
+ 	}
+@@ -209,7 +495,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	@Override
  	public void setStartForStructure(final Structure structure, final StructureStart structureStart) {
  		this.structureStarts.put(structure, structureStart);
@@ -406,7 +412,7 @@
  	}
  
  	public Map<Structure, StructureStart> getAllStarts() {
-@@ -214,7 +494,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -219,7 +505,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	public void setAllStarts(final Map<Structure, StructureStart> starts) {
  		this.structureStarts.clear();
  		this.structureStarts.putAll(starts);
@@ -415,7 +421,7 @@
  	}
  
  	@Override
-@@ -225,7 +505,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -230,7 +516,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	@Override
  	public void addReferenceForStructure(final Structure structure, final long reference) {
  		this.structureReferences.computeIfAbsent(structure, k -> new LongOpenHashSet()).add(reference);
@@ -424,7 +430,7 @@
  	}
  
  	@Override
-@@ -237,29 +517,101 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -242,29 +528,101 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	public void setAllReferences(final Map<Structure, LongSet> data) {
  		this.structureReferences.clear();
  		this.structureReferences.putAll(data);
@@ -538,7 +544,7 @@
  	}
  
  	public boolean tryMarkSaved() {
-@@ -327,9 +679,11 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -332,9 +690,11 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  		};
  		int max = 15;
  
@@ -553,10 +559,10 @@
  				BlockPos origin = SectionPos.of(this.chunkPos, sectionY).origin();
  				BlockScanUtils.findBlocksInSection(section, origin, 0, 0, 0, 15, 15, 15, predicate, blockStateConsumer);
  			}
-@@ -341,8 +695,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -346,8 +706,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	public abstract TickContainerAccess<Fluid> getFluidTicks();
  
- 	public void collectBiomesInPalette(final Set<Holder<Biome>> output) {
+ 	public Set<Holder<Biome>> collectBiomesInPalette(final Set<Holder<Biome>> output) {
 -		for (LevelChunkSection section : this.sections) {
 -			section.getBiomes().forEachInPalette(output::add);
 +		// DeepWorld (everything-cubic steps 8, 13): the cubes in memory, not an array: a proto-chunk's window (vanilla's own
@@ -567,9 +573,9 @@
 +				section.getBiomes().forEachInPalette(output::add);
 +			}
  		}
- 	}
  
-@@ -392,17 +751,18 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+ 		return output;
+@@ -399,17 +764,18 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  
  	public void setLightCorrect(final boolean isLightCorrect) {
  		this.isLightCorrect = isLightCorrect;
@@ -593,52 +599,48 @@
  	}
  
  	@Deprecated
-@@ -415,13 +775,24 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -422,11 +788,22 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  	}
  
  	@Override
--	public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
-+	public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+-	public Holder<Biome> getBiome(final int x, final int y, final int z) {
++	public Holder<Biome> getBiome(final long x, final long y, final long z) {
  		try {
--			int quartMinY = QuartPos.fromBlock(this.getMinY());
--			int quartMaxY = quartMinY + QuartPos.fromBlock(this.getHeight()) - 1;
--			int clampedQuartY = Mth.clamp(quartY, quartMinY, quartMaxY);
--			int sectionIndex = this.getSectionIndex(QuartPos.toBlock(clampedQuartY));
--			return this.sections[sectionIndex].getNoiseBiome(quartX & 3, clampedQuartY & 3, quartZ & 3);
-+			long quartMinY = QuartPos.fromBlock(this.getMinY());
-+			long quartMaxY = quartMinY + QuartPos.fromBlock(this.getHeight()) - 1;
+-			int clampedY = Math.clamp(y, this.getMinY(), this.getMaxY());
+-			int sectionIndex = this.getSectionIndex(clampedY);
+-			return this.sections[sectionIndex].getBiome(SectionPos.sectionRelative(x), SectionPos.sectionRelative(clampedY), SectionPos.sectionRelative(z));
 +			// DeepWorld (everything-cubic step 8): a loaded cube has biomes of its own, generated range or not; otherwise the generated range's
 +			// edge layer (Goal 3, "Biomes outside the generated range"), and a cube of the generated range that is absent has the default biome
 +			// an empty section has.
-+			long clampedQuartY = quartY;
-+			LevelChunkSection cube = this.getLoadedCube(QuartPos.toSection(quartY));
++			long clampedY = y;
++			LevelChunkSection cube = this.getLoadedCube(SectionPos.blockToSectionCoord(clampedY));
 +			if (cube == null) {
-+				clampedQuartY = Mth.clamp(quartY, quartMinY, quartMaxY);
-+				cube = this.getLoadedCube(QuartPos.toSection(clampedQuartY));
++				clampedY = Math.max(this.getMinY(), Math.min(this.getMaxY(), clampedY));
++				cube = this.getLoadedCube(SectionPos.blockToSectionCoord(clampedY));
 +				if (cube == null) {
 +					return this.containerFactory.defaultBiome();
 +				}
 +			}
 +
-+			return cube.getNoiseBiome((int)(quartX & 3), (int)(clampedQuartY & 3), (int)(quartZ & 3));
++			return cube.getBiome((int)(x & 15), (int)(clampedY & 15), (int)(z & 15));
  		} catch (Throwable t) {
  			CrashReport report = CrashReport.forThrowable(t, "Getting biome");
  			CrashReportCategory category = report.addCategory("Biome being got");
-@@ -432,13 +803,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -437,13 +814,13 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  
- 	public void fillBiomesFromNoise(final BiomeResolver biomeResolver) {
+ 	public void fillBiomes(final BiomeResolver biomeResolver) {
  		ChunkPos pos = this.getPos();
--		int quartMinX = QuartPos.fromBlock(pos.getMinBlockX());
--		int quartMinZ = QuartPos.fromBlock(pos.getMinBlockZ());
-+		long quartMinX = QuartPos.fromBlock(pos.getMinBlockX());
-+		long quartMinZ = QuartPos.fromBlock(pos.getMinBlockZ());
- 		LevelHeightAccessor heightAccessor = this.getHeightAccessorForGeneration();
+-		int minX = pos.getMinBlockX();
+-		int minZ = pos.getMinBlockZ();
++		long minX = pos.getMinBlockX();
++		long minZ = pos.getMinBlockZ();
+ 		LevelHeightAccessor heightAccessor = this;
  
 -		for (int sectionY = heightAccessor.getMinSectionY(); sectionY <= heightAccessor.getMaxSectionY(); sectionY++) {
 +		for (long sectionY = heightAccessor.getMinSectionY(); sectionY <= heightAccessor.getMaxSectionY(); sectionY++) {
  			LevelChunkSection section = this.getSection(this.getSectionIndexFromSectionY(sectionY));
--			int quartMinY = QuartPos.fromSection(sectionY);
-+			long quartMinY = QuartPos.fromSection(sectionY);
- 			section.fillBiomesFromNoise(biomeResolver, quartMinX, quartMinY, quartMinZ);
+-			int minY = SectionPos.sectionToBlockCoord(sectionY);
++			long minY = SectionPos.sectionToBlockCoord(sectionY);
+ 			section.fillBiome(biomeResolver, minX, minY, minZ);
  		}
  	}

@@ -1,9 +1,9 @@
 --- a/net/minecraft/world/level/block/sounds/AmbientDesertBlockSoundsPlayer.java
 +++ b/net/minecraft/world/level/block/sounds/AmbientDesertBlockSoundsPlayer.java
-@@ -77,7 +77,7 @@ public class AmbientDesertBlockSoundsPlayer {
- 	}
+@@ -60,7 +60,7 @@ public class AmbientDesertBlockSoundsPlayer {
  
- 	private static boolean columnContainsTriggeringBlock(final Level level, final BlockPos.MutableBlockPos mutablePos) {
+ 	private static boolean columnContainsTriggeringBlock(final Level level, final BlockPos pos) {
+ 		BlockPos.MutableBlockPos mutablePos = pos.mutable();
 -		int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, mutablePos) - 1;
 +		long surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, mutablePos) - 1;
  		if (Math.abs(surfaceY - mutablePos.getY()) > 5) {

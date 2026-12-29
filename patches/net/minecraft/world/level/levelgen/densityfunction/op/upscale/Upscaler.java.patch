@@ -1,0 +1,21 @@
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/upscale/Upscaler.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/upscale/Upscaler.java
+@@ -43,14 +43,14 @@ public interface Upscaler {
+ 		UpscaleFunction.Mode mode,
+ 		boolean exactlyAligned,
+ 		int cellSampleCount,
+-		int cellSampleMinBlock,
++		long cellSampleMinBlock,
+ 		int cellSampleStep,
+ 		int cellOutputCount,
+-		int minCellOutput,
++		long minCellOutput,
+ 		int cellSize
+ 	) {
+-		public static Upscaler.AxisPlan exactlyAligned(final int outputMinBlock, final int outputSize, final int outputStepBlocks) {
+-			return new Upscaler.AxisPlan(UpscaleFunction.Mode.NEAREST_NEIGHBOR, true, outputSize, outputMinBlock, outputStepBlocks, outputSize, 0, 1);
++		public static Upscaler.AxisPlan exactlyAligned(final long outputMinBlock, final long outputSize, final int outputStepBlocks) {
++			return new Upscaler.AxisPlan(UpscaleFunction.Mode.NEAREST_NEIGHBOR, true, Math.toIntExact(outputSize), outputMinBlock, outputStepBlocks, Math.toIntExact(outputSize), 0, 1);
+ 		}
+ 	}
+ 

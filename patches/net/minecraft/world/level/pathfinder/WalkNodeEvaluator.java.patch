@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
 +++ b/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
-@@ -51,7 +51,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -48,7 +48,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  	@Override
  	public Node getStart() {
  		BlockPos.MutableBlockPos reusablePos = new BlockPos.MutableBlockPos();
@@ -9,7 +9,7 @@
  		BlockState blockState = this.currentContext.getBlockState(reusablePos.set(this.mob.getX(), startY, this.mob.getZ()));
  		if (!this.mob.canStandOnFluid(blockState.getFluidState())) {
  			if (this.canFloat() && this.mob.isInFloatableFluid()) {
-@@ -61,11 +61,13 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -58,11 +58,13 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  
  				startY--;
  			} else if (this.mob.onGround()) {
@@ -25,7 +25,7 @@
  					startY = reusablePos.getY();
  					reusablePos.setY(reusablePos.getY() - 1);
  					BlockState belowBlockState = this.currentContext.getBlockState(reusablePos);
-@@ -192,7 +194,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -189,7 +191,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  		Vec3 delta = new Vec3(
  			posTo.x - this.mob.getX() + bb.getXsize() / 2.0, posTo.y - this.mob.getY() + bb.getYsize() / 2.0, posTo.z - this.mob.getZ() + bb.getZsize() / 2.0
  		);
@@ -34,7 +34,7 @@
  		delta = delta.scale(1.0F / steps);
  
  		for (int i = 1; i <= steps; i++) {
-@@ -221,7 +223,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -218,7 +220,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  	}
  
  	protected @Nullable Node findAcceptedNode(
@@ -43,7 +43,7 @@
  	) {
  		Node best = null;
  		BlockPos.MutableBlockPos reusablePos = new BlockPos.MutableBlockPos();
-@@ -266,21 +268,21 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -263,21 +265,21 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  		return Math.max(1.125, this.mob.maxUpStep());
  	}
  
@@ -68,7 +68,7 @@
  		Node node = this.getNode(x, y, z);
  		node.closed = true;
  		node.type = pathType;
-@@ -289,9 +291,9 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -286,9 +288,9 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  	}
  
  	private @Nullable Node tryJumpOn(
@@ -81,7 +81,7 @@
  		final int jumpSize,
  		final double nodeHeight,
  		final Direction travelDirection,
-@@ -325,10 +327,11 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -322,10 +324,11 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  		return this.hasCollisions(grow) ? null : nodeAbove;
  	}
  
@@ -95,7 +95,7 @@
  			PathType pathTypeLocal = this.getCachedPathType(x, y, z);
  			if (pathTypeLocal != PathType.WATER) {
  				return best;
-@@ -341,8 +344,8 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -338,8 +341,8 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  		return best;
  	}
  
@@ -106,7 +106,7 @@
  			if (y - currentY > this.mob.getMaxFallDistance()) {
  				return this.getBlockedNode(x, currentY, z);
  			}
-@@ -365,12 +368,12 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -362,12 +365,12 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  		return this.collisionCache.computeIfAbsent(aabb, bb -> !this.currentContext.level().noCollision(this.mob, aabb));
  	}
  
@@ -121,7 +121,7 @@
  		Set<PathType> blockTypes = this.getPathTypeWithinMobBB(context, x, y, z);
  		if (blockTypes.size() == 1) {
  			return blockTypes.iterator().next();
-@@ -412,15 +415,15 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -409,15 +412,15 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  		}
  	}
  
@@ -141,7 +141,7 @@
  					PathType blockType = this.getPathType(context, xx, yy, zz);
  					BlockPos mobPosition = this.mob.blockPosition();
  					boolean canPassDoors = this.canPassDoors();
-@@ -447,7 +450,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -444,7 +447,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  	}
  
  	@Override
@@ -150,7 +150,7 @@
  		return getPathTypeStatic(context, new BlockPos.MutableBlockPos(x, y, z));
  	}
  
-@@ -456,9 +459,9 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -453,9 +456,9 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  	}
  
  	public static PathType getPathTypeStatic(final PathfindingContext context, final BlockPos.MutableBlockPos pos) {
@@ -163,7 +163,7 @@
  		PathType blockPathType = context.getPathTypeFromState(x, y, z);
  		if (blockPathType == PathType.OPEN && y >= context.level().getMinY() + 1) {
  			return switch (context.getPathTypeFromState(x, y - 1, z)) {
-@@ -476,7 +479,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+@@ -473,7 +476,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
  		}
  	}
  

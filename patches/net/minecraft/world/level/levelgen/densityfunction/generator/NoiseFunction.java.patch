@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/densityfunction/generator/NoiseFunction.java
 +++ b/net/minecraft/world/level/levelgen/densityfunction/generator/NoiseFunction.java
-@@ -90,7 +90,7 @@ public record NoiseFunction(
+@@ -95,7 +95,7 @@ public record NoiseFunction(
  		}
  
  		@Override
@@ -9,7 +9,7 @@
  			return this.noise.get(blockX * this.xzScale, blockY * this.yScale, blockZ * this.xzScale);
  		}
  	}
-@@ -128,7 +128,7 @@ public record NoiseFunction(
+@@ -133,7 +133,7 @@ public record NoiseFunction(
  		}
  
  		@Override
@@ -18,7 +18,7 @@
  			double x = blockX * this.xzScale + this.shiftX.sampleValue(context, blockX, blockY, blockZ);
  			double y = blockY * this.yScale + this.shiftY.sampleValue(context, blockX, blockY, blockZ);
  			double z = blockZ * this.xzScale + this.shiftZ.sampleValue(context, blockX, blockY, blockZ);
-@@ -164,7 +164,7 @@ public record NoiseFunction(
+@@ -169,7 +169,7 @@ public record NoiseFunction(
  		}
  
  		@Override

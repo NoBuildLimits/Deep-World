@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/entity/EntityRenderer.java
 +++ b/net/minecraft/client/renderer/entity/EntityRenderer.java
-@@ -281,21 +281,21 @@ public abstract class EntityRenderer<T extends Entity, S extends EntityRenderSta
+@@ -289,21 +289,21 @@ public abstract class EntityRenderer<T extends Entity, S extends EntityRenderSta
  				double distSq = state.distanceToCameraSq;
  				float pow = (float)((1.0 - distSq / 256.0) * this.getShadowStrength(state));
  				if (pow > 0.0F) {

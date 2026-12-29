@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/CloudRenderer.java
 +++ b/net/minecraft/client/renderer/CloudRenderer.java
-@@ -47,8 +47,8 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
+@@ -43,8 +43,8 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
  	private static final int SOUTH_OFFSET = 1;
  	private static final int WEST_OFFSET = 0;
  	private boolean needsRebuild = true;
@@ -11,7 +11,7 @@
  	private CloudRenderer.RelativeCameraPos prevRelativeCameraPos = CloudRenderer.RelativeCameraPos.INSIDE_CLOUDS;
  	private @Nullable CloudStatus prevCloudStatus;
  	private CloudRenderer.@Nullable TextureData texture;
-@@ -160,10 +160,10 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
+@@ -156,10 +156,10 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
  			double cloudZ = cameraPosition.z + 3.96F;
  			double textureWidthBlocks = this.texture.width * 12.0;
  			double textureHeightBlocks = this.texture.height * 12.0;
@@ -26,7 +26,7 @@
  			float xInCell = (float)(cloudX - cellX * 12.0F);
  			float zInCell = (float)(cloudZ - cellZ * 12.0F);
  			boolean fancyClouds = cloudStatus == CloudStatus.FANCY;
-@@ -241,8 +241,8 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
+@@ -218,8 +218,8 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
  	private void buildMesh(
  		final CloudRenderer.RelativeCameraPos relativePos,
  		final ByteBuffer faceBuffer,
@@ -37,7 +37,7 @@
  		final boolean extrude,
  		final int radiusCells
  	) {
-@@ -269,8 +269,8 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
+@@ -246,8 +246,8 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
  	private void tryBuildCell(
  		final CloudRenderer.RelativeCameraPos relativePos,
  		final ByteBuffer faceBuffer,

@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/parrot/Parrot.java
 +++ b/net/minecraft/world/entity/animal/parrot/Parrot.java
-@@ -494,12 +494,12 @@ public class Parrot extends ShoulderRidingEntity {
+@@ -485,12 +485,12 @@ public class Parrot extends ShoulderRidingEntity {
  			BlockPos.MutableBlockPos belowPos = new BlockPos.MutableBlockPos();
  
  			for (BlockPos pos : BlockPos.betweenClosed(

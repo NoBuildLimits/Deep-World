@@ -1,0 +1,107 @@
+--- a/net/minecraft/world/level/levelgen/feature/CrevasseFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/CrevasseFeature.java
+@@ -82,7 +82,7 @@ public record CrevasseFeature(
+ 	private Optional<CrevasseFeature.Surface> findCarvableSurface(final WorldGenLevel region, final BlockPos centerPos, final int searchRange) {
+ 		BlockPos pos = centerPos.above(searchRange / 2);
+ 		boolean isBlockAboveEmpty = region.getBlockState(pos.above()).isAir();
+-		int minY = Math.max(region.getMinY(), pos.getY() - searchRange);
++		long minY = Math.max(region.getMinY(), pos.getY() - searchRange);
+ 		BlockPos.MutableBlockPos blockPos = pos.mutable();
+ 
+ 		while (blockPos.getY() >= minY) {
+@@ -98,12 +98,12 @@ public record CrevasseFeature(
+ 		return Optional.empty();
+ 	}
+ 
+-	private CrevasseFeature.@Nullable CarveColumn findColumn(final Long2ObjectOpenHashMap<CrevasseFeature.CarveColumn> columns, final int x, final int z) {
++	private CrevasseFeature.@Nullable CarveColumn findColumn(final Long2ObjectOpenHashMap<CrevasseFeature.CarveColumn> columns, final long x, final long z) {
+ 		return columns.getOrDefault(ChunkPos.pack(x, z), null);
+ 	}
+ 
+-	private int getFillLevel(final Long2ObjectOpenHashMap<CrevasseFeature.CarveColumn> columns, final int originSurfaceY, final int fillDepth) {
+-		CrevasseFeature.CarveColumn lowestColumn = columns.values().stream().min(Comparator.comparingInt(a -> a.surfacePos.getY())).get();
++	private long getFillLevel(final Long2ObjectOpenHashMap<CrevasseFeature.CarveColumn> columns, final long originSurfaceY, final int fillDepth) {
++		CrevasseFeature.CarveColumn lowestColumn = columns.values().stream().min(Comparator.comparingLong(a -> a.surfacePos.getY())).get();
+ 		return Math.min(originSurfaceY - fillDepth, lowestColumn.surfacePos.getY() - 1);
+ 	}
+ 
+@@ -165,7 +165,7 @@ public record CrevasseFeature(
+ 	) {
+ 		double cursorX = originSurfacePos.getX();
+ 		double cursorZ = originSurfacePos.getZ();
+-		int previousSurfaceY = originSurfacePos.getY();
++		long previousSurfaceY = originSurfacePos.getY();
+ 		float yawAcceleration = 0.0F;
+ 
+ 		for (int step = 0; step < branchLength; step++) {
+@@ -176,8 +176,8 @@ public record CrevasseFeature(
+ 			float var35 = yawAcceleration * 0.5F;
+ 			yawAcceleration = var35 + turnDirection * turnMagnitude * this.twistiness;
+ 			yaw += yawAcceleration * this.turnFactor;
+-			int blockX = Mth.floor(cursorX);
+-			int blockZ = Mth.floor(cursorZ);
++			long blockX = Mth.lfloor(cursorX);
++			long blockZ = Mth.lfloor(cursorZ);
+ 			Optional<CrevasseFeature.Surface> surface = this.findCarvableSurface(region, new BlockPos(blockX, previousSurfaceY, blockZ), this.cursorSurfaceSearchRange);
+ 			if (!surface.isEmpty()) {
+ 				float progress = (float)step / branchLength;
+@@ -187,10 +187,10 @@ public record CrevasseFeature(
+ 				int maxDepth = Math.max((int)(carveDepth * taper), 1);
+ 				int expandedRadius = Mth.ceil(radius);
+ 
+-				for (int x = blockX - expandedRadius; x <= blockX + expandedRadius; x++) {
+-					for (int z = blockZ - expandedRadius; z <= blockZ + expandedRadius; z++) {
+-						int dx = x - blockX;
+-						int dz = z - blockZ;
++				for (long x = blockX - expandedRadius; x <= blockX + expandedRadius; x++) {
++					for (long z = blockZ - expandedRadius; z <= blockZ + expandedRadius; z++) {
++						long dx = x - blockX;
++						long dz = z - blockZ;
+ 						if (!(Mth.lengthSquared(dx, dz) > radiusSquared)) {
+ 							long columnIndex = ChunkPos.pack(x, z);
+ 							if (!columns.containsKey(columnIndex)) {
+@@ -254,11 +254,11 @@ public record CrevasseFeature(
+ 		final WorldGenLevel region,
+ 		final Long2ObjectOpenHashMap<CrevasseFeature.CarveColumn> columns,
+ 		final CrevasseFeature.CarveColumn column,
+-		final int fillLevel,
++		final long fillLevel,
+ 		final RandomSource random
+ 	) {
+ 		BlockState air = Blocks.AIR.defaultBlockState();
+-		int carveMinY = column.getBottomY();
++		long carveMinY = column.getBottomY();
+ 		boolean carvedAnyBlock = false;
+ 		BlockPos.MutableBlockPos carvePos = column.surfacePos.mutable();
+ 
+@@ -309,7 +309,7 @@ public record CrevasseFeature(
+ 			return false;
+ 		}
+ 
+-		int fillLevel = this.getFillLevel(columns, pos.getY(), fillDepth);
++		long fillLevel = this.getFillLevel(columns, pos.getY(), fillDepth);
+ 
+ 		for (CrevasseFeature.CarveColumn column : columns.values().stream().sorted(CrevasseFeature.CarveColumn::compareTo).toList()) {
+ 			this.carveColumn(region, columns, column, fillLevel, random);
+@@ -319,17 +319,17 @@ public record CrevasseFeature(
+ 	}
+ 
+ 	private record CarveColumn(BlockPos surfacePos, BlockState originalSurfaceBlock, int depth) implements Comparable<CrevasseFeature.CarveColumn> {
+-		public int getBottomY() {
++		public long getBottomY() {
+ 			return this.surfacePos.getY() - this.depth;
+ 		}
+ 
+-		public boolean containsY(final int y) {
++		public boolean containsY(final long y) {
+ 			return y >= this.getBottomY() && y <= this.surfacePos.getY();
+ 		}
+ 
+ 		public int compareTo(final CrevasseFeature.CarveColumn other) {
+-			int xDiff = this.surfacePos.getX() - other.surfacePos.getX();
+-			return xDiff == 0 ? this.surfacePos.getZ() - other.surfacePos.getZ() : xDiff;
++			int xOrder = Long.compare(this.surfacePos.getX(), other.surfacePos.getX());
++			return xOrder == 0 ? Long.compare(this.surfacePos.getZ(), other.surfacePos.getZ()) : xOrder;
+ 		}
+ 	}
+ 

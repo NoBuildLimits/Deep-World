@@ -1,0 +1,115 @@
+--- a/net/minecraft/world/level/levelgen/NoiseColumn.java
++++ b/net/minecraft/world/level/levelgen/NoiseColumn.java
+@@ -10,21 +10,21 @@ import org.jspecify.annotations.Nullable;
+ public class NoiseColumn {
+ 	public static final @Nullable BlockState SOLID = null;
+ 	public static final BlockState AIR = Blocks.AIR.defaultBlockState();
+-	private final int minBlockY;
++	private final long minBlockY;
+ 	final @Nullable BlockState[] blocks;
+ 	final BitSet fluidUpdates;
+ 	int topIndexY = -1;
+-	int surfaceGradientX;
+-	int surfaceGradientZ;
++	long surfaceGradientX;
++	long surfaceGradientZ;
+ 
+-	public NoiseColumn(final int minBlockY, final int sizeY) {
++	public NoiseColumn(final long minBlockY, final long sizeY) {
+ 		this.minBlockY = minBlockY;
+-		this.blocks = new BlockState[sizeY];
++		this.blocks = new BlockState[Math.toIntExact(sizeY)];
+ 		Arrays.fill(this.blocks, AIR);
+-		this.fluidUpdates = new BitSet(sizeY);
++		this.fluidUpdates = new BitSet(Math.toIntExact(sizeY));
+ 	}
+ 
+-	public int minBlockY() {
++	public long minBlockY() {
+ 		return this.minBlockY;
+ 	}
+ 
+@@ -32,7 +32,7 @@ public class NoiseColumn {
+ 		return this.blocks.length;
+ 	}
+ 
+-	public int blockY(final int indexY) {
++	public long blockY(final int indexY) {
+ 		return indexY + this.minBlockY;
+ 	}
+ 
+@@ -58,38 +58,38 @@ public class NoiseColumn {
+ 		return this.topIndexY;
+ 	}
+ 
+-	private void setNonEmptyBlock(final int blockY, final @Nullable BlockState block) {
++	private void setNonEmptyBlock(final long blockY, final @Nullable BlockState block) {
+ 		if (block == AIR) {
+ 			throw new IllegalArgumentException("Cannot set air");
+ 		}
+ 
+-		int indexY = blockY - this.minBlockY;
+-		this.blocks[indexY] = block;
+-		this.topIndexY = Math.max(this.topIndexY, indexY);
++		long indexY = blockY - this.minBlockY;
++		this.blocks[Math.toIntExact(indexY)] = block;
++		this.topIndexY = Math.toIntExact(Math.max(this.topIndexY, indexY));
+ 	}
+ 
+-	public void setSolid(final int blockY) {
++	public void setSolid(final long blockY) {
+ 		this.setNonEmptyBlock(blockY, SOLID);
+ 	}
+ 
+-	public void setFluid(final int blockY, final BlockState block) {
++	public void setFluid(final long blockY, final BlockState block) {
+ 		this.setNonEmptyBlock(blockY, block);
+ 	}
+ 
+-	public @Nullable BlockState getBlock(final int blockY) {
+-		int indexY = blockY - this.minBlockY;
+-		return indexY >= 0 && indexY < this.blocks.length ? this.blocks[indexY] : AIR;
++	public @Nullable BlockState getBlock(final long blockY) {
++		long indexY = blockY - this.minBlockY;
++		return indexY >= 0 && indexY < this.blocks.length ? this.blocks[Math.toIntExact(indexY)] : AIR;
+ 	}
+ 
+-	public boolean isSolid(final int blockY) {
++	public boolean isSolid(final long blockY) {
+ 		return this.getBlock(blockY) == SOLID;
+ 	}
+ 
+-	public boolean isEmpty(final int blockY) {
++	public boolean isEmpty(final long blockY) {
+ 		return this.getBlock(blockY) == AIR;
+ 	}
+ 
+-	public int findTopSolidBlockY() {
++	public long findTopSolidBlockY() {
+ 		for (int indexY = this.topIndexY; indexY >= 0; indexY--) {
+ 			if (this.getBlockForIndex(indexY) == SOLID) {
+ 				return this.minBlockY + indexY;
+@@ -99,19 +99,19 @@ public class NoiseColumn {
+ 		return this.minBlockY - 1;
+ 	}
+ 
+-	public int topBlockY() {
++	public long topBlockY() {
+ 		return this.minBlockY + this.topIndexY;
+ 	}
+ 
+-	public int maxBlockY() {
++	public long maxBlockY() {
+ 		return this.minBlockY + this.blocks.length - 1;
+ 	}
+ 
+-	public int surfaceGradientX() {
++	public long surfaceGradientX() {
+ 		return this.surfaceGradientX;
+ 	}
+ 
+-	public int surfaceGradientZ() {
++	public long surfaceGradientZ() {
+ 		return this.surfaceGradientZ;
+ 	}
+ }

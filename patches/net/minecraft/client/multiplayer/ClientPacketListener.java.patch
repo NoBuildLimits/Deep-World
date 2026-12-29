@@ -1,15 +1,7 @@
 --- a/net/minecraft/client/multiplayer/ClientPacketListener.java
 +++ b/net/minecraft/client/multiplayer/ClientPacketListener.java
-@@ -251,7 +251,6 @@ import net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedP
- import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
- import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
- import net.minecraft.network.protocol.game.VecDeltaCodec;
--import net.minecraft.network.protocol.game.ClientboundChunksBiomesPacket.ChunkBiomeData;
- import net.minecraft.network.protocol.game.ClientboundCommandsPacket.NodeBuilder;
- import net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type;
- import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.RandomizationType;
-@@ -838,12 +837,13 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
- 
+@@ -805,12 +805,13 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+ 	@Override
  	public void handleLevelChunkWithLight(final ClientboundLevelChunkWithLightPacket packet) {
  		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
 -		int x = packet.x();
@@ -26,8 +18,8 @@
  			LevelChunk chunk = this.level.getChunkSource().getChunk(x, z, false);
  			if (chunk != null) {
  				this.enableChunkLight(chunk, x, z);
-@@ -853,35 +853,19 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
- 
+@@ -821,35 +822,19 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+ 	@Override
  	public void handleChunksBiomes(final ClientboundChunksBiomesPacket packet) {
  		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
 -
@@ -70,7 +62,7 @@
  		}
  
  		this.level.setSectionRangeDirty(x - 1, this.level.getMinSectionY(), z - 1, x + 1, this.level.getMaxSectionY(), z + 1);
-@@ -900,13 +884,16 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+@@ -869,13 +854,16 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
  			LevelLightEngine lightEngine = this.level.getLightEngine();
  			lightEngine.setLightEnabled(chunkPos, false);
  
@@ -89,8 +81,8 @@
  				lightEngine.updateSectionStatus(SectionPos.of(chunkPos, sectionY), true);
  			}
  		});
-@@ -2296,13 +2283,13 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
- 
+@@ -2335,13 +2323,13 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+ 	@Override
  	public void handleLightUpdatePacket(final ClientboundLightUpdatePacket packet) {
  		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
 -		int x = packet.x();
@@ -106,7 +98,7 @@
  		LevelLightEngine lightEngine = this.level.getChunkSource().getLightEngine();
  		BitSet skyYMask = lightData.skyYMask();
  		BitSet emptySkyYMask = lightData.emptySkyYMask();
-@@ -2427,8 +2414,8 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+@@ -2485,8 +2473,8 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
  	}
  
  	private void readSectionList(
@@ -117,7 +109,7 @@
  		final LevelLightEngine lightEngine,
  		final LightLayer layer,
  		final BitSet yMask,
-@@ -2436,15 +2423,16 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
+@@ -2494,15 +2482,16 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
  		final Iterator<byte[]> updates,
  		final boolean scheduleRebuild
  	) {
