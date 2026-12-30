@@ -14,7 +14,9 @@ DeepWorld is a Fabric mod that lets you build far higher, deeper and further out
 
 | Version | Date | Minecraft | Status | Download |
 | --- | --- | --- | --- | --- |
-| [1.2.0](#120) | 30 December 2026 | 26.4.1 | Pre-release, newest | [deepworld-1.2.0.jar](https://github.com/NoBuildLimits/Deep-World/releases/download/v1.2.0/deepworld-1.2.0.jar) |
+| [1.2.1](#121) | 30 December 2026 | 26.4.1 | Pre-release, newest | [deepworld-1.2.1.jar](https://github.com/NoBuildLimits/Deep-World/releases/download/v1.2.1/deepworld-1.2.1.jar) |
+| [1.2.0](#120) | 30 December 2026 | 26.4.1 | Pre-release | [deepworld-1.2.0.jar](https://github.com/NoBuildLimits/Deep-World/releases/download/v1.2.0/deepworld-1.2.0.jar) |
+| [1.1.1](#111) | 30 December 2026 | 26.4 | Pre-release, newest for 26.4 | [deepworld-1.1.1.jar](https://github.com/NoBuildLimits/Deep-World/releases/download/v1.1.1/deepworld-1.1.1.jar) |
 | [1.1.0](#110) | 30 December 2026 | 26.4 | Pre-release | [deepworld-1.1.0.jar](https://github.com/NoBuildLimits/Deep-World/releases/download/v1.1.0/deepworld-1.1.0.jar) |
 | [1.0.0](#100) | 29 December 2026 | 26.3 | Pre-release | [deepworld-1.0.0.jar](https://github.com/NoBuildLimits/Deep-World/releases/download/v1.0.0/deepworld-1.0.0.jar) |
 
@@ -34,7 +36,7 @@ You need [Fabric Loader](https://fabricmc.net/use/), [Fabric API](https://modrin
 
 **Server**
 
-1. Run `java -jar deepworld-1.2.0.jar server.jar` with Mojang's server jar. This writes `server-deepworld.jar`.
+1. Run `java -jar deepworld-1.2.1.jar server.jar` with Mojang's server jar. This writes `server-deepworld.jar`.
 2. Set `serverJar=server-deepworld.jar` in `fabric-server-launcher.properties`.
 3. Put DeepWorld and Fabric API into the `mods` folder and start the server.
 
@@ -46,36 +48,49 @@ Worlds from an older release of DeepWorld open in a newer one and are brought to
 
 | DeepWorld | Minecraft | Fabric Loader | Java | Fabric API |
 | --- | --- | --- | --- | --- |
-| 1.2.0 | 26.4.1 only | 0.20.1 or newer | 25 | Needed |
-| 1.1.0 | 26.4 only | 0.20.1 or newer | 25 | Needed |
+| 1.2.1, 1.2.0 | 26.4.1 only | 0.20.1 or newer | 25 | Needed |
+| 1.1.1, 1.1.0 | 26.4 only | 0.20.1 or newer | 25 | Needed |
 | 1.0.0 | 26.3 only | 0.20.1 or newer | 25 | Needed |
 
 Forge, NeoForge and Quilt are not supported.
 
-| System | 1.0.0 to 1.2.0 |
+| System | 1.0.0 to 1.2.1 |
 | --- | --- |
 | Windows | Tested on Windows 11 |
 | macOS, Linux | Should work, not tested |
 
-| Where | 1.2.0 and 1.1.0 | 1.0.0 |
-| --- | --- | --- |
-| Singleplayer | Passes the automated tests, except for one on sky light, see the known limits of [1.2.0](#120) | Passes the automated tests |
-| Multiplayer | Needed on the server and on every client. Joining was tested with one player on the same computer. | Needed on the server and on every client. Joining was tested with two players on one computer. |
+| Where | 1.2.1 and 1.1.1 | 1.2.0 and 1.1.0 | 1.0.0 |
+| --- | --- | --- | --- |
+| Singleplayer | Passes the automated tests | Passes the automated tests, except for one on sky light, see the known limits of [1.2.0](#120) | Passes the automated tests |
+| Multiplayer | Needed on the server and on every client. Joining was not tested again. | Needed on the server and on every client. Joining was tested with one player on the same computer. | Needed on the server and on every client. Joining was tested with two players on one computer. |
 
-| Other mod | 1.0.0 to 1.2.0 |
+| Other mod | 1.0.0 to 1.2.1 |
 | --- | --- |
 | Fabric API | Works, except for three parts that do not fit and are left out: the server events for hitting, using and breaking blocks and for using items, biomes added to the End, and a client event for loaded chunks. |
 | Mods that protect land or log changes | **Do not rely on them.** Many use those server events, which never arrive, so they may protect or log nothing. |
 | Others | Not tested. A part of a mod that does not fit is left out, with a warning in the log. |
 
-| World from | Opens in 1.2.0 | Opens in 1.1.0 |
+| World from | Opens in 1.2.x | Opens in 1.1.x |
 | --- | --- | --- |
-| DeepWorld 1.1.0 | Yes | Yes |
+| DeepWorld 1.1.x | Yes | Yes |
 | DeepWorld 1.0.0 | Yes | Yes |
 | Minecraft | Yes, converted once | Yes, converted once |
 | A newer version | – | No |
 
 ## Changes
+
+### 1.2.1
+
+30 December 2026, for Minecraft 26.4.1. The same changes as in 1.1.1.
+
+**Fixed**
+
+- Ground that was not loaded while a roof was built far above it kept full sunlight, and the light a player saw could differ from the server's. Saved sky light is now compared with what sees the sky, and only what does not fit is worked out again. Existing worlds are corrected as they load.
+- The links in the mod lead to the page's new address.
+
+**Known limits**
+
+- The same as in [1.1.1](#111).
 
 ### 1.2.0
 
@@ -88,6 +103,19 @@ Forge, NeoForge and Quilt are not supported.
 **Known limits**
 
 - The same as in [1.1.0](#110).
+
+### 1.1.1
+
+30 December 2026, for Minecraft 26.4.
+
+**Fixed**
+
+- Ground that was not loaded while a roof was built far above it kept full sunlight, and the light a player saw could differ from the server's. Saved sky light is now compared with what sees the sky, and only what does not fit is worked out again. Existing worlds are corrected as they load.
+- The links in the mod lead to the page's new address.
+
+**Known limits**
+
+- Those of [1.1.0](#110), except for the sky light.
 
 ### 1.1.0
 
@@ -105,7 +133,7 @@ Forge, NeoForge and Quilt are not supported.
 **Known limits**
 
 - In a world from 1.0.0, single blocks at a biome border can get the neighbouring biome, where saved land meets land that is not loaded. In a test, this happened in 16 of 9,572 sections, with up to 3 of 68 checked blocks each. No blocks change.
-- After a world is opened again, the sky light a player sees can be one level too low in a few places. 1.0.0 does this too.
+- Ground can keep full sunlight under a roof that was built far above it while the ground was not loaded, and the light a player sees can differ from the server's there. 1.0.0 does this too. Fixed in 1.1.1 and 1.2.1.
 - The speed was not measured again. The other limits are those of [1.0.0](#100).
 
 ### 1.0.0
