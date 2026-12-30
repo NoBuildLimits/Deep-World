@@ -18,7 +18,7 @@ A Fabric mod that makes the world of Minecraft 26.4.1 far higher, deeper and wid
 
 The exact numbers are under [Limits](#limits). New land is generated about 3.4 times slower than in Minecraft, see [Measurements](#measurements).
 
-> **Early version.** The mod passes its automated client test, except that sky light can be one level too low in a few places after a world is opened again. It has hardly been played by a person yet. It makes no backups. Make a copy of your worlds first.
+> **Early version.** The mod passes its automated client test. In the releases up to 1.2.0, the ground can stay too bright under a roof that was built far above it while the ground was not loaded; the source code here has the fix. It has hardly been played by a person yet. It makes no backups. Make a copy of your worlds first.
 
 ## What it does
 

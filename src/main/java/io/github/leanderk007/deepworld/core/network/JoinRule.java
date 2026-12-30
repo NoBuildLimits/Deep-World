@@ -32,7 +32,7 @@ public final class JoinRule {
 	}
 
 	/** Where DeepWorld can be downloaded. */
-	public static final String PAGE = "https://github.com/leanderk007/Deep-World";
+	public static final String PAGE = "https://github.com/NoBuildLimits/Deep-World";
 
 	/** Why a client without DeepWorld is refused, beside a button that opens {@link #PAGE}. */
 	public static String missingDeepWorld(String serverVersion) {
