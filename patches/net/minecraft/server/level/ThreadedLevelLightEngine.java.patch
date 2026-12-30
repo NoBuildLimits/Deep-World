@@ -43,7 +43,7 @@
  		}, () -> "updateChunkStatus " + pos + " true"));
  	}
  
-@@ -94,6 +105,200 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -94,6 +105,250 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		);
  	}
  
@@ -90,7 +90,10 @@
 +		// changes reach the players as any light change does. A face whose neighbour is only stored is checked when that
 +		// cube comes in (its own check); one whose neighbouring column is not there yet when that column is lit (lightChunk).
 +		this.addTask(
-+			pos.x(), pos.z(), () -> 0, ThreadedLevelLightEngine.TaskType.POST_UPDATE, Util.name(() -> this.guardedEdgeCheck(() -> this.recheckEdges(pos), pos), () -> "recheckEdges " + pos)
++			pos.x(), pos.z(), () -> 0, ThreadedLevelLightEngine.TaskType.POST_UPDATE, Util.name(() -> this.guardedEdgeCheck(() -> {
++				this.recheckSkySources(pos.x(), pos.z(), pos.y());
++				this.recheckEdges(pos);
++			}, pos), () -> "recheckEdges " + pos)
 +		);
 +	}
 +
@@ -103,6 +106,53 @@
 +			check.run();
 +		} catch (RuntimeException e) {
 +			LOGGER.error("DeepWorld: could not check the light at the edges of {}", where, e);
++		}
++	}
++
++	/**
++	 * DeepWorld: the blocks of a section with stored sky light that have 15 without seeing the sky, or see it without
++	 * having 15, to be checked at the next light update. Blocks placed or removed far above, while the section was only
++	 * stored, change what sees the sky all through it; its edges alone do not show that (a face with 15 on both sides
++	 * counts as settled). A cube that is still only stored is checked when it comes in. Light thread.
++	 */
++	private void recheckSkySources(final long sectionX, final long sectionZ, final long sectionY) {
++		SectionPos pos = SectionPos.of(sectionX, sectionY, sectionZ);
++		DataLayer layer = this.getLayerListener(LightLayer.SKY).getDataLayerData(pos);
++		if (layer == null
++			|| !super.lightOnInColumn(SectionPos.getZeroNode(sectionX, sectionZ))
++			|| !(this.lightChunkGetter.getChunkForLighting(sectionX, sectionZ) instanceof ChunkAccess chunk)) {
++			return;
++		}
++
++		io.github.leanderk007.deepworld.core.chunk.ChunkShape<LevelChunkSection> shape = chunk.getShape();
++		if (shape.extent().containsSection(sectionY) && shape.state(sectionY) == io.github.leanderk007.deepworld.core.chunk.SectionColumn.State.STORED) {
++			return;
++		}
++
++		long[] lowestSourceYs = new long[256];
++		for (int i = 0; i < 256; i++) {
++			lowestSourceYs[i] = chunk.getSkyLightSources().getLowestSourceY(i & 15, i >> 4);
++		}
++
++		it.unimi.dsi.fastutil.longs.LongArrayList wrong = new it.unimi.dsi.fastutil.longs.LongArrayList();
++		int uniform = uniformLevel(layer);
++		io.github.leanderk007.deepworld.core.chunk.SkyLightCheck.forEachMismatch(
++			uniform, uniform < 0 ? layer.getData() : null, lowestSourceYs, pos.minBlockY(),
++			(x, y, z) -> wrong.add(BlockPos.asLong(pos.minBlockX() + x, pos.minBlockY() + y, pos.minBlockZ() + z))
++		);
++		if (wrong.isEmpty()) {
++			return;
++		}
++
++		if (this.getDebugSectionType(LightLayer.SKY, pos) == net.minecraft.world.level.lighting.LayerLightSectionStorage.SectionType.EMPTY) {
++			// Air with no blocks around it: the light engine holds no layer here and takes the light from above, while the
++			// stored layer still waits, and would be saved and sent to the players. It is out of date, so it goes.
++			super.queueSectionData(LightLayer.SKY, pos, null);
++			return;
++		}
++
++		for (int i = 0; i < wrong.size(); i++) {
++			super.checkBlock(BlockPos.of(wrong.getLong(i)));
 +		}
 +	}
 +
@@ -244,7 +294,7 @@
  	@Override
  	public void propagateLightSources(final ChunkPos pos) {
  		this.addTask(pos.x(), pos.z(), ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> super.propagateLightSources(pos), () -> "propagateLight " + pos));
-@@ -116,11 +321,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -116,11 +371,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		);
  	}
  
@@ -258,7 +308,7 @@
  		this.taskDispatcher.submit(() -> {
  			this.lightTasks.add(Pair.of(type, runnable));
  			if (this.lightTasks.size() >= 1000) {
-@@ -139,12 +344,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -139,12 +394,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  	public CompletableFuture<ChunkAccess> initializeLight(final ChunkAccess chunk, final boolean lighted) {
  		ChunkPos pos = chunk.getPos();
  		this.addTask(pos.x(), pos.z(), ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
@@ -276,16 +326,24 @@
  					super.updateSectionStatus(SectionPos.of(pos, sectionY), false);
  				}
  			}
-@@ -170,6 +374,8 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -170,6 +424,16 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		}, () -> "lightChunk " + pos + " " + lighted));
  		return CompletableFuture.supplyAsync(() -> {
  			centerChunk.setLightCorrect(true);
 +			// DeepWorld (Q15): the faces of cubes from storage that waited for this column (light thread).
-+			this.guardedEdgeCheck(() -> this.recheckPendingEdges(pos), pos);
++			this.guardedEdgeCheck(() -> {
++				if (lighted) {
++					for (long sectionY : this.getLightSectionYsInColumn(pos)) {
++						this.recheckSkySources(pos.x(), pos.z(), sectionY);
++					}
++				}
++
++				this.recheckPendingEdges(pos);
++			}, pos);
  			return centerChunk;
  		}, r -> this.addTask(pos.x(), pos.z(), ThreadedLevelLightEngine.TaskType.POST_UPDATE, r));
  	}
-@@ -208,7 +414,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
+@@ -208,7 +472,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
  		}
  	}
  
